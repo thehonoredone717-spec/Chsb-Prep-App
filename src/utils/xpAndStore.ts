@@ -62,40 +62,54 @@ export interface UserCosmetics {
   subjectStats?: Partial<Record<SubjectId, SubjectLeaderboardStat>>;
 }
 
+export const TELEGRAM_STARS_RECIPIENT = '@Mr_Gojo';
+export const TELEGRAM_STARS_URL = 'https://t.me/Mr_Gojo';
 export const XP_TOPUP_CARD_NUMBER = '9860 1201 4018 9370';
+export const XP_TOPUP_RECEIVER_NAME = "G'iyos Qalandarov";
+export const PAYME_TRANSFER_URL = 'https://payme.uz/home/transfer';
+export const CLICK_TRANSFER_URL = 'https://my.click.uz/';
 
 export interface XpPackageItem {
   id: string;
-  xpAmount: 1000 | 5000 | 10000 | 50000;
-  priceSum: 5000 | 20000 | 35000 | 100000;
+  xpAmount: 1500 | 4000 | 10000 | 75000;
+  stars: 25 | 50 | 100 | 500;
+  priceSum: 25 | 50 | 100 | 500;
   badge?: { uz: string; en: string };
   discountPct?: number;
 }
 
+export function formatStars(amount: number): string {
+  return `⭐ ${amount.toLocaleString('en-US')} Stars`;
+}
+
 export const XP_PACKAGES: XpPackageItem[] = [
   {
-    id: 'xp_1000',
-    xpAmount: 1000,
-    priceSum: 5000,
+    id: 'xp_1500',
+    xpAmount: 1500,
+    stars: 25,
+    priceSum: 25,
   },
   {
-    id: 'xp_5000',
-    xpAmount: 5000,
-    priceSum: 20000,
+    id: 'xp_4000',
+    xpAmount: 4000,
+    stars: 50,
+    priceSum: 50,
     discountPct: 20,
   },
   {
     id: 'xp_10000',
     xpAmount: 10000,
-    priceSum: 35000,
+    stars: 100,
+    priceSum: 100,
     badge: { uz: 'Ommabop', en: 'Popular' },
-    discountPct: 30,
+    discountPct: 35,
   },
   {
-    id: 'xp_50000',
-    xpAmount: 50000,
-    priceSum: 100000,
-    badge: { uz: 'Eng foydali', en: 'Best Value' },
+    id: 'xp_75000',
+    xpAmount: 75000,
+    stars: 500,
+    priceSum: 500,
+    badge: { uz: 'Eng katta paket', en: 'Best Value' },
     discountPct: 60,
   },
 ];
@@ -109,12 +123,13 @@ export interface XpOrderRecord {
   userName: string;
   xpAmount: number;
   priceSum: number;
+  stars?: number;
   cardTarget: string;
   payerName: string;
   cardLast4?: string;
   note?: string;
   receiptUrl?: string;
-  paymentMethod?: 'humo' | 'google_pay' | 'apple_pay' | 'payme';
+  paymentMethod?: 'telegram_stars' | 'payme' | 'click';
   status: XpOrderStatus;
   adminNote?: string;
   reviewedByUid?: string;
@@ -1371,4 +1386,39 @@ export function readLocalBlitzBest(uid: string): number {
 export function getStoreTierLabel(tier: StoreTier, lang: UILanguage): string {
   const meta = STORE_TIER_META[tier];
   return lang === 'uz' ? meta.labelUz : meta.labelEn;
+}
+
+export interface UserLevelInfo {
+  level: number;
+  rankTitle: { uz: string; en: string };
+  currentLevelXp: number;
+  nextLevelXp: number;
+  progressPct: number;
+}
+
+export function calculateUserLevel(totalXp: number): UserLevelInfo {
+  const xp = Math.max(0, Math.round(totalXp));
+  const level = Math.max(1, Math.min(100, Math.floor(Math.sqrt(xp / 250)) + 1));
+  const currentLevelBaseXp = Math.pow(level - 1, 2) * 250;
+  const nextLevelBaseXp = Math.pow(level, 2) * 250;
+  const span = Math.max(1, nextLevelBaseXp - currentLevelBaseXp);
+  const currentLevelXp = Math.max(0, xp - currentLevelBaseXp);
+  const nextLevelXp = span;
+  const progressPct = Math.min(100, Math.max(0, Math.round((currentLevelXp / span) * 100)));
+
+  let rankTitle = { uz: 'Boshlovchi', en: 'Novice' };
+  if (level >= 35) rankTitle = { uz: 'Mifik Donishmand', en: 'Mythic Sage' };
+  else if (level >= 25) rankTitle = { uz: 'Grand Mayster', en: 'Grandmaster' };
+  else if (level >= 18) rankTitle = { uz: 'Ustoz', en: 'Master' };
+  else if (level >= 12) rankTitle = { uz: 'Alloma', en: 'Scholar' };
+  else if (level >= 7) rankTitle = { uz: 'Mutaxassis', en: 'Expert' };
+  else if (level >= 4) rankTitle = { uz: 'O‘quvchi', en: 'Apprentice' };
+
+  return {
+    level,
+    rankTitle,
+    currentLevelXp,
+    nextLevelXp,
+    progressPct,
+  };
 }

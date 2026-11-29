@@ -418,7 +418,7 @@ export function StoreView({
                   }`}
                 >
                   <Coins className="h-4 w-4 text-amber-600" aria-hidden="true" />
-                  <span>{uz ? 'XP sotib olish' : 'Buy XP'}</span>
+                  <span>{uz ? '⭐ Stars orqali XP' : '⭐ Stars XP'}</span>
                   {isFullAdmin && pendingOrdersCount > 0 && (
                     <span className="rounded-md bg-rose-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
                       {pendingOrdersCount}
@@ -481,7 +481,7 @@ export function StoreView({
               },
               {
                 id: 'buy_xp',
-                label: uz ? 'XP sotib olish' : 'Buy XP',
+                label: uz ? '⭐ Telegram Stars' : '⭐ Telegram Stars',
                 badge: isFullAdmin && pendingOrdersCount > 0 ? pendingOrdersCount : undefined,
               },
               {
@@ -612,8 +612,16 @@ export function StoreView({
               {userOrders.map((order) => {
                 const approved = order.status === 'approved';
                 const rejected = order.status === 'rejected';
+                const isStars =
+                  order.priceSum <= 500 ||
+                  order.paymentMethod === 'telegram_stars' ||
+                  (order.cardTarget && order.cardTarget.includes('Telegram'));
                 const sumFormatted = order.priceSum.toLocaleString('en-US').replace(/,/g, ' ');
-                const sumText = uz ? `${sumFormatted} so‘m` : `${sumFormatted} sum`;
+                const sumText = isStars
+                  ? `⭐ ${sumFormatted} Stars`
+                  : uz
+                    ? `${sumFormatted} so‘m`
+                    : `${sumFormatted} sum`;
                 const dateStr = order.createdAtMs
                   ? new Date(order.createdAtMs).toLocaleString(uz ? 'uz-UZ' : 'en-US', {
                       month: 'short',
@@ -660,7 +668,7 @@ export function StoreView({
                       </div>
 
                       <p className="text-xs text-slate-600 dark:text-slate-300">
-                        {order.cardTarget || 'Google Pay'} · {dateStr}
+                        {order.cardTarget || 'Telegram Stars'} · {dateStr}
                         {isFullAdmin && (
                           <span className="ml-2 font-semibold text-teal-700 dark:text-teal-400">
                             ({order.userName} @{order.username})

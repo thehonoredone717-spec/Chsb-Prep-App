@@ -3,6 +3,7 @@ import {
   Award,
   BarChart3,
   Download,
+  FileText,
   Printer,
   School,
   Share2,
@@ -14,6 +15,7 @@ import { formatSchoolLocation, getSchoolDisplayLabel, isSameSchoolIdentity } fro
 import { AttemptRecord, SUBJECTS, SUBJECT_MAP, UI_COPY, pickText } from '../data/subjects';
 import { UserProfile, isGulasalStudent, isNavPsStudent } from '../firebase';
 import { QuizSectionKind, SubjectId, UILanguage } from '../types/quiz';
+import { generateSchoolPdfReport } from '../utils/generateSchoolPdfReport';
 import { formatTime, getDifficultyLabel, getGradeLabel } from '../utils/quizEngine';
 import { UserCosmetics } from '../utils/xpAndStore';
 import { CertificateModal } from './CertificateModal';
@@ -292,6 +294,15 @@ export function ResultsHistoryView({
     URL.revokeObjectURL(url);
   };
 
+  const exportPdfReport = () => {
+    if (filteredHistory.length === 0) return;
+    generateSchoolPdfReport({
+      history: filteredHistory,
+      currentUser,
+      lang,
+    });
+  };
+
   const printGradebook = () => {
     window.print();
   };
@@ -336,12 +347,22 @@ export function ResultsHistoryView({
             <>
               <button
                 type="button"
+                onClick={exportPdfReport}
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-rose-700 px-3.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-rose-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-700"
+                title={uz ? "Maktab ma'muriyati uchun rasmiy PDF hisobotni yuklab olish" : 'Export Official School PDF Report'}
+              >
+                <FileText className="h-4 w-4" />
+                <span>{uz ? 'PDF Hisobot (Maktab)' : 'Export PDF Report'}</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={exportGradebookCsv}
                 className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-700 shadow-xs transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
                 title={uz ? 'Excel / CSV formatida yuklab olish' : 'Export as CSV'}
               >
                 <Download className="h-4 w-4 text-teal-700" />
-                <span>{uz ? 'CSV / Excel Yuklash' : 'Export CSV'}</span>
+                <span>{uz ? 'CSV / Excel' : 'Export CSV'}</span>
               </button>
 
               <button
@@ -351,7 +372,7 @@ export function ResultsHistoryView({
                 title={uz ? 'Qaydnomani chop etish' : 'Print Gradebook'}
               >
                 <Printer className="h-4 w-4" />
-                <span>{uz ? 'Qaydnomani chop etish' : 'Print Gradebook'}</span>
+                <span>{uz ? 'Chop etish' : 'Print'}</span>
               </button>
             </>
           )}

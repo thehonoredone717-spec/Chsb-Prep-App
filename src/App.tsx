@@ -1436,7 +1436,14 @@ export default function App() {
         .filter((o) => o.status === 'pending')
         .slice(0, 20)
         .forEach((order) => {
-          const sumText = `${order.priceSum.toLocaleString('en-US').replace(/,/g, ' ')} ${uz ? 'so‘m' : 'sum'}`;
+          const isStars =
+            order.priceSum <= 500 ||
+            order.paymentMethod === 'telegram_stars' ||
+            (order.cardTarget && order.cardTarget.includes('Telegram'));
+          const sumFormatted = order.priceSum.toLocaleString('en-US').replace(/,/g, ' ');
+          const sumText = isStars
+            ? `⭐ ${sumFormatted} Stars`
+            : `${sumFormatted} ${uz ? 'so‘m' : 'sum'}`;
           items.push({
             id: `xp_order:${order.id}:${order.createdAtMs}`,
             kind: 'xp_order',

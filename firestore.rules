@@ -702,7 +702,11 @@ service cloud.firestore {
     }
 
     function isValidXpPackage(xpAmount, priceSum) {
-      return (xpAmount == 1000 && priceSum == 5000)
+      return (xpAmount == 1500 && priceSum == 25)
+        || (xpAmount == 4000 && priceSum == 50)
+        || (xpAmount == 10000 && priceSum == 100)
+        || (xpAmount == 75000 && priceSum == 500)
+        || (xpAmount == 1000 && priceSum == 5000)
         || (xpAmount == 5000 && priceSum == 20000)
         || (xpAmount == 10000 && priceSum == 35000)
         || (xpAmount == 50000 && priceSum == 100000);
@@ -739,14 +743,14 @@ service cloud.firestore {
         && data.priceSum is int
         && isValidXpPackage(data.xpAmount, data.priceSum)
         && data.cardTarget is string
-        && (data.cardTarget == '9860 1201 4018 9370' || data.cardTarget == 'Google Pay (GPay)' || data.cardTarget == 'Apple Pay' || data.cardTarget == 'Payme')
+        && (data.cardTarget == 'Telegram Stars' || data.cardTarget == '@Mr_Gojo' || data.cardTarget == 'Telegram Stars (@Mr_Gojo)' || data.cardTarget == 'Payme' || data.cardTarget == 'Click')
         && data.payerName is string
         && data.payerName.size() >= 1
         && data.payerName.size() <= 60
         && (!('cardLast4' in data) || (data.cardLast4 is string && (data.cardLast4 == '' || data.cardLast4.matches('^[0-9]{4}$'))))
         && (!('note' in data) || (data.note is string && data.note.size() <= 300))
         && (!('receiptUrl' in data) || (data.receiptUrl is string && data.receiptUrl.size() <= 60000 && (data.receiptUrl == '' || data.receiptUrl.matches('^data:image/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$'))))
-        && (!('paymentMethod' in data) || (data.paymentMethod is string && data.paymentMethod in ['humo', 'google_pay', 'apple_pay', 'payme']))
+        && (!('paymentMethod' in data) || (data.paymentMethod is string && data.paymentMethod in ['telegram_stars', 'stars', 'payme', 'click']))
         && data.status is string
         && data.status in ['pending', 'approved', 'rejected']
         && (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 300))

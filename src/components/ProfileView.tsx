@@ -72,6 +72,7 @@ import {
   STORE_FRAME_MAP,
   STORE_TITLE_MAP,
   UserCosmetics,
+  calculateUserLevel,
 } from '../utils/xpAndStore';
 import { ProfileBannerArt } from './ProfileBannerArt';
 import { SchoolPicker } from './SchoolPicker';
@@ -231,6 +232,8 @@ export function ProfileView({
       longestStreak: streak.longestStreak,
     };
   }, [personalHistory, lang, userProfile.uid]);
+
+  const levelInfo = useMemo(() => calculateUserLevel(earnedXp), [earnedXp]);
 
   const equippedTitleItem = cosmetics.equippedTitle
     ? STORE_TITLE_MAP[cosmetics.equippedTitle]
@@ -926,6 +929,59 @@ export function ProfileView({
           <p className="mt-1.5 font-mono-num text-xl font-extrabold text-slate-900 dark:text-slate-100">
             {blitzBest}
           </p>
+        </div>
+      </section>
+
+      {/* Level & Rank Card */}
+      <section
+        aria-label={uz ? 'Daraja va unvon' : 'Level and Rank'}
+        className="overflow-hidden rounded-2xl border border-teal-200 bg-gradient-to-br from-teal-900 via-slate-900 to-slate-950 p-6 text-white shadow-lg dark:border-teal-900/60"
+      >
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-4">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-teal-600/30 border border-teal-400/40 text-amber-300 shadow-inner">
+              <Award className="h-8 w-8" aria-hidden="true" />
+            </div>
+
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-lg bg-teal-500/20 px-2.5 py-1 text-xs font-extrabold uppercase tracking-wider text-teal-200 border border-teal-500/30">
+                  {uz ? `${levelInfo.level}-Daraja` : `Level ${levelInfo.level}`}
+                </span>
+                <span className="rounded-lg bg-amber-500/20 px-2.5 py-1 text-xs font-extrabold text-amber-300 border border-amber-500/30">
+                  {uz ? levelInfo.rankTitle.uz : levelInfo.rankTitle.en}
+                </span>
+              </div>
+              <h3 className="mt-2 font-display text-lg font-extrabold text-white sm:text-xl">
+                {userProfile.displayName}
+              </h3>
+              <p className="text-xs text-teal-200/80">
+                {uz
+                  ? 'XP to‘plab yangi darajalar va nufuzli unvonlarga erishing'
+                  : 'Earn cumulative XP to level up and unlock prestigious rank titles'}
+              </p>
+            </div>
+          </div>
+
+          <div className="sm:min-w-[240px]">
+            <div className="flex justify-between text-xs font-semibold text-teal-100">
+              <span>
+                {uz ? `Keyingi daraja (${levelInfo.level + 1})` : `Next Level (${levelInfo.level + 1})`}
+              </span>
+              <span className="font-mono-num">
+                {levelInfo.currentLevelXp.toLocaleString()} / {levelInfo.nextLevelXp.toLocaleString()} XP
+              </span>
+            </div>
+            <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-slate-800/80 border border-slate-700">
+              <div
+                className="h-full bg-gradient-to-r from-teal-400 to-emerald-400 transition-all duration-500"
+                style={{ width: `${levelInfo.progressPct}%` }}
+              />
+            </div>
+            <p className="mt-1 text-right text-[11px] font-mono-num text-teal-300">
+              {levelInfo.progressPct}% {uz ? 'bajarildi' : 'completed'}
+            </p>
+          </div>
         </div>
       </section>
 
