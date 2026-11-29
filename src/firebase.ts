@@ -232,16 +232,8 @@ export function isValidGradeLevel(value: unknown): value is GradeLevel {
   return value === '5' || value === '6' || value === '7';
 }
 
-export function resolveStudentGroupFromSchool(school: string): StudentGroup {
-  const lower = school.trim().toLowerCase();
-  if (
-    lower.includes('navps') ||
-    lower.includes('navoiy prezident') ||
-    lower.includes('navoi ps')
-  ) {
-    return 'navps';
-  }
-  return 'external';
+export function resolveStudentGroupFromSchool(_school: string): StudentGroup {
+  return 'navps';
 }
 
 export function isGulasalStudent(
@@ -262,13 +254,8 @@ export function resolveStudentGroup(
 ): StudentGroup | null {
   if (!profile) return null;
   if (profile.role === 'teacher' || profile.role === 'owner') return null;
-  if (profile.studentGroup === 'navps' || profile.studentGroup === 'external') {
-    return profile.studentGroup;
-  }
-  if (typeof profile.school === 'string' && profile.school.trim().length > 0) {
-    return resolveStudentGroupFromSchool(profile.school);
-  }
-  return isGulasalStudent(profile) ? 'external' : 'navps';
+  if (isGulasalStudent(profile)) return 'external';
+  return 'navps';
 }
 
 export function isNavPsStudent(

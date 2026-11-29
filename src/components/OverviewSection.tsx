@@ -14,7 +14,7 @@ import {
   Lock,
   Trophy,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AttemptRecord, SUBJECTS, SUBJECT_MAP, UI_COPY, pickText } from '../data/subjects';
 import { UserProfile } from '../firebase';
 import { DifficultyLevel, GradeLevel, QuizSectionKind, SubjectId, UILanguage } from '../types/quiz';
@@ -67,8 +67,14 @@ export function OverviewSection({
   const uz = lang === 'uz';
   const copy = UI_COPY[lang];
   const [leaderboardSubjectId, setLeaderboardSubjectId] = useState<SubjectId | null>(null);
-  const [selectedGrade, setSelectedGrade] = useState<GradeLevel>('7');
+  const [selectedGrade, setSelectedGrade] = useState<GradeLevel>(lockedGrade ?? '7');
   const effectiveGrade = lockedGrade ?? selectedGrade;
+
+  useEffect(() => {
+    if (lockedGrade) {
+      setSelectedGrade(lockedGrade);
+    }
+  }, [lockedGrade]);
   const activeSubject = SUBJECT_MAP[activeSubjectId];
 
   return (

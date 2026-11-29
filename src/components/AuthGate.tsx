@@ -361,7 +361,13 @@ export function AuthGate({ lang, onChangeLang, onPrepareSignup, onClearSignup }:
   const handleGoogleSignIn = async () => {
     setErrorMsg(null);
     setSuccessMsg(null);
-    onClearSignup?.();
+    if (tab === 'register' && region && city && school && isValidGradeLevel(gradeLevel)) {
+      const normalized = normalizeUsername(username) || 'student';
+      const cleanName = sanitizeDisplayName(displayName, normalized);
+      onPrepareSignup(normalized, cleanName, region, city, school, gradeLevel);
+    } else {
+      onClearSignup?.();
+    }
     setBusy(true);
     try {
       await signInWithPopup(auth, googleProvider);

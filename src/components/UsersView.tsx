@@ -26,6 +26,7 @@ import {
   UserProfile,
   db,
   handleFirestoreError,
+  isGulasalStudent,
   isValidGradeLevel,
   resolveStudentGroup,
   resolveStudentGroupFromSchool,
@@ -164,7 +165,7 @@ export function UsersView({
         city: cleanCity,
         school: cleanSchool,
         ...(shouldSyncStudentGroup
-          ? { studentGroup: resolveStudentGroupFromSchool(cleanSchool) }
+          ? { studentGroup: isGulasalStudent(target) ? 'external' : 'navps' }
           : {}),
         updatedAt: serverTimestamp(),
       });

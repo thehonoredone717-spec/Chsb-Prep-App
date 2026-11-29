@@ -362,8 +362,19 @@ export function getSchoolsForCity(region: string, city: string): string[] {
 }
 
 export function isValidSchoolSelection(region: string, city: string, school: string): boolean {
-  if (!region || !city || !school) return false;
-  return getSchoolsForCity(region, city).includes(school);
+  const r = (region || '').trim();
+  const c = (city || '').trim();
+  const s = (school || '').trim();
+  if (!r || !c || !s) return false;
+  if (r.length > REGION_MAX_LEN || c.length > CITY_MAX_LEN || s.length > 80) return false;
+  const reg = UZ_REGIONS.find((item) => item.name === r);
+  if (!reg || !reg.cities.includes(c)) return false;
+  return s.length >= 1 && s.length <= 80;
+}
+
+export function isValidSchoolName(school: string): boolean {
+  const s = (school || '').trim();
+  return s.length >= 1 && s.length <= 80;
 }
 
 export function getSchoolDisplayLabel(school: string, lang: UILanguage): string {

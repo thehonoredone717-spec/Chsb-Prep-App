@@ -445,11 +445,15 @@ export default function App() {
               : undefined;
             const photoUrl = sanitizePhotoUrl(user.photoURL);
             const studentGroup =
-              role === 'student' && school
-                ? resolveStudentGroupFromSchool(school)
-                : role === 'student'
-                  ? undefined
-                  : undefined;
+              role === 'student'
+                ? resolveStudentGroup({
+                    role,
+                    displayName,
+                    username,
+                    email,
+                    school,
+                  }) ?? 'navps'
+                : undefined;
 
             try {
               await setDoc(userDocRef, {
@@ -1635,11 +1639,20 @@ export default function App() {
 
     setSavingOnboarding(true);
     try {
+      const studentGroup =
+        resolveStudentGroup({
+          role: userProfile.role,
+          displayName: userProfile.displayName,
+          username: userProfile.username,
+          email: userProfile.email,
+          school: cleanSchool,
+        }) ?? 'navps';
       await updateDoc(doc(db, 'users', authUser.uid), {
         region: cleanRegion,
         city: cleanCity,
         school: cleanSchool,
         gradeLevel: onboardingGrade,
+        studentGroup,
         updatedAt: serverTimestamp(),
       });
       setUserProfile((prev) =>
@@ -1650,6 +1663,7 @@ export default function App() {
               city: cleanCity,
               school: cleanSchool,
               gradeLevel: onboardingGrade,
+              studentGroup,
             }
           : prev
       );
