@@ -16,7 +16,8 @@ import {
 import { useState } from 'react';
 import { AttemptRecord, SUBJECTS, SUBJECT_MAP, UI_COPY, pickText } from '../data/subjects';
 import { UserProfile } from '../firebase';
-import { QuizSectionKind, SubjectId, UILanguage } from '../types/quiz';
+import { DifficultyLevel, GradeLevel, QuizSectionKind, SubjectId, UILanguage } from '../types/quiz';
+import { GRADE_LEVELS, getGradeLabel } from '../utils/quizEngine';
 import { SUBJECT_THEMES } from '../utils/subjectTheme';
 import { UserCosmetics } from '../utils/xpAndStore';
 import { SubjectLeaderboardModal } from './SubjectLeaderboardModal';
@@ -29,7 +30,12 @@ interface OverviewSectionProps {
   usersList?: UserProfile[];
   cosmeticsMap?: Record<string, UserCosmetics>;
   prohibitedSubjects?: ReadonlySet<SubjectId>;
-  onStartSubjectQuiz: (id: SubjectId, kind?: QuizSectionKind) => void;
+  onStartSubjectQuiz: (
+    id: SubjectId,
+    kind?: QuizSectionKind,
+    difficulty?: DifficultyLevel,
+    grade?: GradeLevel
+  ) => void;
   onOpenSubjectGuide: (id: SubjectId) => void;
 }
 
@@ -58,6 +64,7 @@ export function OverviewSection({
   const uz = lang === 'uz';
   const copy = UI_COPY[lang];
   const [leaderboardSubjectId, setLeaderboardSubjectId] = useState<SubjectId | null>(null);
+  const [selectedGrade, setSelectedGrade] = useState<GradeLevel>('7');
   const activeSubject = SUBJECT_MAP[activeSubjectId];
 
   return (
@@ -75,17 +82,41 @@ export function OverviewSection({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setLeaderboardSubjectId(activeSubjectId)}
-          className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-lg border border-amber-200 bg-amber-50/90 px-4 text-sm font-bold text-amber-900 transition-colors hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 focus-visible:ring-offset-2"
-        >
-          <Trophy className="h-4 w-4 text-amber-600" aria-hidden="true" />
-          <span>
-            {pickText(activeSubject.shortLabel, lang)} ·{' '}
-            {uz ? 'Top 10 Reyting' : 'Top 10 Leaderboard'}
-          </span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div
+            role="group"
+            aria-label={uz ? 'Sinfni tanlash' : 'Select Grade'}
+            className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5"
+          >
+            {GRADE_LEVELS.map((g) => {
+              const active = selectedGrade === g;
+              return (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => setSelectedGrade(g)}
+                  className={`min-h-[36px] rounded-md px-3 text-xs font-bold transition-colors ${
+                    active ? 'bg-teal-700 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {getGradeLabel(g, lang)}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setLeaderboardSubjectId(activeSubjectId)}
+            className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-lg border border-amber-200 bg-amber-50/90 px-4 text-sm font-bold text-amber-900 transition-colors hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 focus-visible:ring-offset-2"
+          >
+            <Trophy className="h-4 w-4 text-amber-600" aria-hidden="true" />
+            <span>
+              {pickText(activeSubject.shortLabel, lang)} ·{' '}
+              {uz ? 'Top 10 Reyting' : 'Top 10 Leaderboard'}
+            </span>
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -151,7 +182,9 @@ export function OverviewSection({
                       ? uz
                         ? 'Taqiqlangan (Prohibited)'
                         : 'Prohibited'
-                      : `${subject.questions.length} ${uz ? 'savol' : 'questions'} · 20 ${uz ? 'Test' : 'Test'} + 20 ${uz ? 'Imtihon' : 'Exam'}`}
+                      : selectedGrade === '7'
+                        ? `${subject.questions.length} ${uz ? 'savol' : 'questions'} · 20 Test + 20 ${uz ? 'Imtihon' : 'Exam'}`
+                        : `${getGradeLabel(selectedGrade, lang)} · ${uz ? '3 daraja × 5 variant (25 savol)' : '3 tiers × 5 variants (25 Qs)'}`}
                   </span>
                 </div>
 
@@ -254,7 +287,7 @@ export function OverviewSection({
                   {isProhibited ? (
                     <button
                       type="button"
-                      onClick={() => onStartSubjectQuiz(subject.id, 'exam')}
+                      onClick={() => onStartSubjectQuiz(subject.id, 'exam', 'easy', selectedGrade)}
                       className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-lg bg-rose-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-rose-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-700 focus-visible:ring-offset-2"
                     >
                       <span>{lang === 'uz' ? 'Yopiq (Prohibited)' : 'Prohibited'}</span>
@@ -264,7 +297,7 @@ export function OverviewSection({
                     <>
                       <button
                         type="button"
-                        onClick={() => onStartSubjectQuiz(subject.id, 'test')}
+                        onClick={() => onStartSubjectQuiz(subject.id, 'test', 'easy', selectedGrade)}
                         className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-teal-700 px-3 text-sm font-semibold text-white transition-colors hover:bg-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2"
                       >
                         <span>{copy.navTest}</span>
@@ -272,7 +305,7 @@ export function OverviewSection({
                       </button>
                       <button
                         type="button"
-                        onClick={() => onStartSubjectQuiz(subject.id, 'exam')}
+                        onClick={() => onStartSubjectQuiz(subject.id, 'exam', 'easy', selectedGrade)}
                         className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 text-sm font-semibold text-white transition-colors hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
                       >
                         <span>{copy.navExam}</span>

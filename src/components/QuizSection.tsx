@@ -43,6 +43,7 @@ const ScientificCalculator = lazy(() =>
 import {
   ActiveQuizQuestion,
   DifficultyLevel,
+  GradeLevel,
   QuizMode,
   QuizSectionKind,
   SubjectConfig,
@@ -53,18 +54,22 @@ import {
 } from '../types/quiz';
 import {
   DIFFICULTY_LEVELS,
+  GRADE_LEVELS,
+  GradeFilter,
   QUESTIONS_PER_TOPIC_VARIANT,
-  VARIANTS_PER_SECTION,
   buildTopicVariantQuestions,
   buildVariantQuestions,
   formatTime,
   getCorrectDisplayIndex,
   getDifficultyLabel,
+  getGradeLabel,
   getLocalizedField,
   getLocalizedOptions,
   getNextVariant,
+  getTopicGrade,
   getTopicVariantCount,
   getVariantChoices,
+  getVariantCountForSubject,
   getVariantLabel,
   gradeOf,
   isChoiceCorrect,
@@ -97,6 +102,7 @@ interface QuizSectionProps {
   sectionKind: QuizSectionKind;
   initialTopicDrill?: TopicDrillRequest | null;
   initialDifficulty?: DifficultyLevel;
+  initialGrade?: GradeLevel;
   lang: UILanguage;
   userProfile?: UserProfile | null;
   history?: AttemptRecord[];
@@ -229,6 +235,7 @@ export function QuizSection({
   sectionKind,
   initialTopicDrill = null,
   initialDifficulty,
+  initialGrade,
   lang,
   userProfile,
   history = [],
@@ -244,21 +251,30 @@ export function QuizSection({
   const warningsPausedRef = useRef<boolean>(warningsPaused);
   warningsPausedRef.current = warningsPaused;
 
+  const [grade, setGrade] = useState<GradeLevel>(initialGrade ?? '7');
+  const [difficulty, setDifficulty] = useState<DifficultyLevel>(initialDifficulty ?? 'easy');
+
   const isStudent = userProfile?.role !== 'teacher' && userProfile?.role !== 'owner';
-  const enforceAssignment = isExamSection && isStudent;
+  const enforceAssignment = isExamSection && isStudent && grade === '7';
 
   const [testScope, setTestScope] = useState<'variants' | 'topics'>('variants');
+  const [topicGradeFilter, setTopicGradeFilter] = useState<GradeFilter>('all');
   const [selectedTopic, setSelectedTopic] = useState<string>(() => subject.topics[0] ?? '');
   const [topicVariant, setTopicVariant] = useState<number>(1);
   const lastHandledDrillNonceRef = useRef<number>(0);
-
-  const [difficulty, setDifficulty] = useState<DifficultyLevel>(initialDifficulty ?? 'easy');
 
   useEffect(() => {
     if (initialDifficulty) {
       setDifficulty(initialDifficulty);
     }
   }, [initialDifficulty]);
+
+  useEffect(() => {
+    if (initialGrade) {
+      setGrade(initialGrade);
+      setTopicGradeFilter(initialGrade === '7' ? 'all' : initialGrade);
+    }
+  }, [initialGrade]);
 
   const [variant, setVariant] = useState<VariantSelection>(1);
   const [subjectAssignments, setSubjectAssignments] = useState<
@@ -409,7 +425,7 @@ export function QuizSection({
             variant: resolvedSlot.variant,
           };
           setVariant(resolvedSlot.variant);
-          setQuestions(buildVariantQuestions(subject, 'exam', resolvedSlot.variant));
+          setQuestions(buildVariantQuestions(subject, 'exam', resolvedSlot.variant, [], '7', targetDiff));
           setAnswers({});
           setCurrentIndex(0);
           setStarted(false);
@@ -510,7 +526,14 @@ export function QuizSection({
   }, [enforceAssignment, userProfile, subject]);
 
   const [questions, setQuestions] = useState<ActiveQuizQuestion[]>(() =>
-    buildVariantQuestions(subject, sectionKind, 1)
+    buildVariantQuestions(
+      subject,
+      sectionKind,
+      1,
+      [],
+      initialGrade ?? '7',
+      initialDifficulty ?? 'easy'
+    )
   );
   const mode: QuizMode = isExamSection ? 'exam' : 'practice';
   const [answers, setAnswers] = useState<Record<number, number>>({});
@@ -620,7 +643,7 @@ export function QuizSection({
   const lastAwayPenaltyAtRef = useRef<number>(0);
   const lastScreenshotPenaltyRef = useRef<number>(0);
   const originalTitleRef = useRef<string>(
-    typeof document !== 'undefined' ? document.title : 'Grade 7 ChSB'
+    typeof document !== 'undefined' ? document.title : 'ChsB Prep'
   );
 
   // Camera proctoring state & permissions
@@ -752,7 +775,7 @@ export function QuizSection({
       return;
     }
 
-    const fresh = buildVariantQuestions(subject, sectionKind, 1);
+    const fresh = buildVariantQuestions(subject, sectionKind, 1, [], grade, difficulty);
     setVariant(1);
     setQuestions(fresh);
     setAnswers({});
@@ -891,21 +914,38 @@ export function QuizSection({
   const startSession = (
     nextDiff: DifficultyLevel,
     nextVar: VariantSelection,
-    prevIds: string[]
+    prevIds: string[],
+    nextGrade: GradeLevel = grade
   ) => {
-    const nextQuestions = buildVariantQuestions(subject, sectionKind, nextVar, prevIds);
-    if (enforceAssignment && typeof nextVar === 'number') {
+    const maxVarCount = getVariantCountForSubject(subject.id, nextGrade);
+    const clampedVar: VariantSelection =
+      nextGrade !== '7'
+        ? typeof nextVar === 'number' && nextVar >= 1 && nextVar <= maxVarCount
+          ? nextVar
+          : 1
+        : nextVar;
+    const nextQuestions = buildVariantQuestions(
+      subject,
+      sectionKind,
+      clampedVar,
+      prevIds,
+      nextGrade,
+      nextDiff
+    );
+    const willEnforce = isExamSection && isStudent && nextGrade === '7';
+    if (willEnforce && typeof clampedVar === 'number') {
       activeBuiltRef.current = {
         subjectId: subject.id,
         diff: nextDiff,
-        variant: nextVar,
+        variant: clampedVar,
       };
-    } else if (!enforceAssignment) {
+    } else if (!willEnforce) {
       activeBuiltRef.current = null;
     }
     setTestScope('variants');
+    setGrade(nextGrade);
     setDifficulty(nextDiff);
-    setVariant(nextVar);
+    setVariant(clampedVar);
     setQuestions(nextQuestions);
     setAnswers({});
     setCurrentIndex(0);
@@ -959,9 +999,25 @@ export function QuizSection({
         startTopicSession(selectedTopic, nextTv);
         return;
       }
-      const nextVar = getNextVariant(variant, subject.id);
+      const nextVar = getNextVariant(variant, subject.id, grade);
       const prevIds = questions.map((q) => q.source.id);
-      startSession(difficulty, nextVar, prevIds);
+      startSession(difficulty, nextVar, prevIds, grade);
+    });
+  };
+
+  const handleSelectGrade = (chosenGrade: GradeLevel) => {
+    if (chosenGrade === grade && !submitted) return;
+    guardSwitch(() => {
+      const willEnforce = isExamSection && isStudent && chosenGrade === '7';
+      const maxForChosen = getVariantCountForSubject(subject.id, chosenGrade);
+      const targetVar: VariantSelection = willEnforce
+        ? (subjectAssignments[difficulty]?.variant ?? 1)
+        : typeof variant === 'number' && variant >= 1 && variant <= maxForChosen
+          ? variant
+          : 1;
+      const prevIds = questions.map((q) => q.source.id);
+      setTopicGradeFilter(chosenGrade === '7' ? 'all' : chosenGrade);
+      startSession(difficulty, targetVar, prevIds, chosenGrade);
     });
   };
 
@@ -972,16 +1028,16 @@ export function QuizSection({
         ? (subjectAssignments[chosenDifficulty]?.variant ?? 1)
         : variant;
       const prevIds = questions.map((q) => q.source.id);
-      startSession(chosenDifficulty, targetVar, prevIds);
+      startSession(chosenDifficulty, targetVar, prevIds, grade);
     });
   };
 
   const handleSelectVariant = (chosenVariant: VariantSelection) => {
-    if (enforceAssignment) return; // Locked for students in Imtihon
+    if (enforceAssignment) return; // Locked for students in Grade 7 Imtihon
     if (chosenVariant === variant && !isTopicDrillActive && !submitted) return;
     guardSwitch(() => {
       const prevIds = questions.map((q) => q.source.id);
-      startSession(difficulty, chosenVariant, prevIds);
+      startSession(difficulty, chosenVariant, prevIds, grade);
     });
   };
 
@@ -1113,6 +1169,9 @@ export function QuizSection({
     if (isTopicDrillActive) {
       const topicIdx = Math.max(0, subject.topics.indexOf(selectedTopic));
       return `M${topicIdx + 1} · Variant ${topicVariant}`;
+    }
+    if (grade !== '7') {
+      return `${grade}-sinf · Variant ${variant}`;
     }
     return getVariantLabel(variant, lang);
   };
@@ -1609,7 +1668,11 @@ export function QuizSection({
 
   const answeredCount = Object.keys(answers).length;
   const activeQuestion = questions[currentIndex];
-  const variantChoices = useMemo(() => getVariantChoices(subject.id), [subject.id]);
+  const variantChoices = useMemo(
+    () => getVariantChoices(subject.id, grade),
+    [subject.id, grade]
+  );
+  const activeVarCount = getVariantCountForSubject(subject.id, grade);
 
   const MAX_SECRET_USES = 5;
   const isMathActiveQuiz =
@@ -1782,13 +1845,21 @@ export function QuizSection({
                     : 'bg-teal-50 text-teal-800 ring-1 ring-teal-200'
                 }`}
               >
-                {isExamSection
-                  ? lang === 'uz'
-                    ? 'Rasmiy Imtihon (ChSB) · 20 alohida variant'
-                    : 'Official Exam (ChSB) · 20 Dedicated Variants'
-                  : lang === 'uz'
-                    ? 'Test mashq bo‘limi · 20 variant + Mavzu testlari'
-                    : 'Practice Test Section · 20 Variants + Topic Drills'}
+                {grade !== '7'
+                  ? isExamSection
+                    ? lang === 'uz'
+                      ? `${grade}-sinf Imtihon (ChSB) · Har darajada ${activeVarCount} variant (25 savol)`
+                      : `Grade ${grade} Exam (ChSB) · ${activeVarCount} Variants / Tier (25 Qs)`
+                    : lang === 'uz'
+                      ? `${grade}-sinf Test mashq · Har darajada ${activeVarCount} variant + Mavzu testlari`
+                      : `Grade ${grade} Practice · ${activeVarCount} Variants / Tier + Topic Drills`
+                  : isExamSection
+                    ? lang === 'uz'
+                      ? '7-sinf Rasmiy Imtihon (ChSB) · 20 alohida variant'
+                      : 'Grade 7 Official Exam (ChSB) · 20 Dedicated Variants'
+                    : lang === 'uz'
+                      ? '7-sinf Test mashq bo‘limi · 20 variant + Mavzu testlari'
+                      : 'Grade 7 Practice Test Section · 20 Variants + Topic Drills'}
               </span>
               <h1 className="mt-2 font-display text-2xl font-extrabold tracking-tight text-slate-900">
                 {pickText(subject.title, lang)}
@@ -1835,9 +1906,48 @@ export function QuizSection({
             </div>
           </div>
 
+          {/* Grade Level Selector (Grades 5, 6, 7) */}
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                {lang === 'uz' ? 'Sinf:' : 'Grade:'}
+              </span>
+              <div
+                role="group"
+                aria-label={lang === 'uz' ? 'Sinfni tanlash' : 'Select Grade'}
+                className="inline-flex flex-wrap rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800"
+              >
+                {GRADE_LEVELS.map((g) => {
+                  const active = grade === g;
+                  return (
+                    <button
+                      key={g}
+                      type="button"
+                      onClick={() => handleSelectGrade(g)}
+                      className={`min-h-[34px] rounded-md px-3 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 sm:text-sm ${
+                        active
+                          ? 'bg-teal-700 text-white shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                      }`}
+                    >
+                      {getGradeLabel(g, lang)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            {grade !== '7' && (
+              <span className="text-xs font-semibold text-teal-700 dark:text-teal-400">
+                {lang === 'uz'
+                  ? 'Har bir darajada 5 tadan 25 savollik variant'
+                  : '5 × 25-question variants per difficulty'}
+              </span>
+            )}
+          </div>
+
           {isExamSection ? (
             <>
-              {/* Exam Section: Difficulty tier (for teacher assignment matching) */}
+              {/* Exam Section: Difficulty tier (for teacher assignment matching or Grade 5/6 selection) */}
               <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -1972,7 +2082,14 @@ export function QuizSection({
                     role="tab"
                     aria-selected={testScope === 'variants'}
                     onClick={() =>
-                      guardSwitch(() => startSession(difficulty, typeof variant === 'number' ? variant : 1, []))
+                      guardSwitch(() =>
+                        startSession(
+                          difficulty,
+                          typeof variant === 'number' ? variant : 1,
+                          [],
+                          grade
+                        )
+                      )
                     }
                     className={`min-h-[36px] rounded-md px-3.5 text-xs font-semibold transition-colors sm:text-sm ${
                       testScope === 'variants'
@@ -1981,8 +2098,8 @@ export function QuizSection({
                     }`}
                   >
                     {lang === 'uz'
-                      ? `${VARIANTS_PER_SECTION} ta Variant (25 savol)`
-                      : `${VARIANTS_PER_SECTION} Variants (25 Qs)`}
+                      ? `${activeVarCount} ta Variant (25 savol)`
+                      : `${activeVarCount} Variants (25 Qs)`}
                   </button>
                   <button
                     type="button"
@@ -1998,82 +2115,156 @@ export function QuizSection({
                     }`}
                   >
                     {lang === 'uz'
-                      ? `Mavzu testlari (${subject.topics.length} × 3 variant)`
-                      : `Topic Drills (${subject.topics.length} × 3 Variants)`}
+                      ? `Mavzu testlari (${subject.topics.length} mavzu)`
+                      : `Topic Drills (${subject.topics.length} topics)`}
                   </button>
                 </div>
 
-                <span className="inline-flex items-center rounded-lg bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-800">
+                <span className="inline-flex items-center rounded-lg bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-800 dark:bg-teal-950/60 dark:text-teal-300">
                   {copy.modePractice}
                 </span>
               </div>
 
               {testScope === 'variants' ? (
-                <div
-                  role="group"
-                  aria-label={lang === 'uz' ? 'Test variantlari' : 'Practice Variants'}
-                  className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-3"
-                >
-                  {variantChoices.map((v) => {
-                    const active = variant === v;
-                    return (
-                      <button
-                        key={String(v)}
-                        type="button"
-                        onClick={() => handleSelectVariant(v)}
-                        className={`min-h-[34px] rounded-lg px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 ${
-                          active
-                            ? 'bg-slate-900 text-white'
-                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900'
-                        }`}
+                <div className="mt-3 space-y-3 border-t border-slate-100 pt-3 dark:border-slate-800">
+                  {grade !== '7' && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        {copy.difficultyLabel}:
+                      </span>
+                      <div
+                        role="group"
+                        aria-label={copy.difficultyLabel}
+                        className="inline-flex flex-wrap rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800"
                       >
-                        {getVariantLabel(v, lang)}
-                      </button>
-                    );
-                  })}
+                        {DIFFICULTY_LEVELS.map((lvl) => {
+                          const active = difficulty === lvl;
+                          const activeColor =
+                            lvl === 'easy'
+                              ? 'bg-emerald-700 text-white shadow-xs'
+                              : lvl === 'medium'
+                                ? 'bg-amber-600 text-white shadow-xs'
+                                : 'bg-rose-700 text-white shadow-xs';
+                          return (
+                            <button
+                              key={lvl}
+                              type="button"
+                              onClick={() => handleSelectDifficulty(lvl)}
+                              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 sm:text-sm ${
+                                active
+                                  ? activeColor
+                                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                              }`}
+                            >
+                              {getDifficultyLabel(lvl, lang)}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  <div
+                    role="group"
+                    aria-label={lang === 'uz' ? 'Test variantlari' : 'Practice Variants'}
+                    className="flex flex-wrap items-center gap-1.5"
+                  >
+                    {variantChoices.map((v) => {
+                      const active = variant === v;
+                      return (
+                        <button
+                          key={String(v)}
+                          type="button"
+                          onClick={() => handleSelectVariant(v)}
+                          className={`min-h-[34px] rounded-lg px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 ${
+                            active
+                              ? 'bg-slate-900 text-white'
+                              : 'bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900'
+                          }`}
+                        >
+                          {getVariantLabel(v, lang)}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               ) : (
-                <div className="mt-3 grid grid-cols-1 gap-2 border-t border-slate-100 pt-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {subject.topics.map((topicName, tIdx) => {
-                    const tvCount = getTopicVariantCount(subject, topicName);
-                    const isTopicSelected = selectedTopic === topicName;
-                    return (
-                      <div
-                        key={topicName}
-                        className={`flex flex-col justify-between gap-2 rounded-lg border p-3 transition-colors ${
-                          isTopicSelected
-                            ? 'border-teal-300 bg-teal-50/50'
-                            : 'border-slate-200 bg-slate-50/60'
-                        }`}
-                      >
-                        <p className="text-xs font-bold leading-snug text-slate-800">
-                          <span className="font-mono-num mr-1.5 text-teal-700">
-                            {String(tIdx + 1).padStart(2, '0')}.
-                          </span>
-                          {topicName}
-                        </p>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {Array.from({ length: tvCount }, (_, i) => i + 1).map((tv) => {
-                            const activeTv = isTopicSelected && topicVariant === tv;
-                            return (
-                              <button
-                                key={tv}
-                                type="button"
-                                onClick={() => handleSelectTopicDrill(topicName, tv)}
-                                className={`min-h-[28px] rounded-md px-2.5 text-[11px] font-semibold transition-colors ${
-                                  activeTv
-                                    ? 'bg-teal-700 text-white shadow-xs'
-                                    : 'border border-slate-200 bg-white text-slate-700 hover:border-teal-300 hover:bg-teal-50'
-                                }`}
-                              >
-                                V{tv} ({QUESTIONS_PER_TOPIC_VARIANT})
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    );
-                  })}
+                <div className="mt-3 space-y-3 border-t border-slate-100 pt-3 dark:border-slate-800">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(
+                      [
+                        { id: 'all', uz: 'Barchasi', en: 'All Grades' },
+                        { id: '5', uz: '5-sinf', en: 'Grade 5' },
+                        { id: '6', uz: '6-sinf', en: 'Grade 6' },
+                        { id: '7', uz: '7-sinf', en: 'Grade 7' },
+                      ] as const
+                    ).map((g) => {
+                      const active = topicGradeFilter === g.id;
+                      return (
+                        <button
+                          key={g.id}
+                          type="button"
+                          onClick={() => setTopicGradeFilter(g.id)}
+                          className={`min-h-[30px] rounded-lg px-3 text-xs font-semibold transition-colors ${
+                            active
+                              ? 'bg-slate-900 text-white dark:bg-teal-600'
+                              : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                          }`}
+                        >
+                          {lang === 'uz' ? g.uz : g.en}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    {subject.topics
+                      .filter(
+                        (topicName) =>
+                          topicGradeFilter === 'all' ||
+                          getTopicGrade(topicName) === topicGradeFilter
+                      )
+                      .map((topicName, tIdx) => {
+                        const tvCount = getTopicVariantCount(subject, topicName);
+                        const isTopicSelected = selectedTopic === topicName;
+                        return (
+                          <div
+                            key={topicName}
+                            className={`flex flex-col justify-between gap-2 rounded-lg border p-3 transition-colors ${
+                              isTopicSelected
+                                ? 'border-teal-300 bg-teal-50/50 dark:border-teal-700 dark:bg-teal-950/30'
+                                : 'border-slate-200 bg-slate-50/60 dark:border-slate-800 dark:bg-slate-800/50'
+                            }`}
+                          >
+                            <p className="text-xs font-bold leading-snug text-slate-800 dark:text-slate-100">
+                              <span className="font-mono-num mr-1.5 text-teal-700 dark:text-teal-400">
+                                {String(tIdx + 1).padStart(2, '0')}.
+                              </span>
+                              {topicName}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {Array.from({ length: tvCount }, (_, i) => i + 1).map((tv) => {
+                                const activeTv = isTopicSelected && topicVariant === tv;
+                                return (
+                                  <button
+                                    key={tv}
+                                    type="button"
+                                    onClick={() => handleSelectTopicDrill(topicName, tv)}
+                                    className={`min-h-[28px] rounded-md px-2.5 text-[11px] font-semibold transition-colors ${
+                                      activeTv
+                                        ? 'bg-teal-700 text-white shadow-xs'
+                                        : 'border border-slate-200 bg-white text-slate-700 hover:border-teal-300 hover:bg-teal-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-teal-600'
+                                    }`}
+                                  >
+                                    V{tv} ({QUESTIONS_PER_TOPIC_VARIANT})
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })}
+                  </div>
                 </div>
               )}
             </>
@@ -2083,7 +2274,9 @@ export function QuizSection({
             <span>
               {isTopicDrillActive
                 ? `${selectedTopic} · Variant ${topicVariant}`
-                : `${isExamSection ? getDifficultyLabel(difficulty, lang) + ' · ' : ''}${
+                : `${getGradeLabel(grade, lang)} · ${
+                    isExamSection || grade !== '7' ? getDifficultyLabel(difficulty, lang) + ' · ' : ''
+                  }${
                     !enforceAssignment || assignedVariant !== null
                       ? getVariantLabel(variant, lang)
                       : lang === 'uz'

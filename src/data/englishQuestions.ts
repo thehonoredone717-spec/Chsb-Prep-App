@@ -1,5 +1,11 @@
 import { QuestionItem, StudyGuideItem } from '../types/quiz';
 import { buildEnglishExamBank, buildEnglishTestBank } from './englishBanks';
+import { expandGrades56SubjectBank } from './grades56BankGenerator';
+import {
+  englishGrades56Questions,
+  englishGrades56StudyGuide,
+  englishGrades56Topics,
+} from './grades56Humanities';
 
 export const englishTopics: string[] = [
   'Unit 1: Life Plans',
@@ -7,6 +13,7 @@ export const englishTopics: string[] = [
   'Unit 3: What is in a Name?',
   'Unit 4: Dilemmas',
   'Unit 5: What a Story!',
+  ...englishGrades56Topics,
 ];
 
 export const englishStudyGuide: StudyGuideItem[] = [
@@ -46,6 +53,7 @@ export const englishStudyGuide: StudyGuideItem[] = [
       'Unit 5 Vocabulary — Types & Elements of a Story: crime novel, science fiction novel, historical novel, horror story, (auto)biography & travel literature (non-fiction), short stories, romantic novel, poetry; plot, setting, hero, character, opening, ending, villain, dialogue.',
     ],
   },
+  ...englishGrades56StudyGuide,
 ];
 
 const englishBaseQuestions: QuestionItem[] = [
@@ -508,14 +516,19 @@ const englishBaseQuestions: QuestionItem[] = [
   },
 ];
 
-export const englishTestQuestions: QuestionItem[] = [
+const englishGrade7TestQuestions: QuestionItem[] = [
   ...englishBaseQuestions,
   ...buildEnglishTestBank(englishBaseQuestions),
 ];
 
 export const englishExamQuestions: QuestionItem[] = buildEnglishExamBank(
-  englishTestQuestions
+  englishGrade7TestQuestions
 );
+
+export const englishTestQuestions: QuestionItem[] = [
+  ...englishGrade7TestQuestions,
+  ...expandGrades56SubjectBank('english', englishGrades56Questions),
+];
 
 export const englishQuestions: QuestionItem[] = [
   ...englishTestQuestions,

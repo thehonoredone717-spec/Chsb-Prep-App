@@ -18,7 +18,7 @@ export function downloadStandaloneHtml(): void {
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>7-Sinf ChSB Tayyorlov Platformasi · Grade 7 Exam Prep</title>
+<title>ChsB Prep · 5–7-Sinf ChSB Tayyorlov Platformasi</title>
 <meta name="author" content="Ibrohimbek Xujanazarov" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -653,7 +653,7 @@ export function downloadStandaloneHtml(): void {
       </button>
       <button type="button" class="brand-btn" id="brandHomeBtn">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>
-        <span id="brandText">7-Sinf ChSB</span>
+        <span id="brandText">ChsB Prep</span>
       </button>
     </div>
 
@@ -1222,7 +1222,7 @@ function renderDashboardView() {
   const avg = history.length ? Math.round(history.reduce((s, h) => s + h.percentage, 0) / history.length) : null;
   let html = '<section style="display:flex;flex-direction:column;gap:20px">';
   html += '<div class="card" style="padding:28px">';
-  html += '<p class="eyebrow">' + (lang === 'uz' ? '7-Sinf ChSB · Asosiy Dashboard' : 'Grade 7 ChSB · Home Dashboard') + '</p>';
+  html += '<p class="eyebrow">' + (lang === 'uz' ? 'ChsB Prep · Asosiy Dashboard' : 'ChsB Prep · Home Dashboard') + '</p>';
   html += '<h1 class="hero-title">' + esc(copy.heroTitle) + '</h1>';
   html += '<p class="hero-sub">' + esc(copy.heroSubtitle) + '</p>';
   html += '<div style="margin-top:20px;display:flex;flex-wrap:wrap;gap:10px">';

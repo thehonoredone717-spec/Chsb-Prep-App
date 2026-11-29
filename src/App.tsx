@@ -99,6 +99,7 @@ import {
 } from './firebase';
 import {
   DifficultyLevel,
+  GradeLevel,
   QuizSectionKind,
   SubjectId,
   TopicDrillRequest,
@@ -168,6 +169,7 @@ export default function App() {
   const [pendingNavAction, setPendingNavAction] = useState<(() => void) | null>(null);
   const [pendingTopicDrill, setPendingTopicDrill] = useState<TopicDrillRequest | null>(null);
   const [pendingDifficulty, setPendingDifficulty] = useState<DifficultyLevel>('easy');
+  const [pendingGrade, setPendingGrade] = useState<GradeLevel>('7');
   const [isFullscreen, setIsFullscreen] = useState<boolean>(() => isFullscreenActive());
   const [subjectPermissions, setSubjectPermissions] = useState<
     Partial<Record<SubjectId, SubjectPermission>>
@@ -1117,12 +1119,14 @@ export default function App() {
   const handleStartSubjectQuiz = (
     id: SubjectId,
     kind: QuizSectionKind = 'test',
-    difficulty: DifficultyLevel = 'easy'
+    difficulty: DifficultyLevel = 'easy',
+    grade: GradeLevel = '7'
   ) => {
     hasManualSubjectSelectionRef.current = true;
     setActiveSubjectId(id);
     setPendingTopicDrill(null);
     setPendingDifficulty(difficulty);
+    setPendingGrade(grade);
     setActiveView(kind);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -1737,6 +1741,7 @@ export default function App() {
               sectionKind={activeView === 'exam' ? 'exam' : 'test'}
               initialTopicDrill={pendingTopicDrill}
               initialDifficulty={pendingDifficulty}
+              initialGrade={pendingGrade}
               lang={lang}
               userProfile={userProfile}
               history={history}

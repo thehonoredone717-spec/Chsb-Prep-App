@@ -63,8 +63,8 @@ export function PrivacyPolicyView({ lang: initialLang, onBack }: PrivacyPolicyVi
           </h1>
           <p className="mt-2 text-sm text-slate-600">
             {selectedLang === 'uz'
-              ? 'Prep App For 7 Graders (ChSB Prep) — 7-sinf o‘quvchilari uchun ta’lim dasturi'
-              : 'Prep App For 7 Graders (CHSB Prep) — Educational exam preparation platform'}
+              ? 'ChsB Prep — 5–7-sinf o‘quvchilari uchun ta’lim dasturi'
+              : 'ChsB Prep — Educational exam preparation platform for Grades 5–7'}
           </p>
 
           <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-slate-600 bg-white p-4 rounded-xl border border-slate-200/80">
@@ -93,7 +93,7 @@ export function PrivacyPolicyView({ lang: initialLang, onBack }: PrivacyPolicyVi
                   Overview &amp; Purpose
                 </h2>
                 <p>
-                  This Privacy Policy applies to the <strong>Prep App For 7 Graders (CHSB Prep)</strong> application, developed and published by <strong>Ibrohimbek Xujanazarov</strong>. The application is an educational study platform providing practice examinations for 7th-grade students across 6 subjects: Mathematics, History, Science, Computing, English, and Uzbek Language &amp; Literature.
+                  This Privacy Policy applies to the <strong>ChsB Prep</strong> application, developed and published by <strong>Ibrohimbek Xujanazarov</strong>. The application is an educational study platform providing practice examinations for students in Grades 5–7 across 6 subjects: Mathematics, History, Science, Computing, English, and Uzbek Language &amp; Literature.
                 </p>
                 <p className="mt-2">
                   We are deeply committed to protecting the privacy and safety of all our users, particularly young learners, children, and students.
@@ -152,7 +152,7 @@ export function PrivacyPolicyView({ lang: initialLang, onBack }: PrivacyPolicyVi
                   Children's Privacy (COPPA &amp; GDPR-K)
                 </h2>
                 <p>
-                  As an educational tool intended for 7th-grade students (ages 12–14), we comply fully with children's privacy principles:
+                  As an educational tool intended for students in Grades 5–7 (ages 10–14), we comply fully with children's privacy principles:
                 </p>
                 <ul className="mt-2 space-y-1.5 list-disc list-inside text-slate-600 text-sm">
                   <li>No personal identifying data is sold, leased, or rented.</li>
@@ -189,7 +189,7 @@ export function PrivacyPolicyView({ lang: initialLang, onBack }: PrivacyPolicyVi
                   Umumiy Ma’lumot va Maqsad
                 </h2>
                 <p>
-                  Ushbu Maxfiylik Siyosati <strong>Ibrohimbek Xujanazarov</strong> tomonidan ishlab chiqilgan va nashr etilgan <strong>Prep App For 7 Graders (CHSB Prep)</strong> ilovasiga tegishlidir. Ilova 7-sinf o‘quvchilarining 6 ta fan (Matematika, Tarix, Science, Informatika, Ingliz tili va Ona tili) bo‘yicha ChSB imtihonlariga tayyorlanishi uchun xizmat qiladi.
+                  Ushbu Maxfiylik Siyosati <strong>Ibrohimbek Xujanazarov</strong> tomonidan ishlab chiqilgan va nashr etilgan <strong>ChsB Prep</strong> ilovasiga tegishlidir. Ilova 5–7-sinf o‘quvchilarining 6 ta fan (Matematika, Tarix, Science, Informatika, Ingliz tili va Ona tili) bo‘yicha ChSB imtihonlariga tayyorlanishi uchun xizmat qiladi.
                 </p>
                 <p className="mt-2">
                   Biz foydalanuvchilarimiz, xususan yosh o‘quvchilar va bolalarning shaxsiy daxlsizligi hamda xavfsizligini ta’minlashni oliy o‘ringa qo‘yamiz.

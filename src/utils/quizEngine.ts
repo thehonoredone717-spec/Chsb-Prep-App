@@ -2,6 +2,7 @@ import {
   ActiveQuizQuestion,
   BilingualText,
   DifficultyLevel,
+  GradeLevel,
   QuestionItem,
   QuizSectionKind,
   SubjectConfig,
@@ -13,20 +14,43 @@ import {
 export const QUESTIONS_PER_TEST = 25;
 export const QUESTIONS_PER_TOPIC_VARIANT = 10;
 export const VARIANTS_PER_SECTION = 20;
+export const GRADES56_VARIANTS_COUNT = 5;
 export const TOPIC_VARIANTS_COUNT = 3;
 export const DIFFICULTY_LEVELS: DifficultyLevel[] = ['easy', 'medium', 'hard'];
+export const GRADE_LEVELS: GradeLevel[] = ['5', '6', '7'];
 
-export function getVariantCountForSubject(_subjectId: SubjectId): number {
-  return VARIANTS_PER_SECTION;
+export type GradeFilter = 'all' | '5' | '6' | '7';
+
+export function getTopicGrade(topicOrTitle: string): '5' | '6' | '7' {
+  const normalized = topicOrTitle.trim();
+  if (normalized.startsWith('5-sinf')) return '5';
+  if (normalized.startsWith('6-sinf')) return '6';
+  return '7';
 }
 
-export function getVariantChoices(subjectId: SubjectId): VariantSelection[] {
-  const count = getVariantCountForSubject(subjectId);
+export function getGradeLabel(grade: GradeLevel, lang: UILanguage): string {
+  return lang === 'uz' ? `${grade}-sinf` : `Grade ${grade}`;
+}
+
+export function getVariantCountForSubject(
+  _subjectId: SubjectId,
+  grade: GradeLevel = '7'
+): number {
+  return grade === '7' ? VARIANTS_PER_SECTION : GRADES56_VARIANTS_COUNT;
+}
+
+export function getVariantChoices(
+  subjectId: SubjectId,
+  grade: GradeLevel = '7'
+): VariantSelection[] {
+  const count = getVariantCountForSubject(subjectId, grade);
   const nums: VariantSelection[] = [];
   for (let i = 1; i <= count; i++) {
     nums.push(i);
   }
-  nums.push('random');
+  if (grade === '7') {
+    nums.push('random');
+  }
   return nums;
 }
 
@@ -54,12 +78,13 @@ export function shuffleArray<T>(items: readonly T[]): T[] {
 
 export function getNextVariant(
   current: VariantSelection,
-  subjectId: SubjectId = 'math'
+  subjectId: SubjectId = 'math',
+  grade: GradeLevel = '7'
 ): VariantSelection {
-  const maxVariant = getVariantCountForSubject(subjectId);
+  const maxVariant = getVariantCountForSubject(subjectId, grade);
   if (typeof current === 'number') {
     if (current < maxVariant) return current + 1;
-    return 'random';
+    return grade === '7' ? 'random' : 1;
   }
   return 1;
 }
@@ -115,25 +140,35 @@ export function interleaveByTopicAndDifficulty(items: QuestionItem[]): QuestionI
 }
 
 /**
- * Builds a 25-question session strictly from either subject.testQuestions ('test')
- * or subject.examQuestions ('exam').
- * Because each bank contains >= 500 unique questions (20 * 25), Variants 1..20 partition
- * the interleaved bank into 20 strictly non-overlapping 25-question sets.
+ * Builds a 25-question session:
+ * - For Grade 7 ('7'): uses subject.testQuestions (filtered to Grade 7 topics) or subject.examQuestions,
+ *   partitioning into 20 non-overlapping 25-question sets (or Random 25).
+ * - For Grades 5 & 6 ('5' | '6'): filters subject.testQuestions by grade AND difficulty,
+ *   partitioning into 5 strictly disjoint 25-question variants per difficulty level.
  */
 export function buildVariantQuestions(
   subject: SubjectConfig,
   sectionKind: QuizSectionKind,
   variant: VariantSelection,
-  previousIds: string[] = []
+  previousIds: string[] = [],
+  grade: GradeLevel = '7',
+  difficulty: DifficultyLevel = 'easy'
 ): ActiveQuizQuestion[] {
   const rawPool =
-    sectionKind === 'exam' ? subject.examQuestions : subject.testQuestions;
+    grade !== '7'
+      ? subject.testQuestions.filter(
+          (q) => getTopicGrade(q.topic) === grade && q.difficulty === difficulty
+        )
+      : sectionKind === 'exam'
+        ? subject.examQuestions
+        : subject.testQuestions.filter((q) => getTopicGrade(q.topic) === '7');
   const orderedPool = interleaveByTopicAndDifficulty(rawPool);
 
+  const variantCount = getVariantCountForSubject(subject.id, grade);
   let chosen: QuestionItem[] = [];
 
-  if (typeof variant === 'number' && orderedPool.length >= VARIANTS_PER_SECTION * QUESTIONS_PER_TEST) {
-    const safeVariant = Math.max(1, Math.min(VARIANTS_PER_SECTION, variant));
+  if (typeof variant === 'number' && orderedPool.length >= variantCount * QUESTIONS_PER_TEST) {
+    const safeVariant = Math.max(1, Math.min(variantCount, variant));
     const start = (safeVariant - 1) * QUESTIONS_PER_TEST;
     chosen = orderedPool.slice(start, start + QUESTIONS_PER_TEST);
   } else {

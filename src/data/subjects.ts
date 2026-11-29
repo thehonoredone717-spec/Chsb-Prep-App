@@ -72,13 +72,13 @@ export interface SubjectPermission {
 export const SUBJECTS: SubjectConfig[] = [
   {
     id: 'math',
-    title: { uz: 'Matematika (G7)', en: 'Mathematics (G7)' },
+    title: { uz: 'Matematika (5–7-sinf)', en: 'Mathematics (G5–G7)' },
     shortLabel: { uz: 'Matematika', en: 'Math' },
     subtitle: {
-      uz: "Unit 9.1–9.3: Daraja va standart shakl, sonlar sistemasi, algebra, tenglamalar, 2D/3D shakllar va Pifagor teoremasi (7 mavzu)",
-      en: "Units 9.1–9.3: Indices & standard form, number system, algebra, simultaneous equations, 2D/3D shapes & Pythagoras' theorem (7 topics)",
+      uz: "5–6-sinf (1–2-chorak: natural sonlar, daraja, bo‘linish, EKUB/EKUK, kasrlar) va 7-sinf Unit 9.1–9.3",
+      en: "Grades 5–6 (natural numbers, divisibility, GCD/LCM, fractions) & Grade 7 Units 9.1–9.3",
     },
-    questionLangNote: { uz: 'Savollar tili: Inglizcha', en: 'Question language: English' },
+    questionLangNote: { uz: 'Savollar tili: O‘zbekcha / Inglizcha', en: 'Question language: EN / UZ' },
     topics: mathTopics,
     studyGuide: mathStudyGuide,
     testQuestions: mathTestQuestions,
@@ -87,11 +87,11 @@ export const SUBJECTS: SubjectConfig[] = [
   },
   {
     id: 'history',
-    title: { uz: "Tarix (O'zbekiston va Jahon)", en: 'History (Uzbekistan & World)' },
+    title: { uz: "Tarix (5–7-sinf · O'zbekiston va Jahon)", en: 'History (G5–G7 · Uzbekistan & World)' },
     shortLabel: { uz: 'Tarix', en: 'History' },
     subtitle: {
-      uz: "1, 2 va 3-Summativ mavzulari: IV–VII asr Turon, Xoqonliklar va Jahon tarixi",
-      en: 'Summative 1–3 topics: Early Medieval Turan, Khaganates & World History',
+      uz: "5–6-sinf (Tarixdan hikoyalar, Qadimgi dunyo) va 7-sinf 1–3-Summativ (IV–VII asr Turon, Xoqonliklar)",
+      en: 'Grades 5–6 (Stories from History, Ancient World) & Grade 7 Summative 1–3 topics',
     },
     questionLangNote: { uz: "Savollar tili: O'zbekcha", en: 'Question language: Uzbek' },
     topics: historyTopics,
@@ -102,13 +102,13 @@ export const SUBJECTS: SubjectConfig[] = [
   },
   {
     id: 'science',
-    title: { uz: 'Science (Tabiiy fanlar)', en: 'Science (Combined G7)' },
+    title: { uz: 'Science (Tabiiy fanlar · 5–7-sinf)', en: 'Science (Combined G5–G7)' },
     shortLabel: { uz: 'Science', en: 'Science' },
     subtitle: {
-      uz: "O‘zgaruvchilar, laboratoriya xavfsizligi, molekulalar, ionlar, bog‘lanish, minerallar, fotosintez, uglerod sikli va zichlik",
-      en: 'Variables, lab safety & tools, molecules, ions, bonding, structures, minerals, photosynthesis, water pathways, carbon cycle, periodic trends & density',
+      uz: "5–6-sinf (hujayra, quyosh tizimi, agregat holatlar, energiya, organizm) va 7-sinf kimyo-biologiya-fizika",
+      en: 'Grades 5–6 (cells, solar system, states of matter, energy, body systems) & Grade 7 Science',
     },
-    questionLangNote: { uz: 'Savollar tili: Inglizcha', en: 'Question language: English' },
+    questionLangNote: { uz: 'Savollar tili: O‘zbekcha / Inglizcha', en: 'Question language: EN / UZ' },
     topics: scienceTopics,
     studyGuide: scienceStudyGuide,
     testQuestions: scienceTestQuestions,
@@ -117,11 +117,11 @@ export const SUBJECTS: SubjectConfig[] = [
   },
   {
     id: 'computing',
-    title: { uz: 'Informatika (Computing)', en: 'Computing (G7)' },
+    title: { uz: 'Informatika (Computing · 5–7-sinf)', en: 'Computing (G5–G7)' },
     shortLabel: { uz: 'Informatika', en: 'Computing' },
     subtitle: {
-      uz: "Tarmoqlar, masshtablanuvchanlik (9DC.03), paketlar, saqlash, xavfsizlik, CPU registrlari va dasturlash (11 mavzu)",
-      en: 'Networks, scalability (9DC.03), packets, storage, security, CPU registers & programming (11 topics)',
+      uz: "5–6-sinf (kompyuter, MS Word, internet xavfsizligi, kodlash, PowerPoint) va 7-sinf tarmoq/CPU/dasturlash",
+      en: 'Grades 5–6 (PC basics, MS Word, cyber safety, encoding, PowerPoint) & Grade 7 Computing',
     },
     questionLangNote: { uz: "Savollar tili: O'zbekcha / Inglizcha", en: 'Question language: Bilingual (EN / UZ)' },
     topics: computingTopics,
@@ -132,11 +132,11 @@ export const SUBJECTS: SubjectConfig[] = [
   },
   {
     id: 'english',
-    title: { uz: 'Ingliz tili (Think 3 · Units 1–5)', en: 'English (Think 3 · Units 1–5)' },
+    title: { uz: 'Ingliz tili (5–7-sinf)', en: 'English (G5–G7)' },
     shortLabel: { uz: 'Ingliz tili', en: 'English' },
     subtitle: {
-      uz: "Zamonlar, modal fe'llar, hikoya zamonlari, lug‘at va iboralar (1–5-bo‘limlar)",
-      en: 'Tenses, modals, narrative forms, phrasal expressions & vocabulary (Units 1–5)',
+      uz: "5–6-sinf (Guess What! / Prepare!: to be, can, Present & Past Simple) va 7-sinf Think 3 Units 1–5",
+      en: 'Grades 5–6 (Guess What! / Prepare!) & Grade 7 Think 3 Units 1–5',
     },
     questionLangNote: { uz: 'Savollar tili: Inglizcha', en: 'Question language: English' },
     topics: englishTopics,
@@ -147,11 +147,11 @@ export const SUBJECTS: SubjectConfig[] = [
   },
   {
     id: 'uzbek',
-    title: { uz: 'Ona tili va Adabiyot (7-sinf)', en: 'Uzbek Language & Literature (G7)' },
+    title: { uz: 'Ona tili va Adabiyot (5–7-sinf)', en: 'Uzbek Language & Literature (G5–G7)' },
     shortLabel: { uz: 'Ona tili va Adabiyot', en: 'Ona tili' },
     subtitle: {
-      uz: "Olmosh, fe'l, ravish, sintaksis, mumtoz va zamonaviy o‘zbek adabiyoti",
-      en: 'Pronouns, verbs, adverbs, syntax, classical & modern Uzbek literature',
+      uz: "5–6-sinf (fonetika, leksikologiya, ot, sifat, folklor, Navoiy, Bobur) va 7-sinf sintaksis/adabiyot",
+      en: 'Grades 5–6 (phonetics, lexicology, nouns, adjectives, folklore, Bobur) & Grade 7 curriculum',
     },
     questionLangNote: { uz: "Savollar tili: O'zbekcha", en: 'Question language: Uzbek' },
     topics: uzbekTopics,
@@ -274,7 +274,7 @@ export const UI_COPY: Record<
   }
 > = {
   uz: {
-    brand: '7-Sinf ChSB',
+    brand: 'ChsB Prep',
     navHome: 'Dashboard',
     navSubjects: 'Fanlar',
     navTest: 'Test',
@@ -288,11 +288,11 @@ export const UI_COPY: Record<
     navPreview: 'Preview Questions',
     navUsers: 'Foydalanuvchilar',
     downloadHtml: 'HTML Yuklash',
-    heroTitle: '7-Sinf ChSB Tayyorlov Platformasi',
+    heroTitle: 'ChsB Prep — 5–7-Sinf ChSB Tayyorlov Platformasi',
     heroSubtitle:
-      "6 ta asosiy fan: Test bo'limida 20 ta noyob variant va har bir mavzu bo'yicha 3 tadan variant, Imtihon bo'limida esa mutlaqo alohida 20 ta ChSB imtihon varianti.",
+      "6 ta asosiy fan bo‘yicha 5–6-sinf (har bir qiyinchilik darajasida 5 tadan 25 savollik variant) va 7-sinf (20 ta Test + 20 ta Imtihon varianti hamda mavzular bo‘yicha mashqlar).",
     questionsPerTest: '25 savol (variant) · 10 savol (mavzu)',
-    variantsCount: '20 ta Test + 20 ta Imtihon varianti · 3 tadan mavzu varianti',
+    variantsCount: '5–6-sinf: daraja × 5 variant · 7-sinf: 20 ta Test + 20 ta Imtihon',
     totalBank: `${TOTAL_QUESTION_COUNT} ta savol bazasi`,
     startTest: 'Test (Mashq)',
     startExam: 'Imtihon (ChSB)',
@@ -370,7 +370,7 @@ export const UI_COPY: Record<
     resultsSyncNote: "Natijalar avtomatik ravishda bulutga saqlanadi va o'qituvchi panelida ko'rinadi.",
   },
   en: {
-    brand: 'Grade 7 ChSB',
+    brand: 'ChsB Prep',
     navHome: 'Dashboard',
     navSubjects: 'Subjects',
     navTest: 'Test',
@@ -384,11 +384,11 @@ export const UI_COPY: Record<
     navPreview: 'Preview Questions',
     navUsers: 'Users',
     downloadHtml: 'Download HTML',
-    heroTitle: 'Grade 7 ChSB Exam Prep Platform',
+    heroTitle: 'ChsB Prep — Grades 5–7 ChSB Exam Prep',
     heroSubtitle:
-      '6 core subjects with completely separate banks: 20 unique Test variants + 3 variants per syllabus topic in Test, and 20 distinct official ChSB variants in Exam.',
+      '6 core subjects covering Grades 5–6 (5 variants × 25 questions per difficulty tier) and Grade 7 (20 Test + 20 Exam variants plus per-topic drills).',
     questionsPerTest: '25 questions / variant · 10 / topic',
-    variantsCount: '20 Test + 20 Exam variants · 3 variants per topic',
+    variantsCount: 'Grades 5–6: 5 variants / tier · Grade 7: 20 Test + 20 Exam',
     totalBank: `${TOTAL_QUESTION_COUNT} total questions`,
     startTest: 'Practice Test',
     startExam: 'ChSB Exam',

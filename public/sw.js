@@ -1,4 +1,4 @@
-// CHSB Prep Service Worker
+// ChsB Prep Service Worker
 // Capabilities: Has Service Worker, Has Logic, Periodic Sync, Background Sync, Push Notifications (No Offline Support)
 
 self.addEventListener('install', (event) => {
@@ -46,8 +46,8 @@ self.addEventListener('periodicsync', (event) => {
 // 3. Push Notifications - receives push messages and displays native system notifications
 self.addEventListener('push', (event) => {
   let payload = {
-    title: 'CHSB Prep',
-    body: '7-sinf yangi ChSB testlari va kundalik mashg‘ulotlar tayyor!',
+    title: 'ChsB Prep',
+    body: 'ChsB Prep (5–7-sinf) yangi ChSB testlari va kundalik mashg‘ulotlar tayyor!',
     url: '/',
   };
 

@@ -458,7 +458,7 @@ export function ResultsHistoryView({
       {/* Printable School Header when Printing */}
       <div className="hidden print:block border-b-2 border-slate-800 pb-4 text-center">
         <h2 className="text-xl font-extrabold uppercase tracking-wide text-slate-900">
-          7-Sinf ChSB Imtihon Natijalari Rasmiy Qaydnomasi
+          ChsB Prep Imtihon Natijalari Rasmiy Qaydnomasi
         </h2>
         <p className="mt-1 text-sm text-slate-600">
           Sana: {new Date().toLocaleDateString()} · Jami urinishlar: {teacherStats.total} · O'rtacha o'zlashtirish: {teacherStats.avgPct}%

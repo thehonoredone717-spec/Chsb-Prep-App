@@ -28,7 +28,8 @@ import {
   pickText,
 } from '../data/subjects';
 import { UserProfile } from '../firebase';
-import { DifficultyLevel, QuizSectionKind, SubjectId, UILanguage } from '../types/quiz';
+import { DifficultyLevel, GradeLevel, QuizSectionKind, SubjectId, UILanguage } from '../types/quiz';
+import { GRADE_LEVELS, getDifficultyLabel, getGradeLabel } from '../utils/quizEngine';
 import { calculateDailyStreak, toLocalDateKey } from '../utils/streak';
 import { SUBJECT_THEMES } from '../utils/subjectTheme';
 import { UserCosmetics } from '../utils/xpAndStore';
@@ -55,7 +56,12 @@ interface DashboardSectionProps {
   equippedTitle?: string;
   equippedFrame?: string;
   onNavigate: (view: AppView) => void;
-  onStartSubjectQuiz: (id: SubjectId, kind?: QuizSectionKind, difficulty?: DifficultyLevel) => void;
+  onStartSubjectQuiz: (
+    id: SubjectId,
+    kind?: QuizSectionKind,
+    difficulty?: DifficultyLevel,
+    grade?: GradeLevel
+  ) => void;
   onOpenSubjectGuide: (id: SubjectId) => void;
 }
 
@@ -103,6 +109,7 @@ export function DashboardSection({
   const recentAttempts = history.slice(0, 5);
 
   const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyLevel>('easy');
+  const [selectedGrade, setSelectedGrade] = useState<GradeLevel>('7');
   const [todayKey, setTodayKey] = useState(() => toLocalDateKey(new Date()));
 
   useEffect(() => {
@@ -161,7 +168,7 @@ export function DashboardSection({
               <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-teal-700">
                 <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
                 <span>
-                  {uz ? '7-Sinf ChSB · Asosiy Dashboard' : 'Grade 7 ChSB · Home Dashboard'} ·{' '}
+                  {uz ? 'ChsB Prep · Asosiy Dashboard' : 'ChsB Prep · Home Dashboard'} ·{' '}
                   {roleLabel}
                 </span>
               </div>
@@ -353,7 +360,9 @@ export function DashboardSection({
             {!streak.completedToday && firstOpenSubject && (
               <button
                 type="button"
-                onClick={() => onStartSubjectQuiz(firstOpenSubject.id, 'test', selectedDifficulty)}
+                onClick={() =>
+                  onStartSubjectQuiz(firstOpenSubject.id, 'test', selectedDifficulty, selectedGrade)
+                }
                 className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-amber-600 px-3.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-amber-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600"
               >
                 <span>{uz ? 'Test ishlash' : 'Take a Quiz'}</span>
@@ -454,7 +463,9 @@ export function DashboardSection({
       {/* Daily Subject Spotlight Widget (1.5x XP Bonus) */}
       <SubjectSpotlightCard
         lang={lang}
-        onStartSubjectQuiz={(id, kind) => onStartSubjectQuiz(id, kind, selectedDifficulty)}
+        onStartSubjectQuiz={(id, kind) =>
+          onStartSubjectQuiz(id, kind, selectedDifficulty, selectedGrade)
+        }
         onOpenSubjectGuide={onOpenSubjectGuide}
       />
 
@@ -491,51 +502,83 @@ export function DashboardSection({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Subject Mastery & Quick Access */}
         <div className="rounded-xl border border-slate-200 bg-white p-6 lg:col-span-7">
-          <div className="flex flex-col gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 border-b border-slate-100 pb-4 xl:flex-row xl:items-center xl:justify-between">
             <div>
               <h2 className="font-display text-lg font-bold text-slate-900">
                 {uz ? 'Fanlar bo‘yicha o‘zlashtirish' : 'Subject Mastery & Quick Access'}
               </h2>
               <p className="mt-0.5 text-xs text-slate-500">
                 {uz
-                  ? 'Darajani tanlang va istalgan fan testini yoki imtihonini boshlang'
-                  : 'Choose difficulty and launch any subject test or exam'}
+                  ? 'Sinf va qiyinchilik darajasini tanlab test yoki imtihonni boshlang'
+                  : 'Choose grade & difficulty, then launch any subject test or exam'}
               </p>
             </div>
 
-            {/* Visual Difficulty Selector */}
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                {uz ? 'Daraja:' : 'Level:'}
-              </span>
-              <div
-                role="group"
-                aria-label={uz ? 'Quiz darajasini tanlash' : 'Quiz Difficulty Level'}
-                className="inline-flex rounded-lg bg-slate-100 p-0.5"
-              >
-                {(['easy', 'medium', 'hard'] as const).map((lvl) => {
-                  const active = selectedDifficulty === lvl;
-                  const activeColor =
-                    lvl === 'easy'
-                      ? 'bg-emerald-700 text-white shadow-xs'
-                      : lvl === 'medium'
-                        ? 'bg-amber-600 text-white shadow-xs'
-                        : 'bg-rose-700 text-white shadow-xs';
-                  const labelUz = lvl === 'easy' ? 'Oson' : lvl === 'medium' ? "O'rta" : 'Qiyin';
-                  const labelEn = lvl === 'easy' ? 'Easy' : lvl === 'medium' ? 'Medium' : 'Hard';
-                  return (
-                    <button
-                      key={lvl}
-                      type="button"
-                      onClick={() => setSelectedDifficulty(lvl)}
-                      className={`min-h-[32px] rounded-md px-3 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 ${
-                        active ? activeColor : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      {uz ? labelUz : labelEn}
-                    </button>
-                  );
-                })}
+            <div className="flex flex-wrap items-center gap-3">
+              {/* Visual Grade Selector */}
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  {uz ? 'Sinf:' : 'Grade:'}
+                </span>
+                <div
+                  role="group"
+                  aria-label={uz ? 'Sinfni tanlash' : 'Select Grade Level'}
+                  className="inline-flex rounded-lg bg-slate-100 p-0.5"
+                >
+                  {GRADE_LEVELS.map((g) => {
+                    const active = selectedGrade === g;
+                    return (
+                      <button
+                        key={g}
+                        type="button"
+                        onClick={() => setSelectedGrade(g)}
+                        className={`min-h-[32px] rounded-md px-2.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 ${
+                          active
+                            ? 'bg-teal-700 text-white shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        {getGradeLabel(g, lang)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Visual Difficulty Selector */}
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  {uz ? 'Daraja:' : 'Level:'}
+                </span>
+                <div
+                  role="group"
+                  aria-label={uz ? 'Quiz darajasini tanlash' : 'Quiz Difficulty Level'}
+                  className="inline-flex rounded-lg bg-slate-100 p-0.5"
+                >
+                  {(['easy', 'medium', 'hard'] as const).map((lvl) => {
+                    const active = selectedDifficulty === lvl;
+                    const activeColor =
+                      lvl === 'easy'
+                        ? 'bg-emerald-700 text-white shadow-xs'
+                        : lvl === 'medium'
+                          ? 'bg-amber-600 text-white shadow-xs'
+                          : 'bg-rose-700 text-white shadow-xs';
+                    const labelUz = lvl === 'easy' ? 'Oson' : lvl === 'medium' ? "O'rta" : 'Qiyin';
+                    const labelEn = lvl === 'easy' ? 'Easy' : lvl === 'medium' ? 'Medium' : 'Hard';
+                    return (
+                      <button
+                        key={lvl}
+                        type="button"
+                        onClick={() => setSelectedDifficulty(lvl)}
+                        className={`min-h-[32px] rounded-md px-3 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 ${
+                          active ? activeColor : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        {uz ? labelUz : labelEn}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           </div>
@@ -586,8 +629,9 @@ export function DashboardSection({
                       </div>
 
                       <p className="mt-0.5 text-xs text-slate-500">
-                        {subject.topics.length} {uz ? 'mavzu' : 'topics'} · 20 Test + 20{' '}
-                        {uz ? 'Imtihon' : 'Exam'} ({subject.questions.length} {uz ? 'savol' : 'q.'})
+                        {selectedGrade === '7'
+                          ? `${subject.topics.length} ${uz ? 'mavzu' : 'topics'} · 20 Test + 20 ${uz ? 'Imtihon' : 'Exam'} (${subject.questions.length} ${uz ? 'savol' : 'q.'})`
+                          : `${getGradeLabel(selectedGrade, lang)} · 5 variant × 25 ${uz ? 'savol' : 'q.'} (${getDifficultyLabel(selectedDifficulty, lang)})`}
                         {best
                           ? ` · ${uz ? 'Eng yaxshi' : 'Best'}: ${best.percentage}% (${uz ? 'Baho' : 'Grade'} ${best.grade})`
                           : ''}
@@ -618,7 +662,9 @@ export function DashboardSection({
                     {isProhibited ? (
                       <button
                         type="button"
-                        onClick={() => onStartSubjectQuiz(subject.id, 'exam', selectedDifficulty)}
+                        onClick={() =>
+                          onStartSubjectQuiz(subject.id, 'exam', selectedDifficulty, selectedGrade)
+                        }
                         className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-rose-700 px-3 text-xs font-semibold text-white transition-colors hover:bg-rose-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-700"
                       >
                         <span>{uz ? 'Yopiq' : 'Locked'}</span>
@@ -628,7 +674,9 @@ export function DashboardSection({
                       <>
                         <button
                           type="button"
-                          onClick={() => onStartSubjectQuiz(subject.id, 'test', selectedDifficulty)}
+                          onClick={() =>
+                            onStartSubjectQuiz(subject.id, 'test', selectedDifficulty, selectedGrade)
+                          }
                           className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-teal-700 px-3 text-xs font-semibold text-white transition-colors hover:bg-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
                         >
                           <span>{copy.navTest}</span>
@@ -636,7 +684,9 @@ export function DashboardSection({
                         </button>
                         <button
                           type="button"
-                          onClick={() => onStartSubjectQuiz(subject.id, 'exam', selectedDifficulty)}
+                          onClick={() =>
+                            onStartSubjectQuiz(subject.id, 'exam', selectedDifficulty, selectedGrade)
+                          }
                           className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white transition-colors hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
                         >
                           <span>{copy.navExam}</span>

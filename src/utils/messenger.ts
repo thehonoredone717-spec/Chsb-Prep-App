@@ -286,7 +286,7 @@ export function formatSharedResultText(
 
   if (uz) {
     return [
-      `🎓 7-Sinf ChSB Natijasi`,
+      `🎓 ChsB Prep Natijasi`,
       `👤 O‘quvchi: ${studentName}`,
       `📚 Fan: ${subjectTitle}`,
       `📝 Bo‘lim: ${res.mode === 'exam' ? 'ChSB Imtihon' : 'Mashq'} · ${diffLabel} · ${res.variant}`,
@@ -295,7 +295,7 @@ export function formatSharedResultText(
   }
 
   return [
-    `🎓 Grade 7 ChSB Result`,
+    `🎓 ChsB Prep Result`,
     `👤 Student: ${studentName}`,
     `📚 Subject: ${subjectTitle}`,
     `📝 Mode: ${res.mode === 'exam' ? 'ChSB Exam' : 'Practice'} · ${diffLabel} · ${res.variant}`,

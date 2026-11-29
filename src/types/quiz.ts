@@ -12,6 +12,8 @@ export type DifficultyLevel = 'easy' | 'medium' | 'hard';
 
 export type QuizSectionKind = 'test' | 'exam';
 
+export type GradeLevel = '5' | '6' | '7';
+
 export interface BilingualText {
   uz: string;
   en: string;

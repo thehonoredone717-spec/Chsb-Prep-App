@@ -248,7 +248,7 @@ export function ShareResultModal({
     const shareText = formatSharedResultText(result, studentName, lang);
     try {
       await navigator.share({
-        title: uz ? '7-Sinf ChSB Natijam' : 'My Grade 7 ChSB Result',
+        title: uz ? 'ChsB Prep Natijam' : 'My ChsB Prep Result',
         text: shareText,
         url: window.location.origin,
       });

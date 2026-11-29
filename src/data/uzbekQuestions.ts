@@ -1,4 +1,10 @@
 import { QuestionItem, StudyGuideItem } from '../types/quiz';
+import {
+  uzbekGrades56Questions,
+  uzbekGrades56StudyGuide,
+  uzbekGrades56Topics,
+} from './grades56Humanities';
+import { expandGrades56SubjectBank } from './grades56BankGenerator';
 import { buildUzbekExamBank, buildUzbekTestBank } from './uzbekBanks';
 
 export const uzbekTopics: string[] = [
@@ -10,6 +16,7 @@ export const uzbekTopics: string[] = [
   '6. Mumtoz va xalq og‘zaki adabiyoti',
   "7. O'zbek nasri (S. Ayniy, O'. Hoshimov, T. Murod, A. Qodiriy)",
   '8. Adabiyot nazariyasi va badiiy tahlil',
+  ...uzbekGrades56Topics,
 ];
 
 export const uzbekStudyGuide: StudyGuideItem[] = [
@@ -38,6 +45,7 @@ export const uzbekStudyGuide: StudyGuideItem[] = [
       "Adabiy nazariya: mavzu, g'oya (muallif ilgari surgan bosh fikr), syujet (voqealar tizimi: ekspozitsiya, tugun, voqealar rivoji, kulminatsiya, yechim), kompozitsiya, portret, badiiy tasvir vositalari (o'xshatish, epitet, metafora, mubolag'a).",
     ],
   },
+  ...uzbekGrades56StudyGuide,
 ];
 
 const uzbekBaseQuestions: QuestionItem[] = [
@@ -1888,14 +1896,19 @@ const uzbekBaseQuestions: QuestionItem[] = [
   },
 ];
 
-export const uzbekTestQuestions: QuestionItem[] = [
+const uzbekGrade7TestQuestions: QuestionItem[] = [
   ...uzbekBaseQuestions,
   ...buildUzbekTestBank(uzbekBaseQuestions),
 ];
 
 export const uzbekExamQuestions: QuestionItem[] = buildUzbekExamBank(
-  uzbekTestQuestions
+  uzbekGrade7TestQuestions
 );
+
+export const uzbekTestQuestions: QuestionItem[] = [
+  ...uzbekGrade7TestQuestions,
+  ...expandGrades56SubjectBank('uzbek', uzbekGrades56Questions),
+];
 
 export const uzbekQuestions: QuestionItem[] = [
   ...uzbekTestQuestions,

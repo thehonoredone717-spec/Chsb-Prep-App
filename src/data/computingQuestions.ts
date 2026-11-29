@@ -3,6 +3,12 @@ import {
   buildComputingExamBank,
   buildComputingTestBank,
 } from './computingBanks';
+import { expandGrades56SubjectBank } from './grades56BankGenerator';
+import {
+  computingGrades56Questions,
+  computingGrades56StudyGuide,
+  computingGrades56Topics,
+} from './grades56MathScienceComputing';
 
 export const computingTopics: string[] = [
   '1. Networks and topologies',
@@ -16,6 +22,7 @@ export const computingTopics: string[] = [
   '9. Programming languages and logic',
   '10. Design, AI and industry',
   '11. Network scalability (9DC.03)',
+  ...computingGrades56Topics,
 ];
 
 export const computingStudyGuide: StudyGuideItem[] = [
@@ -94,6 +101,7 @@ export const computingStudyGuide: StudyGuideItem[] = [
       'Machine Learning & Industry 4.0: ML learns from patterns (predictive phone keyboards, speech translation, self-driving cars, banking fraud detection, medical diagnosis, masked/sunglasses facial recognition, routing, targeted ads). Factories use CAD/CAM, sensor-guided robots, chatbots, and RFID (passive vs active) for efficiency & predictive maintenance despite setup costs and job shifts.',
     ],
   },
+  ...computingGrades56StudyGuide,
 ];
 
 const computingBaseQuestions: QuestionItem[] = [
@@ -4117,14 +4125,19 @@ const computingBaseQuestions: QuestionItem[] = [
   },
 ];
 
-export const computingTestQuestions: QuestionItem[] = [
+const computingGrade7TestQuestions: QuestionItem[] = [
   ...computingBaseQuestions,
   ...buildComputingTestBank(computingBaseQuestions),
 ];
 
 export const computingExamQuestions: QuestionItem[] = buildComputingExamBank(
-  computingTestQuestions
+  computingGrade7TestQuestions
 );
+
+export const computingTestQuestions: QuestionItem[] = [
+  ...computingGrade7TestQuestions,
+  ...expandGrades56SubjectBank('computing', computingGrades56Questions),
+];
 
 export const computingQuestions: QuestionItem[] = [
   ...computingTestQuestions,

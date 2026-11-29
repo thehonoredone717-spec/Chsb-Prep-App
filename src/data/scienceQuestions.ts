@@ -1,4 +1,10 @@
 import { QuestionItem, StudyGuideItem } from '../types/quiz';
+import {
+  scienceGrades56Questions,
+  scienceGrades56StudyGuide,
+  scienceGrades56Topics,
+} from './grades56MathScienceComputing';
+import { expandGrades56SubjectBank } from './grades56BankGenerator';
 import { buildScienceExamBank, buildScienceTestBank } from './scienceBanks';
 
 export const scienceTopics: string[] = [
@@ -15,6 +21,7 @@ export const scienceTopics: string[] = [
   '11. Carbon cycle',
   '12. Trends in the periodic table',
   '13. Density',
+  ...scienceGrades56Topics,
 ];
 
 export const scienceStudyGuide: StudyGuideItem[] = [
@@ -63,6 +70,7 @@ export const scienceStudyGuide: StudyGuideItem[] = [
       'Floating & sinking: objects with density lower than the liquid (< 1.0 g/cm³ in water) float; > 1.0 g/cm³ sink. A hollow steel ship floats because trapped air makes its overall average density less than seawater (~1.02 g/cm³).',
     ],
   },
+  ...scienceGrades56StudyGuide,
 ];
 
 const scienceBaseQuestions: QuestionItem[] = [
@@ -1973,14 +1981,19 @@ const scienceBaseQuestions: QuestionItem[] = [
   },
 ];
 
-export const scienceTestQuestions: QuestionItem[] = [
+const scienceGrade7TestQuestions: QuestionItem[] = [
   ...scienceBaseQuestions,
   ...buildScienceTestBank(scienceBaseQuestions),
 ];
 
 export const scienceExamQuestions: QuestionItem[] = buildScienceExamBank(
-  scienceTestQuestions
+  scienceGrade7TestQuestions
 );
+
+export const scienceTestQuestions: QuestionItem[] = [
+  ...scienceGrade7TestQuestions,
+  ...expandGrades56SubjectBank('science', scienceGrades56Questions),
+];
 
 export const scienceQuestions: QuestionItem[] = [
   ...scienceTestQuestions,

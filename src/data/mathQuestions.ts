@@ -1,5 +1,11 @@
 import { QuestionItem, StudyGuideItem } from '../types/quiz';
 import {
+  mathGrades56Questions,
+  mathGrades56StudyGuide,
+  mathGrades56Topics,
+} from './grades56MathScienceComputing';
+import { expandGrades56SubjectBank } from './grades56BankGenerator';
+import {
   generateMathExamBank,
   generateMathTestExtras,
 } from './mathVariantGenerator';
@@ -12,6 +18,7 @@ export const mathTopics: string[] = [
   'Unit 9.3 · Topic 1: 2D shapes and measure',
   'Unit 9.3 · Topic 2: 3D shapes',
   "Unit 9.3 · Topic 3: Pythagoras' theorem",
+  ...mathGrades56Topics,
 ];
 
 export const mathStudyGuide: StudyGuideItem[] = [
@@ -75,6 +82,7 @@ export const mathStudyGuide: StudyGuideItem[] = [
       'TWM.01 & TWM.02: Test triples (3-4-5, 5-12-13, 8-15-17, 7-24-25) to verify right-angled triangles and generalise scaled triples (ka, kb, kc).',
     ],
   },
+  ...mathGrades56StudyGuide,
 ];
 
 const mathBaseQuestions: QuestionItem[] = [
@@ -1609,12 +1617,17 @@ const mathBaseQuestions: QuestionItem[] = [
   },
 ];
 
-export const mathTestQuestions: QuestionItem[] = [
+const mathGrade7TestQuestions: QuestionItem[] = [
   ...mathBaseQuestions,
   ...generateMathTestExtras(mathBaseQuestions),
 ];
 
-export const mathExamQuestions: QuestionItem[] = generateMathExamBank(mathTestQuestions);
+export const mathExamQuestions: QuestionItem[] = generateMathExamBank(mathGrade7TestQuestions);
+
+export const mathTestQuestions: QuestionItem[] = [
+  ...mathGrade7TestQuestions,
+  ...expandGrades56SubjectBank('math', mathGrades56Questions),
+];
 
 export const mathQuestions: QuestionItem[] = [
   ...mathTestQuestions,

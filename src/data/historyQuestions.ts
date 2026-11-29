@@ -1,4 +1,10 @@
 import { QuestionItem, StudyGuideItem } from '../types/quiz';
+import {
+  historyGrades56Questions,
+  historyGrades56StudyGuide,
+  historyGrades56Topics,
+} from './grades56Humanities';
+import { expandGrades56SubjectBank } from './grades56BankGenerator';
 import { buildHistoryExamBank, buildHistoryTestBank } from './historyBanks';
 
 export const historyTopics: string[] = [
@@ -14,6 +20,7 @@ export const historyTopics: string[] = [
   '3-Summativ · Mahalliy hokimliklarning tashkil topishi',
   "3-Summativ · Turon xalqlarining harbiy san'ati",
   "3-Summativ · VI–VII asrlarda Turon xalqlarining diniy e'tiqodi",
+  ...historyGrades56Topics,
 ];
 
 export const historyStudyGuide: StudyGuideItem[] = [
@@ -50,6 +57,7 @@ export const historyStudyGuide: StudyGuideItem[] = [
       "VI–VII asr diniy e'tiqodi va madaniyati: Jonbosqal’a, Tuproqqal’a, Chilpiq qal’a (zardushtiylik); buddaviy viharalar va asosiy fan — Daxarma; Bolaliktepa, Panjikent, Varaxsha, Afrosiyob (tempera rasmlari), Quva, Mug‘ tog‘i hujjatlari; 38–40 harfli turk-run xati (To‘nyuquq bitiktoshi); zandanachi ipak matosi.",
     ],
   },
+  ...historyGrades56StudyGuide,
 ];
 
 const historyBaseQuestions: QuestionItem[] = [
@@ -1775,14 +1783,19 @@ const historyBaseQuestions: QuestionItem[] = [
   },
 ];
 
-export const historyTestQuestions: QuestionItem[] = [
+const historyGrade7TestQuestions: QuestionItem[] = [
   ...historyBaseQuestions,
   ...buildHistoryTestBank(historyBaseQuestions),
 ];
 
 export const historyExamQuestions: QuestionItem[] = buildHistoryExamBank(
-  historyTestQuestions
+  historyGrade7TestQuestions
 );
+
+export const historyTestQuestions: QuestionItem[] = [
+  ...historyGrade7TestQuestions,
+  ...expandGrades56SubjectBank('history', historyGrades56Questions),
+];
 
 export const historyQuestions: QuestionItem[] = [
   ...historyTestQuestions,

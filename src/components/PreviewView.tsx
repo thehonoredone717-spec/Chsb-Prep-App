@@ -1,13 +1,18 @@
 import { Lock } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { SUBJECTS, pickText } from '../data/subjects';
-import { QuizSectionKind, SubjectId, UILanguage } from '../types/quiz';
+import { DifficultyLevel, GradeLevel, QuizSectionKind, SubjectId, UILanguage } from '../types/quiz';
 import {
+  DIFFICULTY_LEVELS,
+  GRADE_LEVELS,
   buildTopicVariantQuestions,
   buildVariantQuestions,
   getDifficultyLabel,
+  getGradeLabel,
   getLocalizedOptions,
+  getTopicGrade,
   getTopicVariantCount,
+  getVariantCountForSubject,
   getVariantLabel,
 } from '../utils/quizEngine';
 import { FormattedMathText } from './FormattedMathText';
@@ -24,19 +29,23 @@ type PreviewCategory = QuizSectionKind | 'topic';
 export function PreviewView({ lang, teacherScope }: PreviewViewProps) {
   const uz = lang === 'uz';
   const [selectedSubjectId, setSelectedSubjectId] = useState<SubjectId>('math');
+  const [grade, setGrade] = useState<GradeLevel>('7');
+  const [difficulty, setDifficulty] = useState<DifficultyLevel>('easy');
   const [category, setCategory] = useState<PreviewCategory>('test');
   const [variantNum, setVariantNum] = useState<number>(1);
   const [selectedTopic, setSelectedTopic] = useState<string>('');
   const [topicVariantNum, setTopicVariantNum] = useState<number>(1);
 
   const subject = SUBJECTS.find((s) => s.id === selectedSubjectId) || SUBJECTS[0];
+  const gradeTopics = subject.topics.filter((t) => getTopicGrade(t) === grade);
+  const availableTopics = gradeTopics.length > 0 ? gradeTopics : subject.topics;
 
   useEffect(() => {
-    if (!subject.topics.includes(selectedTopic)) {
-      setSelectedTopic(subject.topics[0] || '');
+    if (!availableTopics.includes(selectedTopic)) {
+      setSelectedTopic(availableTopics[0] || '');
       setTopicVariantNum(1);
     }
-  }, [subject, selectedTopic]);
+  }, [availableTopics, selectedTopic]);
 
   if (teacherScope === 'none') {
     return (
@@ -56,16 +65,24 @@ export function PreviewView({ lang, teacherScope }: PreviewViewProps) {
     );
   }
 
-  const maxVariants = 20;
-  const activeTopic = subject.topics.includes(selectedTopic)
+  const maxVariants = getVariantCountForSubject(subject.id, grade);
+  const safeVariantNum = Math.max(1, Math.min(maxVariants, variantNum));
+  const activeTopic = availableTopics.includes(selectedTopic)
     ? selectedTopic
-    : (subject.topics[0] ?? '');
+    : (availableTopics[0] ?? '');
   const maxTopicVariants = activeTopic ? getTopicVariantCount(subject, activeTopic) : 3;
 
   const activeQuestions =
     category === 'topic' && activeTopic
       ? buildTopicVariantQuestions(subject, activeTopic, topicVariantNum)
-      : buildVariantQuestions(subject, category === 'exam' ? 'exam' : 'test', variantNum);
+      : buildVariantQuestions(
+          subject,
+          category === 'exam' ? 'exam' : 'test',
+          safeVariantNum,
+          [],
+          grade,
+          difficulty
+        );
 
   return (
     <section className="space-y-6">
@@ -75,8 +92,8 @@ export function PreviewView({ lang, teacherScope }: PreviewViewProps) {
         </h1>
         <p className="mt-1 text-sm text-slate-600">
           {uz
-            ? 'Ustozlar Test (20 variant), Imtihon (20 alohida variant) va har bir mavzuning 3 ta variantidagi barcha savollar, javoblar hamda chizmalarni ko‘rib chiqishi mumkin.'
-            : 'Teachers can inspect all Test (20 variants), Imtihon (20 separate variants), and Topic (3 variants each) questions, correct answers, and diagrams.'}
+            ? 'Ustozlar 5–6-sinf (har bir qiyinchilik darajasida 5 variant × 25 savol) va 7-sinf (20 Test + 20 Imtihon + mavzular) savollarini ko‘rib chiqishi mumkin.'
+            : 'Teachers can inspect Grades 5–6 (5 variants × 25 questions per difficulty tier) and Grade 7 (20 Test + 20 Exam + topic drills) questions, answers, and diagrams.'}
         </p>
       </div>
 
@@ -98,11 +115,52 @@ export function PreviewView({ lang, teacherScope }: PreviewViewProps) {
         </div>
 
         <div className="flex items-center gap-1.5">
+          <span className="text-xs font-bold text-slate-700">{uz ? 'Sinf:' : 'Grade:'}</span>
+          {GRADE_LEVELS.map((g) => (
+            <button
+              key={g}
+              type="button"
+              onClick={() => {
+                setGrade(g);
+                if (g !== '7' && variantNum > 5) setVariantNum(1);
+              }}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                grade === g
+                  ? 'bg-teal-700 text-white'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }`}
+            >
+              {getGradeLabel(g, lang)}
+            </button>
+          ))}
+        </div>
+
+        {grade !== '7' && category !== 'topic' && (
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs font-bold text-slate-700">{uz ? 'Daraja:' : 'Level:'}</span>
+            {DIFFICULTY_LEVELS.map((lvl) => (
+              <button
+                key={lvl}
+                type="button"
+                onClick={() => setDifficulty(lvl)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  difficulty === lvl
+                    ? 'bg-amber-600 text-white'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                {getDifficultyLabel(lvl, lang)}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="flex items-center gap-1.5">
           <span className="text-xs font-bold text-slate-700">{uz ? 'Bo‘lim:' : 'Section:'}</span>
           {(
             [
-              { id: 'test', label: uz ? 'Test (20 v.)' : 'Test (20 v.)' },
-              { id: 'exam', label: uz ? 'Imtihon (20 v.)' : 'Exam (20 v.)' },
+              { id: 'test', label: `Test (${maxVariants} v.)` },
+              { id: 'exam', label: `${uz ? 'Imtihon' : 'Exam'} (${maxVariants} v.)` },
               { id: 'topic', label: uz ? 'Mavzu testlari' : 'Topic Drills' },
             ] as const
           ).map((tab) => (
@@ -125,7 +183,7 @@ export function PreviewView({ lang, teacherScope }: PreviewViewProps) {
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold text-slate-700">{uz ? 'Variant:' : 'Variant:'}</span>
             <select
-              value={variantNum}
+              value={safeVariantNum}
               onChange={(e) => setVariantNum(Number(e.target.value))}
               className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-800"
             >
@@ -148,7 +206,7 @@ export function PreviewView({ lang, teacherScope }: PreviewViewProps) {
                 }}
                 className="max-w-[260px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-800"
               >
-                {subject.topics.map((top) => (
+                {availableTopics.map((top) => (
                   <option key={top} value={top}>
                     {top}
                   </option>
