@@ -32,6 +32,8 @@ export type TeacherSubjectScope =
   | 'english'
   | 'uzbek';
 
+export type StudentGroup = 'navps' | 'external';
+
 export interface UserProfile {
   uid: string;
   username: string;
@@ -39,6 +41,7 @@ export interface UserProfile {
   email?: string;
   role: 'student' | 'teacher' | 'owner';
   teacherSubject?: TeacherSubjectScope;
+  studentGroup?: StudentGroup;
 }
 
 export enum OperationType {
@@ -189,4 +192,44 @@ export function sanitizeDisplayName(raw: string | null | undefined, fallback: st
   const cleaned = (raw ?? '').trim().replace(/\s+/g, ' ').slice(0, DISPLAY_NAME_MAX_LEN);
   if (cleaned.length >= 1) return cleaned;
   return fallback.slice(0, DISPLAY_NAME_MAX_LEN) || 'Student';
+}
+
+export function isGulasalStudent(
+  profile: Partial<Pick<UserProfile, 'displayName' | 'username' | 'email'>> | null | undefined
+): boolean {
+  if (!profile) return false;
+  const haystacks = [profile.displayName, profile.username, profile.email];
+  return haystacks.some(
+    (val) => typeof val === 'string' && val.trim().toLowerCase().includes('gulasal')
+  );
+}
+
+export function resolveStudentGroup(
+  profile: Partial<Pick<UserProfile, 'role' | 'studentGroup' | 'displayName' | 'username' | 'email'>> | null | undefined
+): StudentGroup | null {
+  if (!profile) return null;
+  if (profile.role === 'teacher' || profile.role === 'owner') return null;
+  if (profile.studentGroup === 'navps' || profile.studentGroup === 'external') {
+    return profile.studentGroup;
+  }
+  return isGulasalStudent(profile) ? 'external' : 'navps';
+}
+
+export function isNavPsStudent(
+  profile: Partial<Pick<UserProfile, 'role' | 'studentGroup' | 'displayName' | 'username' | 'email'>> | null | undefined
+): boolean {
+  return resolveStudentGroup(profile) === 'navps';
+}
+
+export function getStudentGroupLabel(
+  group: StudentGroup,
+  lang: 'uz' | 'en',
+  compact = false
+): string {
+  if (group === 'navps') {
+    if (compact) return 'NavPS';
+    return lang === 'uz' ? 'NavPS o‘quvchi' : 'NavPS Student';
+  }
+  if (compact) return lang === 'uz' ? 'Tashqi' : 'Non-NavPS';
+  return lang === 'uz' ? 'NavPS dan tashqari' : 'Non-NavPS';
 }

@@ -1,8 +1,8 @@
 {
   "id": "chsb-prep",
-  "name": "ChsB Prep",
-  "short_name": "ChsB Prep",
-  "description": "ChsB Prep — 5–7-sinf Matematika, Tarix, Science, Informatika, Ingliz tili va Ona tili va Adabiyot fanlaridan 25 talik ChSB testlari.",
+  "name": "ChSB Prep",
+  "short_name": "ChSB Prep",
+  "description": "ChSB Prep — 5–7-sinf Matematika, Tarix, Science, Informatika, Ingliz tili va Ona tili va Adabiyot fanlaridan 25 talik ChSB testlari.",
   "developer": {
     "name": "Ibrohimbek Xujanazarov",
     "url": "https://chsb-prep-app.thehonoredone-717.workers.dev"
@@ -138,14 +138,14 @@
       "sizes": "1280x720",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "Wide view of ChsB Prep Platform"
+      "label": "Wide view of ChSB Prep Platform"
     },
     {
       "src": "/screenshots/narrow.png",
       "sizes": "720x1280",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "Narrow view of ChsB Prep Platform"
+      "label": "Narrow view of ChSB Prep Platform"
     }
   ],
   "scope_extensions": [
@@ -213,9 +213,9 @@
   ],
   "widgets": [
     {
-      "name": "ChsB Prep Quick Widget",
-      "short_name": "ChsB Prep",
-      "description": "Quick access widget for ChsB Prep (Grades 5–7) practice exams",
+      "name": "ChSB Prep Quick Widget",
+      "short_name": "ChSB Prep",
+      "description": "Quick access widget for ChSB Prep (Grades 5–7) practice exams",
       "tag": "chsb-widget",
       "template": "chsb-widget-template",
       "ms_ac_template": "/widget-template.json",

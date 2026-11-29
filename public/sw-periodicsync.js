@@ -16,9 +16,9 @@ self.addEventListener('periodicsync', (event) => {
 
 // 3. Push Notifications
 self.addEventListener('push', (event) => {
-  const title = 'ChsB Prep';
+  const title = 'ChSB Prep';
   const options = {
-    body: event.data ? event.data.text() : 'Yangi ChsB Prep (5–7-sinf) mashg‘ulotlari!',
+    body: event.data ? event.data.text() : 'Yangi ChSB Prep (5–7-sinf) mashg‘ulotlari!',
     icon: '/pwa-192x192.png',
   };
   event.waitUntil(self.registration.showNotification(title, options));

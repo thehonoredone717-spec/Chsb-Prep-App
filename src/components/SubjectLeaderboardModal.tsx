@@ -10,9 +10,9 @@ import {
   Trophy,
   X,
 } from 'lucide-react';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AttemptRecord, SUBJECTS, SUBJECT_MAP, pickText } from '../data/subjects';
-import { UserProfile } from '../firebase';
+import { UserProfile, isGulasalStudent, isNavPsStudent } from '../firebase';
 import { QuizSectionKind, SubjectId, UILanguage } from '../types/quiz';
 import { SUBJECT_THEMES } from '../utils/subjectTheme';
 import {
@@ -39,6 +39,7 @@ interface SubjectLeaderboardEntry {
   uid: string;
   displayName: string;
   username: string;
+  isNavPs: boolean;
   xp: number;
   bestPct: number;
   avgPct: number;
@@ -72,6 +73,7 @@ export function SubjectLeaderboardModal({
   onStartQuiz,
 }: SubjectLeaderboardModalProps) {
   const uz = lang === 'uz';
+  const [groupFilter, setGroupFilter] = useState<'all' | 'navps'>('all');
   const subject = SUBJECT_MAP[subjectId];
   const theme = SUBJECT_THEMES[subjectId];
   const SubjectIcon = SUBJECT_ICONS[subjectId];
@@ -162,10 +164,15 @@ export function SubjectLeaderboardModal({
         'Student';
       const username = profile?.username || sampleAttempt?.username || uid.slice(0, 10);
 
+      const isNavPs = profile
+        ? isNavPsStudent(profile)
+        : !isGulasalStudent({ displayName, username });
+
       entries.push({
         uid,
         displayName,
         username,
+        isNavPs,
         xp,
         bestPct,
         avgPct,
@@ -176,7 +183,10 @@ export function SubjectLeaderboardModal({
       });
     });
 
-    entries.sort((a, b) => {
+    const scopedEntries =
+      groupFilter === 'navps' ? entries.filter((e) => e.isNavPs) : entries;
+
+    scopedEntries.sort((a, b) => {
       if (b.xp !== a.xp) return b.xp - a.xp;
       if (b.bestPct !== a.bestPct) return b.bestPct - a.bestPct;
       if (b.avgPct !== a.avgPct) return b.avgPct - a.avgPct;
@@ -184,15 +194,15 @@ export function SubjectLeaderboardModal({
       return a.displayName.localeCompare(b.displayName);
     });
 
-    const rankIdx = entries.findIndex((e) => e.uid === currentUserUid);
+    const rankIdx = scopedEntries.findIndex((e) => e.uid === currentUserUid);
     return {
-      topTen: entries.slice(0, 10),
-      totalRanked: entries.length,
+      topTen: scopedEntries.slice(0, 10),
+      totalRanked: scopedEntries.length,
       currentRank: rankIdx >= 0 ? rankIdx + 1 : null,
-      currentEntry: rankIdx >= 0 ? entries[rankIdx] : null,
+      currentEntry: rankIdx >= 0 ? scopedEntries[rankIdx] : null,
       currentUserIsStudent: currentIsStudent,
     };
-  }, [usersList, cosmeticsMap, history, subjectId, currentUserUid]);
+  }, [usersList, cosmeticsMap, history, subjectId, currentUserUid, groupFilter]);
 
   const leaderXp = Math.max(1, topTen[0]?.xp ?? 1);
 
@@ -250,30 +260,61 @@ export function SubjectLeaderboardModal({
             </button>
           </div>
 
-          {/* Subject Switcher Strip */}
-          <div className="mt-4 flex flex-wrap gap-1.5" role="tablist" aria-label={uz ? 'Fanlar' : 'Subjects'}>
-            {SUBJECTS.map((s) => {
-              const Icon = SUBJECT_ICONS[s.id];
-              const sTheme = SUBJECT_THEMES[s.id];
-              const active = s.id === subjectId;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => onChangeSubject(s.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 ${
-                    active
-                      ? `${sTheme.subtleBorder} ${sTheme.iconBg} ${sTheme.iconText} shadow-xs`
-                      : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>{pickText(s.shortLabel, lang)}</span>
-                </button>
-              );
-            })}
+          {/* Subject Switcher Strip & Group Filter */}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={uz ? 'Fanlar' : 'Subjects'}>
+              {SUBJECTS.map((s) => {
+                const Icon = SUBJECT_ICONS[s.id];
+                const sTheme = SUBJECT_THEMES[s.id];
+                const active = s.id === subjectId;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => onChangeSubject(s.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 ${
+                      active
+                        ? `${sTheme.subtleBorder} ${sTheme.iconBg} ${sTheme.iconText} shadow-xs`
+                        : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{pickText(s.shortLabel, lang)}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div
+              role="group"
+              aria-label={uz ? 'O‘quvchilar guruhi' : 'Student group'}
+              className="inline-flex rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800"
+            >
+              <button
+                type="button"
+                onClick={() => setGroupFilter('all')}
+                className={`rounded-md px-2.5 py-1 text-xs font-bold transition-colors ${
+                  groupFilter === 'all'
+                    ? 'bg-teal-700 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                }`}
+              >
+                {uz ? 'Barchasi' : 'All'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setGroupFilter('navps')}
+                className={`rounded-md px-2.5 py-1 text-xs font-bold transition-colors ${
+                  groupFilter === 'navps'
+                    ? 'bg-emerald-700 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                }`}
+              >
+                NavPS
+              </button>
+            </div>
           </div>
         </div>
 
@@ -383,6 +424,15 @@ export function SubjectLeaderboardModal({
                           <span className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">
                             {entry.displayName}
                           </span>
+                          {entry.isNavPs ? (
+                            <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
+                              NavPS
+                            </span>
+                          ) : (
+                            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
+                              {uz ? 'Tashqi' : 'Non-NavPS'}
+                            </span>
+                          )}
                           {isCurrentUser && (
                             <span className="rounded bg-teal-700 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
                               {uz ? 'Siz' : 'You'}

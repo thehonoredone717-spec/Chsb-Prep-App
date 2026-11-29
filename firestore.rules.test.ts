@@ -166,4 +166,14 @@ export const DIRTY_DOZEN_CASES = [
     },
     expected: 'PERMISSION_DENIED',
   },
+  {
+    name: '17. Unauthorized Student Group Tampering on Existing Profile',
+    target: 'users/student1',
+    operation: 'update',
+    auth: { uid: 'student1', email: 'ali@chsb7.local', email_verified: false },
+    payload: {
+      studentGroup: 'external',
+    },
+    expected: 'PERMISSION_DENIED',
+  },
 ] as const;

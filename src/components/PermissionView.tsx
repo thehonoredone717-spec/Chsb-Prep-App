@@ -1,7 +1,7 @@
 import { AlertTriangle, Ban, CheckCircle2, Lock, ShieldCheck, Trash2, Unlock, UserX, Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { SUBJECTS, SubjectPermission, pickText } from '../data/subjects';
-import { UserProfile } from '../firebase';
+import { UserProfile, getStudentGroupLabel, isNavPsStudent, resolveStudentGroup } from '../firebase';
 import { SubjectId, UILanguage } from '../types/quiz';
 import { deleteStudentAccountAsAdmin } from '../utils/accountDeletion';
 import { TeacherScope } from './TopBar';
@@ -209,7 +209,8 @@ export function PermissionView({
               </div>
             </div>
             <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700">
-              {deletableStudents.length}
+              {deletableStudents.length} ·{' '}
+              {deletableStudents.filter((s) => isNavPsStudent(s)).length} NavPS
             </span>
           </div>
 
@@ -225,15 +226,28 @@ export function PermissionView({
             </p>
           ) : (
             <div className="mt-4 divide-y divide-slate-100">
-              {deletableStudents.map((student) => (
+              {deletableStudents.map((student) => {
+                const group = resolveStudentGroup(student) ?? 'navps';
+                return (
                 <div
                   key={student.uid}
                   className="flex flex-wrap items-center justify-between gap-3 py-3"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-slate-900">
-                      {student.displayName}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="truncate text-sm font-bold text-slate-900">
+                        {student.displayName}
+                      </p>
+                      <span
+                        className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                          group === 'navps'
+                            ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
+                            : 'border border-amber-200 bg-amber-50 text-amber-800'
+                        }`}
+                      >
+                        {getStudentGroupLabel(group, lang)}
+                      </span>
+                    </div>
                     <p className="truncate text-xs text-slate-500">
                       @{student.username}
                       {student.email ? ` · ${student.email}` : ''}
@@ -248,7 +262,8 @@ export function PermissionView({
                     <span>{uz ? 'Hisobni o‘chirish' : 'Delete Account'}</span>
                   </button>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

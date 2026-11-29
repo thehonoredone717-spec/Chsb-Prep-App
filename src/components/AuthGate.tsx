@@ -259,7 +259,7 @@ export function AuthGate({ lang, onChangeLang, onPrepareSignup }: AuthGateProps)
             <GraduationCap className="h-5 w-5" aria-hidden="true" />
           </div>
           <span className="font-display text-base font-bold tracking-tight text-white sm:text-lg">
-            ChsB Prep
+            ChSB Prep
           </span>
         </div>
 
@@ -396,8 +396,8 @@ export function AuthGate({ lang, onChangeLang, onPrepareSignup }: AuthGateProps)
             <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
               {tab === 'login'
                 ? uz
-                  ? 'ChsB Prep Platformasi'
-                  : 'ChsB Prep Portal'
+                  ? 'ChSB Prep Platformasi'
+                  : 'ChSB Prep Portal'
                 : uz
                   ? "Ro'yxatdan O'tish"
                   : 'Create Account'}

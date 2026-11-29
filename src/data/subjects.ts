@@ -274,7 +274,7 @@ export const UI_COPY: Record<
   }
 > = {
   uz: {
-    brand: 'ChsB Prep',
+    brand: 'ChSB Prep',
     navHome: 'Dashboard',
     navSubjects: 'Fanlar',
     navTest: 'Test',
@@ -288,7 +288,7 @@ export const UI_COPY: Record<
     navPreview: 'Preview Questions',
     navUsers: 'Foydalanuvchilar',
     downloadHtml: 'HTML Yuklash',
-    heroTitle: 'ChsB Prep — 5–7-Sinf ChSB Tayyorlov Platformasi',
+    heroTitle: 'ChSB Prep — 5–7-Sinf ChSB Tayyorlov Platformasi',
     heroSubtitle:
       "6 ta asosiy fan bo‘yicha 5–6-sinf (har bir qiyinchilik darajasida 5 tadan 25 savollik variant) va 7-sinf (20 ta Test + 20 ta Imtihon varianti hamda mavzular bo‘yicha mashqlar).",
     questionsPerTest: '25 savol (variant) · 10 savol (mavzu)',
@@ -370,7 +370,7 @@ export const UI_COPY: Record<
     resultsSyncNote: "Natijalar avtomatik ravishda bulutga saqlanadi va o'qituvchi panelida ko'rinadi.",
   },
   en: {
-    brand: 'ChsB Prep',
+    brand: 'ChSB Prep',
     navHome: 'Dashboard',
     navSubjects: 'Subjects',
     navTest: 'Test',
@@ -384,7 +384,7 @@ export const UI_COPY: Record<
     navPreview: 'Preview Questions',
     navUsers: 'Users',
     downloadHtml: 'Download HTML',
-    heroTitle: 'ChsB Prep — Grades 5–7 ChSB Exam Prep',
+    heroTitle: 'ChSB Prep — Grades 5–7 ChSB Exam Prep',
     heroSubtitle:
       '6 core subjects covering Grades 5–6 (5 variants × 25 questions per difficulty tier) and Grade 7 (20 Test + 20 Exam variants plus per-topic drills).',
     questionsPerTest: '25 questions / variant · 10 / topic',

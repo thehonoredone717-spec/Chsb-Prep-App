@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { AttemptRecord, SUBJECTS, SUBJECT_MAP, UI_COPY, pickText } from '../data/subjects';
-import { UserProfile } from '../firebase';
+import { UserProfile, isGulasalStudent, isNavPsStudent } from '../firebase';
 import { QuizSectionKind, SubjectId, UILanguage } from '../types/quiz';
 import { formatTime, getDifficultyLabel } from '../utils/quizEngine';
 import { UserCosmetics } from '../utils/xpAndStore';
@@ -46,26 +46,62 @@ export function ResultsHistoryView({
   const isAnyTeacher = teacherScope !== 'none';
   const canManage = teacherScope === 'all';
   const [studentFilter, setStudentFilter] = useState<string>('all');
+  const [groupFilter, setGroupFilter] = useState<'all' | 'navps' | 'external'>('all');
   const [subjectFilter, setSubjectFilter] = useState<string>('all');
   const [selectedCertAttempt, setSelectedCertAttempt] = useState<AttemptRecord | null>(null);
 
   const uz = lang === 'uz';
 
+  const userByUid = useMemo(() => {
+    const map = new Map<string, UserProfile>();
+    usersList.forEach((u) => map.set(u.uid, u));
+    return map;
+  }, [usersList]);
+
+  const isAttemptNavPs = (item: AttemptRecord): boolean => {
+    const profile = item.userId ? userByUid.get(item.userId) : undefined;
+    if (profile) {
+      if (profile.role !== 'student') return false;
+      return isNavPsStudent(profile);
+    }
+    return !isGulasalStudent({
+      displayName: item.studentName,
+      username: item.username,
+    });
+  };
+
   const studentOptions = useMemo(() => {
-    const map = new Map<string, { userId: string; label: string }>();
+    const map = new Map<string, { userId: string; label: string; isNavPs: boolean }>();
     usersList.forEach((u) => {
-      map.set(u.uid, { userId: u.uid, label: `${u.displayName} (@${u.username})` });
+      if (u.role !== 'student') return;
+      const navps = isNavPsStudent(u);
+      map.set(u.uid, {
+        userId: u.uid,
+        label: `${u.displayName} [${navps ? 'NavPS' : uz ? 'Tashqi' : 'Non-NavPS'}] (@${u.username})`,
+        isNavPs: navps,
+      });
     });
     history.forEach((item) => {
       if (item.userId && !map.has(item.userId)) {
+        const navps = !isGulasalStudent({
+          displayName: item.studentName,
+          username: item.username,
+        });
         map.set(item.userId, {
           userId: item.userId,
-          label: `${item.studentName || item.username || item.userId} ${item.username ? `(@${item.username})` : ''}`.trim(),
+          label: `${item.studentName || item.username || item.userId} [${navps ? 'NavPS' : uz ? 'Tashqi' : 'Non-NavPS'}] ${item.username ? `(@${item.username})` : ''}`.trim(),
+          isNavPs: navps,
         });
       }
     });
-    return Array.from(map.values()).sort((a, b) => a.label.localeCompare(b.label));
-  }, [history, usersList]);
+    return Array.from(map.values())
+      .filter((opt) => {
+        if (groupFilter === 'navps') return opt.isNavPs;
+        if (groupFilter === 'external') return !opt.isNavPs;
+        return true;
+      })
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [history, usersList, groupFilter, uz]);
 
   const filteredHistory = useMemo(() => {
     return history.filter((item) => {
@@ -87,6 +123,11 @@ export function ResultsHistoryView({
       if (teacherScope === 'uzbek' && item.subjectId !== 'uzbek') {
         return false;
       }
+      if (isAnyTeacher && groupFilter !== 'all') {
+        const navps = isAttemptNavPs(item);
+        if (groupFilter === 'navps' && !navps) return false;
+        if (groupFilter === 'external' && navps) return false;
+      }
       if (isAnyTeacher && studentFilter !== 'all' && item.userId !== studentFilter) {
         return false;
       }
@@ -104,7 +145,7 @@ export function ResultsHistoryView({
       }
       return true;
     });
-  }, [history, teacherScope, isAnyTeacher, studentFilter, subjectFilter]);
+  }, [history, teacherScope, isAnyTeacher, groupFilter, studentFilter, subjectFilter, userByUid]);
 
   const teacherStats = useMemo(() => {
     const total = filteredHistory.length;
@@ -417,6 +458,38 @@ export function ResultsHistoryView({
         {/* Filter dropdowns */}
         <div className="flex flex-wrap items-center gap-3 print:hidden">
           {isAnyTeacher && (
+            <div
+              role="group"
+              aria-label={uz ? 'O‘quvchilar guruhi filtri' : 'Student group filter'}
+              className="inline-flex min-h-[40px] items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5"
+            >
+              {(
+                [
+                  { id: 'all', label: uz ? 'Barchasi' : 'All' },
+                  { id: 'navps', label: 'NavPS Students' },
+                  { id: 'external', label: uz ? 'NavPS dan tashqari' : 'Non-NavPS' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setGroupFilter(tab.id);
+                    setStudentFilter('all');
+                  }}
+                  className={`rounded-md px-3 py-1.5 text-xs font-bold transition-colors ${
+                    groupFilter === tab.id
+                      ? 'bg-teal-700 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {isAnyTeacher && (
             <select
               aria-label={copy.studentCol}
               value={studentFilter}
@@ -458,7 +531,7 @@ export function ResultsHistoryView({
       {/* Printable School Header when Printing */}
       <div className="hidden print:block border-b-2 border-slate-800 pb-4 text-center">
         <h2 className="text-xl font-extrabold uppercase tracking-wide text-slate-900">
-          ChsB Prep Imtihon Natijalari Rasmiy Qaydnomasi
+          ChSB Prep Imtihon Natijalari Rasmiy Qaydnomasi
         </h2>
         <p className="mt-1 text-sm text-slate-600">
           Sana: {new Date().toLocaleDateString()} · Jami urinishlar: {teacherStats.total} · O'rtacha o'zlashtirish: {teacherStats.avgPct}%
@@ -511,8 +584,17 @@ export function ResultsHistoryView({
                       </td>
                       {isAnyTeacher && (
                         <td className="px-4 py-3">
-                          <div className="font-semibold text-slate-900">
-                            {item.studentName || item.username || 'Student'}
+                          <div className="flex flex-wrap items-center gap-1.5 font-semibold text-slate-900">
+                            <span>{item.studentName || item.username || 'Student'}</span>
+                            {isAttemptNavPs(item) ? (
+                              <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                                NavPS
+                              </span>
+                            ) : (
+                              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                                {uz ? 'Tashqi' : 'Non-NavPS'}
+                              </span>
+                            )}
                           </div>
                           {item.userId && cosmeticsMap[item.userId]?.equippedTitle && (
                             <UserTitleLabel

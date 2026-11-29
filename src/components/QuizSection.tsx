@@ -643,7 +643,7 @@ export function QuizSection({
   const lastAwayPenaltyAtRef = useRef<number>(0);
   const lastScreenshotPenaltyRef = useRef<number>(0);
   const originalTitleRef = useRef<string>(
-    typeof document !== 'undefined' ? document.title : 'ChsB Prep'
+    typeof document !== 'undefined' ? document.title : 'ChSB Prep'
   );
 
   // Camera proctoring state & permissions

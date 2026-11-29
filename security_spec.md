@@ -7,6 +7,7 @@
    - `username` must match `^[a-z0-9_.]{3,32}$` (3–32 chars).
    - `displayName` must be a non-empty string (`1 <= size <= 60`).
    - `role` on student self-creation MUST be `'student'`; self-assigning `'teacher'` is forbidden unless the caller is the bootstrapped verified teacher/admin.
+   - `studentGroup` (optional) must be `'navps'` or `'external'`; non-admin users cannot mutate `studentGroup` on existing profiles via self-updates.
    - `createdAt` must equal `request.time` on creation and remain immutable on update.
    - `updatedAt` must equal `request.time` on creation and update.
    - Student profile reads (`get`) are restricted strictly to the profile owner or the verified teacher/admin (`list` is restricted to the verified teacher/admin only).

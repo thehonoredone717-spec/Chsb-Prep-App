@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { AttemptRecord, SUBJECT_MAP, pickText } from '../data/subjects';
-import { OperationType, UserProfile, db, handleFirestoreError } from '../firebase';
+import { OperationType, UserProfile, db, getStudentGroupLabel, handleFirestoreError, resolveStudentGroup } from '../firebase';
 import { SubjectId, UILanguage } from '../types/quiz';
 import { deleteStudentAccountAsAdmin } from '../utils/accountDeletion';
 import {
@@ -324,10 +324,15 @@ export function MessengerView({
     }
   };
 
-  const getRoleLabel = (role: 'student' | 'teacher' | 'owner') => {
-    if (role === 'owner') return 'Owner';
-    if (role === 'teacher') return uz ? "O'qituvchi" : 'Teacher';
-    return uz ? "O'quvchi" : 'Student';
+  const getRoleLabel = (
+    user: { role: UserProfile['role'] } & Partial<
+      Pick<UserProfile, 'studentGroup' | 'displayName' | 'username' | 'email'>
+    >
+  ) => {
+    if (user.role === 'owner') return 'Owner';
+    if (user.role === 'teacher') return uz ? "O'qituvchi" : 'Teacher';
+    const group = resolveStudentGroup(user) ?? 'navps';
+    return getStudentGroupLabel(group, lang);
   };
 
   return (
@@ -458,7 +463,7 @@ export function MessengerView({
                       >
                         {conv?.lastMessageText
                           ? `${conv.lastSenderUid === userProfile.uid ? (uz ? 'Siz: ' : 'You: ') : ''}${conv.lastMessageText}`
-                          : getRoleLabel(peer.role)}
+                          : getRoleLabel(peer)}
                       </p>
                     </div>
                   </button>
@@ -527,7 +532,7 @@ export function MessengerView({
                       />
                     ) : (
                       <p className="truncate text-xs text-slate-500">
-                        {getRoleLabel(activeDmPartner.role)} · @{activeDmPartner.username}
+                        {getRoleLabel(activeDmPartner)} · @{activeDmPartner.username}
                       </p>
                     )}
                   </div>
@@ -615,7 +620,7 @@ export function MessengerView({
                           </span>
                           {msg.senderRole !== 'student' && (
                             <span className="rounded bg-amber-100 px-1.5 py-0.2 text-[9px] font-bold uppercase text-amber-800">
-                              {getRoleLabel(msg.senderRole)}
+                              {getRoleLabel({ role: msg.senderRole, displayName: msg.senderName })}
                             </span>
                           )}
                         </div>

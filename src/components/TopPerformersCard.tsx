@@ -1,7 +1,7 @@
 import { Award, ShoppingBag, Trophy } from 'lucide-react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { AttemptRecord } from '../data/subjects';
-import { UserProfile } from '../firebase';
+import { UserProfile, isGulasalStudent, isNavPsStudent } from '../firebase';
 import { UILanguage } from '../types/quiz';
 import { UserCosmetics, computeEarnedXp } from '../utils/xpAndStore';
 import { UserAvatarFrame, UserTitleLabel } from './UserAvatarFrame';
@@ -20,6 +20,7 @@ export interface LeaderboardEntry {
   uid: string;
   displayName: string;
   username: string;
+  isNavPs: boolean;
   cumulativeXp: number;
   testsCount: number;
   gradeFiveCount: number;
@@ -39,6 +40,7 @@ export function TopPerformersCard({
   onNavigateStore,
 }: TopPerformersCardProps) {
   const uz = lang === 'uz';
+  const [groupFilter, setGroupFilter] = useState<'all' | 'navps'>('all');
 
   const { topPerformers, currentStudentRank, currentStudentEntry } = useMemo(() => {
     const attemptsByUid = new Map<string, AttemptRecord[]>();
@@ -101,10 +103,15 @@ export function TopPerformersCard({
         'Student';
       const username = profile?.username || sampleAttempt?.username || uid.slice(0, 10);
 
+      const isNavPs = profile
+        ? isNavPsStudent(profile)
+        : !isGulasalStudent({ displayName, username });
+
       entries.push({
         uid,
         displayName,
         username,
+        isNavPs,
         cumulativeXp,
         testsCount: studentAttempts.length,
         gradeFiveCount: studentAttempts.filter((a) => a.grade === 5).length,
@@ -113,20 +120,23 @@ export function TopPerformersCard({
       });
     });
 
-    entries.sort((a, b) => {
+    const scopedEntries =
+      groupFilter === 'navps' ? entries.filter((e) => e.isNavPs) : entries;
+
+    scopedEntries.sort((a, b) => {
       if (b.cumulativeXp !== a.cumulativeXp) return b.cumulativeXp - a.cumulativeXp;
       if (b.gradeFiveCount !== a.gradeFiveCount) return b.gradeFiveCount - a.gradeFiveCount;
       if (b.testsCount !== a.testsCount) return b.testsCount - a.testsCount;
       return a.displayName.localeCompare(b.displayName);
     });
 
-    const rankIdx = entries.findIndex((e) => e.uid === currentUserUid);
+    const rankIdx = scopedEntries.findIndex((e) => e.uid === currentUserUid);
     return {
-      topPerformers: entries.slice(0, 5),
+      topPerformers: scopedEntries.slice(0, 5),
       currentStudentRank: rankIdx >= 0 ? rankIdx + 1 : null,
-      currentStudentEntry: rankIdx >= 0 ? entries[rankIdx] : null,
+      currentStudentEntry: rankIdx >= 0 ? scopedEntries[rankIdx] : null,
     };
-  }, [usersList, cosmeticsMap, history, currentUserUid, blitzBest]);
+  }, [usersList, cosmeticsMap, history, currentUserUid, blitzBest, groupFilter]);
 
   const leaderXp = topPerformers[0]?.cumulativeXp || 1;
 
@@ -149,16 +159,47 @@ export function TopPerformersCard({
           </div>
         </div>
 
-        {onNavigateStore && (
-          <button
-            type="button"
-            onClick={onNavigateStore}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-1.5 text-xs font-semibold text-amber-900 transition-colors hover:bg-amber-100"
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label={uz ? 'O‘quvchilar guruhi filtri' : 'Student group filter'}
+            className="inline-flex rounded-lg bg-slate-100 p-0.5"
           >
-            <ShoppingBag className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
-            <span>{uz ? 'XP Do‘koni' : 'XP Store'}</span>
-          </button>
-        )}
+            <button
+              type="button"
+              onClick={() => setGroupFilter('all')}
+              className={`rounded-md px-2.5 py-1 text-xs font-bold transition-colors ${
+                groupFilter === 'all'
+                  ? 'bg-teal-700 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {uz ? 'Barchasi' : 'All'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setGroupFilter('navps')}
+              className={`rounded-md px-2.5 py-1 text-xs font-bold transition-colors ${
+                groupFilter === 'navps'
+                  ? 'bg-emerald-700 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              NavPS
+            </button>
+          </div>
+
+          {onNavigateStore && (
+            <button
+              type="button"
+              onClick={onNavigateStore}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-1.5 text-xs font-semibold text-amber-900 transition-colors hover:bg-amber-100"
+            >
+              <ShoppingBag className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
+              <span>{uz ? 'XP Do‘koni' : 'XP Store'}</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {topPerformers.length === 0 ? (
@@ -214,6 +255,15 @@ export function TopPerformersCard({
                       <span className="truncate text-sm font-bold text-slate-900">
                         {entry.displayName}
                       </span>
+                      {entry.isNavPs ? (
+                        <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                          NavPS
+                        </span>
+                      ) : (
+                        <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                          {uz ? 'Tashqi' : 'Non-NavPS'}
+                        </span>
+                      )}
                       {isCurrentUser && (
                         <span className="rounded bg-teal-700 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
                           {uz ? 'Siz' : 'You'}

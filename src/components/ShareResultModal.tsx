@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { SUBJECT_MAP, pickText } from '../data/subjects';
-import { UserProfile } from '../firebase';
+import { UserProfile, getStudentGroupLabel, resolveStudentGroup } from '../firebase';
 import { SubjectId, UILanguage } from '../types/quiz';
 import {
   ConversationDoc,
@@ -248,7 +248,7 @@ export function ShareResultModal({
     const shareText = formatSharedResultText(result, studentName, lang);
     try {
       await navigator.share({
-        title: uz ? 'ChsB Prep Natijam' : 'My ChsB Prep Result',
+        title: uz ? 'ChSB Prep Natijam' : 'My ChSB Prep Result',
         text: shareText,
         url: window.location.origin,
       });
@@ -407,6 +407,7 @@ export function ShareResultModal({
                 recipients.map((u) => {
                   const isSent = sentTargets.has(u.uid);
                   const isBusy = sendingTargetId === u.uid;
+                  const studentGroup = u.role === 'student' ? (resolveStudentGroup(u) ?? 'navps') : null;
                   const roleLabel =
                     u.role === 'owner'
                       ? 'Owner'
@@ -414,7 +415,7 @@ export function ShareResultModal({
                         ? uz
                           ? "O'qituvchi"
                           : 'Teacher'
-                        : `@${u.username}`;
+                        : `@${u.username} · ${getStudentGroupLabel(studentGroup ?? 'navps', lang, true)}`;
 
                   return (
                     <div key={u.uid} className="flex items-center justify-between gap-2 px-3 py-2">

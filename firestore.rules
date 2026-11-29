@@ -134,7 +134,7 @@ service cloud.firestore {
     // 3. Entity Validation Blueprints (No existing()/diff() allowed here)
     function isValidUserProfile(data, userId) {
       return data.keys().hasAll(['uid', 'username', 'displayName', 'role', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'username', 'displayName', 'role', 'teacherSubject', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'username', 'displayName', 'role', 'teacherSubject', 'studentGroup', 'email', 'createdAt', 'updatedAt'])
         && data.uid is string
         && data.uid.size() >= 1
         && data.uid.size() <= 128
@@ -149,6 +149,7 @@ service cloud.firestore {
         && data.role is string
         && data.role in ['student', 'teacher', 'owner']
         && (!('teacherSubject' in data) || (data.teacherSubject is string && data.teacherSubject in ['all', 'math', 'history', 'science', 'computing', 'english', 'uzbek']))
+        && (!('studentGroup' in data) || (data.studentGroup is string && data.studentGroup in ['navps', 'external']))
         && (!('email' in data) || (data.email is string && data.email.size() <= 128))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -594,6 +595,8 @@ service cloud.firestore {
             && incoming().role == existing().role
             && ((!('teacherSubject' in existing()) && !('teacherSubject' in incoming()))
               || ('teacherSubject' in existing() && 'teacherSubject' in incoming() && incoming().teacherSubject == existing().teacherSubject))
+            && ((!('studentGroup' in existing()) && !('studentGroup' in incoming()))
+              || ('studentGroup' in existing() && 'studentGroup' in incoming() && incoming().studentGroup == existing().studentGroup))
             && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']))
           || (isOwner(userId)
             && isAdmin()
@@ -606,7 +609,7 @@ service cloud.firestore {
           || ((isAdmin() || isPromotedOwner())
             && userId != request.auth.uid
             && (!('email' in existing()) || !(existing().email is string) || existing().email.lower() != 'thehonoredone.717@gmail.com')
-            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'username', 'role', 'teacherSubject', 'email', 'updatedAt']))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'username', 'role', 'teacherSubject', 'studentGroup', 'email', 'updatedAt']))
         );
 
       allow delete: if isValidId(userId) && (

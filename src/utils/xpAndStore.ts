@@ -181,7 +181,7 @@ export const STORE_TITLES: StoreTitleItem[] = [
     label: { uz: 'Buyuk Alloma', en: 'Grand Sage' },
     description: {
       uz: 'Barcha fanlardan 5 baho sari intiluvchi ustozona maqom.',
-      en: 'Royal crimson-gold title symbolizing elite command of ChsB Prep subjects.',
+      en: 'Royal crimson-gold title symbolizing elite command of ChSB Prep subjects.',
     },
     textClass: 'bg-gradient-to-r from-rose-700 via-amber-600 to-rose-700 bg-clip-text text-transparent font-extrabold',
     accentColor: '#be123c',
@@ -194,7 +194,7 @@ export const STORE_TITLES: StoreTitleItem[] = [
     label: { uz: 'ChSB Afsonasi', en: 'ChSB Mythic Legend' },
     description: {
       uz: 'Platformadagi eng noyob va qimmat mifik titul — haqiqiy rekordchilar uchun.',
-      en: 'The rarest Mythic prestige title in the entire ChsB Prep arena.',
+      en: 'The rarest Mythic prestige title in the entire ChSB Prep arena.',
     },
     textClass: 'store-mythic-text font-extrabold',
     accentColor: '#9f1239',

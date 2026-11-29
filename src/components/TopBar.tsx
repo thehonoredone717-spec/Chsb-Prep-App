@@ -12,7 +12,7 @@ import {
   Sun,
 } from 'lucide-react';
 import { UI_COPY } from '../data/subjects';
-import { UserProfile } from '../firebase';
+import { UserProfile, resolveStudentGroup } from '../firebase';
 import { UILanguage } from '../types/quiz';
 import { UITheme } from '../utils/theme';
 import { AppNotification, NotificationBell } from './NotificationBell';
@@ -70,6 +70,7 @@ export function TopBar({
 }: TopBarProps) {
   const copy = UI_COPY[lang];
   const isAnyTeacher = teacherScope !== 'none';
+  const studentGroup = !isAnyTeacher ? resolveStudentGroup(userProfile) : null;
 
   const badgeText =
     teacherScope === 'all'
@@ -173,6 +174,16 @@ export function TopBar({
                   {userProfile.displayName}
                 </span>
                 <span className="text-[11px] font-medium text-teal-700">{badgeText}</span>
+                {studentGroup === 'navps' && (
+                  <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                    NavPS
+                  </span>
+                )}
+                {studentGroup === 'external' && (
+                  <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                    {lang === 'uz' ? 'Tashqi' : 'Non-NavPS'}
+                  </span>
+                )}
               </div>
               {equippedTitle && (
                 <UserTitleLabel titleId={equippedTitle} lang={lang} className="text-[11px]" />

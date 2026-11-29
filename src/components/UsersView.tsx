@@ -18,10 +18,14 @@ import { SUBJECTS, pickText } from '../data/subjects';
 import {
   OWNER_EMAIL,
   OperationType,
+  StudentGroup,
   TeacherSubjectScope,
   UserProfile,
   db,
+  getStudentGroupLabel,
   handleFirestoreError,
+  isNavPsStudent,
+  resolveStudentGroup,
 } from '../firebase';
 import { UILanguage } from '../types/quiz';
 import { deleteStudentAccountAsAdmin } from '../utils/accountDeletion';
@@ -37,7 +41,7 @@ interface UsersViewProps {
   onOpenMessengerThread: (convId: string) => void;
 }
 
-type RoleFilter = 'all' | 'student' | 'teacher' | 'owner';
+type RoleFilter = 'all' | 'navps' | 'external' | 'student' | 'teacher' | 'owner';
 
 export function UsersView({
   lang,
@@ -70,18 +74,37 @@ export function UsersView({
     let owners = 0;
     let teachers = 0;
     let students = 0;
+    let navpsStudents = 0;
+    let externalStudents = 0;
     realUsers.forEach((u) => {
       if (u.role === 'owner') owners += 1;
       else if (u.role === 'teacher') teachers += 1;
-      else students += 1;
+      else {
+        students += 1;
+        if (isNavPsStudent(u)) navpsStudents += 1;
+        else externalStudents += 1;
+      }
     });
-    return { total: realUsers.length, owners, teachers, students };
+    return {
+      total: realUsers.length,
+      owners,
+      teachers,
+      students,
+      navpsStudents,
+      externalStudents,
+    };
   }, [realUsers]);
 
   const filteredUsers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return realUsers.filter((u) => {
-      if (roleFilter !== 'all' && u.role !== roleFilter) return false;
+      if (roleFilter === 'navps') {
+        if (u.role !== 'student' || !isNavPsStudent(u)) return false;
+      } else if (roleFilter === 'external') {
+        if (u.role !== 'student' || isNavPsStudent(u)) return false;
+      } else if (roleFilter !== 'all' && u.role !== roleFilter) {
+        return false;
+      }
       if (!q) return true;
       return (
         u.displayName.toLowerCase().includes(q) ||
@@ -93,6 +116,36 @@ export function UsersView({
 
   const isRowProtected = (u: UserProfile) =>
     u.uid === currentUser.uid || u.email?.toLowerCase() === OWNER_EMAIL;
+
+  const handleUpdateStudentGroup = async (target: UserProfile, nextGroup: StudentGroup) => {
+    if (isRowProtected(target) || target.role !== 'student' || savingUid) return;
+    setSavingUid(target.uid);
+    setActionError(null);
+    const path = `users/${target.uid}`;
+    try {
+      await updateDoc(doc(db, 'users', target.uid), {
+        studentGroup: nextGroup,
+        updatedAt: serverTimestamp(),
+      });
+      setSavedUid(target.uid);
+      window.setTimeout(() => {
+        setSavedUid((prev) => (prev === target.uid ? null : prev));
+      }, 2000);
+    } catch (err) {
+      setActionError(
+        uz
+          ? 'O‘quvchi guruhini saqlab bo‘lmadi. Ruxsatlarni tekshiring.'
+          : 'Could not update student group. Please check permissions and try again.'
+      );
+      try {
+        handleFirestoreError(err, OperationType.UPDATE, path);
+      } catch (wrapped) {
+        console.error(wrapped);
+      }
+    } finally {
+      setSavingUid(null);
+    }
+  };
 
   const handleUpdateUserRole = async (
     target: UserProfile,
@@ -106,6 +159,10 @@ export function UsersView({
     const path = `users/${target.uid}`;
     const resolvedSubject: TeacherSubjectScope =
       nextSubject ?? target.teacherSubject ?? 'all';
+    const nextStudentGroup: StudentGroup | null =
+      nextRole === 'student'
+        ? resolveStudentGroup({ ...target, role: 'student' }) ?? 'navps'
+        : null;
 
     try {
       const userRef = doc(db, 'users', target.uid);
@@ -115,6 +172,11 @@ export function UsersView({
           ? { teacherSubject: resolvedSubject }
           : target.teacherSubject
             ? { teacherSubject: deleteField() }
+            : {}),
+        ...(nextRole === 'student' && nextStudentGroup
+          ? { studentGroup: nextStudentGroup }
+          : target.studentGroup
+            ? { studentGroup: deleteField() }
             : {}),
         updatedAt: serverTimestamp(),
       });
@@ -236,6 +298,12 @@ export function UsersView({
           <p className="mt-1 font-mono-num text-2xl font-extrabold text-slate-900">
             {counts.students}
           </p>
+          <p className="mt-0.5 text-[11px] font-semibold text-emerald-700">
+            {counts.navpsStudents} NavPS
+            {counts.externalStudents > 0
+              ? ` · ${counts.externalStudents} ${uz ? 'tashqi' : 'non-NavPS'}`
+              : ''}
+          </p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           <p className="text-xs font-semibold text-slate-500">
@@ -277,6 +345,8 @@ export function UsersView({
           {(
             [
               { id: 'all', label: uz ? 'Barchasi' : 'All' },
+              { id: 'navps', label: `NavPS (${counts.navpsStudents})` },
+              { id: 'external', label: `${uz ? 'NavPS dan tashqari' : 'Non-NavPS'} (${counts.externalStudents})` },
               { id: 'student', label: uz ? "O'quvchi" : 'Students' },
               { id: 'teacher', label: uz ? "O'qituvchi" : 'Teachers' },
               { id: 'owner', label: 'Owner' },
@@ -340,6 +410,20 @@ export function UsersView({
                           {user.displayName}
                         </p>
                         {getRoleBadge(user)}
+                        {user.role === 'student' && (() => {
+                          const group = resolveStudentGroup(user) ?? 'navps';
+                          return (
+                            <span
+                              className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-bold ${
+                                group === 'navps'
+                                  ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
+                                  : 'border border-amber-200 bg-amber-50 text-amber-800'
+                              }`}
+                            >
+                              {getStudentGroupLabel(group, lang)}
+                            </span>
+                          );
+                        })()}
                         {user.uid === currentUser.uid && (
                           <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700">
                             {uz ? 'Siz' : 'You'}
@@ -395,6 +479,22 @@ export function UsersView({
                           <option value="teacher">{uz ? "O'qituvchi (Teacher)" : 'Teacher'}</option>
                           <option value="owner">Owner (Admin)</option>
                         </select>
+
+                        {user.role === 'student' && (
+                          <select
+                            aria-label={`Student group for ${user.displayName}`}
+                            disabled={isSaving}
+                            value={resolveStudentGroup(user) ?? 'navps'}
+                            onChange={(e) => {
+                              const nextGroup = e.target.value as StudentGroup;
+                              void handleUpdateStudentGroup(user, nextGroup);
+                            }}
+                            className="h-9 rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 text-xs font-bold text-emerald-900 focus:border-teal-600 focus:outline-none disabled:opacity-60"
+                          >
+                            <option value="navps">{uz ? 'NavPS o‘quvchi' : 'NavPS Student'}</option>
+                            <option value="external">{uz ? 'NavPS dan tashqari' : 'Non-NavPS'}</option>
+                          </select>
+                        )}
 
                         {user.role === 'teacher' && (
                           <select

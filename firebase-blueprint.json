@@ -34,6 +34,11 @@
           "enum": ["all", "math", "history", "science", "computing", "english", "uzbek"],
           "description": "Assigned subject scope when role is teacher"
         },
+        "studentGroup": {
+          "type": "string",
+          "enum": ["navps", "external"],
+          "description": "Student group classification: navps for NavPS students or external for non-NavPS students (e.g. Gulasal)"
+        },
         "email": {
           "type": "string",
           "description": "User email address",

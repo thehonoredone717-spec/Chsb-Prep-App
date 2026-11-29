@@ -27,7 +27,7 @@ import {
   UI_COPY,
   pickText,
 } from '../data/subjects';
-import { UserProfile } from '../firebase';
+import { UserProfile, getStudentGroupLabel, resolveStudentGroup } from '../firebase';
 import { DifficultyLevel, GradeLevel, QuizSectionKind, SubjectId, UILanguage } from '../types/quiz';
 import { GRADE_LEVELS, getDifficultyLabel, getGradeLabel } from '../utils/quizEngine';
 import { calculateDailyStreak, toLocalDateKey } from '../utils/streak';
@@ -41,6 +41,7 @@ import { AppView, TeacherScope } from './TopBar';
 import { UserAvatarFrame, UserTitleLabel } from './UserAvatarFrame';
 import { WeeklyGoalsCard } from './WeeklyGoalsCard';
 import { SubjectSpotlightCard } from './SubjectSpotlightCard';
+import { SubjectSummary } from './SubjectSummary';
 
 interface DashboardSectionProps {
   lang: UILanguage;
@@ -133,6 +134,14 @@ export function DashboardSection({
 
   const firstOpenSubject = SUBJECTS.find((s) => !prohibitedSubjects.has(s.id));
 
+  const studentGroup = teacherScope === 'none' ? resolveStudentGroup(userProfile) : null;
+  const studentRoleLabel =
+    studentGroup === 'navps'
+      ? getStudentGroupLabel('navps', lang)
+      : studentGroup === 'external'
+        ? `${copy.studentBadge} (${getStudentGroupLabel('external', lang)})`
+        : copy.studentBadge;
+
   const roleLabel =
     teacherScope === 'all'
       ? uz
@@ -150,7 +159,7 @@ export function DashboardSection({
                 ? copy.historyTeacherBadge
                 : teacherScope === 'uzbek'
                   ? copy.uzbekTeacherBadge
-                  : copy.studentBadge;
+                  : studentRoleLabel;
 
   return (
     <section className="space-y-6">
@@ -168,7 +177,7 @@ export function DashboardSection({
               <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-teal-700">
                 <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
                 <span>
-                  {uz ? 'ChsB Prep · Asosiy Dashboard' : 'ChsB Prep · Home Dashboard'} ·{' '}
+                  {uz ? 'ChSB Prep · Asosiy Dashboard' : 'ChSB Prep · Home Dashboard'} ·{' '}
                   {roleLabel}
                 </span>
               </div>
@@ -439,6 +448,17 @@ export function DashboardSection({
           </p>
         </div>
       </div>
+
+      {/* SubjectSummary Grid (Completed Quizzes & Current Grade Average per Subject) */}
+      <SubjectSummary
+        lang={lang}
+        history={history}
+        prohibitedSubjects={prohibitedSubjects}
+        onStartSubjectQuiz={(id, kind) =>
+          onStartSubjectQuiz(id, kind, selectedDifficulty, selectedGrade)
+        }
+        onOpenSubjectGuide={onOpenSubjectGuide}
+      />
 
       {/* Top Performers Leaderboard (Top 5 Students by Cumulative XP) */}
       <TopPerformersCard

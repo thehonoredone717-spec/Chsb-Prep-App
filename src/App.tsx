@@ -95,6 +95,7 @@ import {
   isScienceTeacher,
   isTeacherAdmin,
   isUzbekTeacher,
+  resolveStudentGroup,
   sanitizeDisplayName,
 } from './firebase';
 import {
@@ -334,6 +335,14 @@ export default function App() {
       );
       const email = user.email?.toLowerCase() || '';
 
+      const fallbackStudentGroup =
+        resolveStudentGroup({
+          role: expectedRole,
+          username: fallbackUsername,
+          displayName: fallbackDisplayName,
+          email,
+        }) ?? undefined;
+
       setAuthReady(false);
       const profileTimeout = window.setTimeout(() => {
         if (!active) return;
@@ -344,6 +353,7 @@ export default function App() {
             displayName: fallbackDisplayName,
             email,
             role: expectedRole,
+            ...(fallbackStudentGroup ? { studentGroup: fallbackStudentGroup } : {}),
           }
         );
         setAuthReady(true);
@@ -366,6 +376,8 @@ export default function App() {
               username
             );
             const role = expectedRole;
+            const studentGroup =
+              resolveStudentGroup({ role, username, displayName, email }) ?? undefined;
 
             try {
               await setDoc(userDocRef, {
@@ -373,6 +385,7 @@ export default function App() {
                 username,
                 displayName,
                 role,
+                ...(studentGroup ? { studentGroup } : {}),
                 ...(email ? { email } : {}),
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
@@ -382,7 +395,14 @@ export default function App() {
             }
 
             if (active) {
-              setUserProfile({ uid: user.uid, username, displayName, email, role });
+              setUserProfile({
+                uid: user.uid,
+                username,
+                displayName,
+                email,
+                role,
+                ...(studentGroup ? { studentGroup } : {}),
+              });
             }
           } else {
             const data = snap.data() as Partial<UserProfile>;
@@ -399,13 +419,28 @@ export default function App() {
             const resolvedSubject =
               resolvedRole === 'teacher' && data.teacherSubject ? data.teacherSubject : undefined;
 
+            const resolvedUsername = deriveUsernameFromUser(user, data.username);
+            const resolvedDisplayName = sanitizeDisplayName(
+              data.displayName,
+              data.username || 'Student'
+            );
+            const resolvedGroup =
+              resolveStudentGroup({
+                role: resolvedRole,
+                studentGroup: data.studentGroup,
+                username: resolvedUsername,
+                displayName: resolvedDisplayName,
+                email: resolvedEmail,
+              }) ?? undefined;
+
             const profile: UserProfile = {
               uid: user.uid,
-              username: deriveUsernameFromUser(user, data.username),
-              displayName: sanitizeDisplayName(data.displayName, data.username || 'Student'),
+              username: resolvedUsername,
+              displayName: resolvedDisplayName,
               email: resolvedEmail,
               role: resolvedRole,
               ...(resolvedSubject ? { teacherSubject: resolvedSubject } : {}),
+              ...(resolvedGroup ? { studentGroup: resolvedGroup } : {}),
             };
 
             const needsRoleSync =
@@ -441,6 +476,7 @@ export default function App() {
               displayName: fallbackDisplayName,
               email,
               role: expectedRole,
+              ...(fallbackStudentGroup ? { studentGroup: fallbackStudentGroup } : {}),
             });
           }
           setAuthReady(true);
@@ -563,13 +599,26 @@ export default function App() {
 
           const userEmail = raw.email || (isIbrohim ? 'ibrohimbekxujanazarov@gmail.com' : undefined);
 
+          const userDisplayName =
+            raw.displayName || (isIbrohim ? 'Ibrohimbek Xujanazarov' : raw.username || 'Student');
+          const resolvedUsername = raw.username || d.id;
+          const studentGroup =
+            resolveStudentGroup({
+              role,
+              studentGroup: raw.studentGroup,
+              username: resolvedUsername,
+              displayName: userDisplayName,
+              email: userEmail,
+            }) ?? undefined;
+
           return {
             uid: d.id,
-            username: raw.username || d.id,
-            displayName: raw.displayName || (isIbrohim ? 'Ibrohimbek Xujanazarov' : raw.username || 'Student'),
+            username: resolvedUsername,
+            displayName: userDisplayName,
             email: userEmail,
             role,
             ...(raw.teacherSubject ? { teacherSubject: raw.teacherSubject } : {}),
+            ...(studentGroup ? { studentGroup } : {}),
           };
         });
 
@@ -586,6 +635,7 @@ export default function App() {
             displayName: 'Ibrohimbek Xujanazarov',
             email: 'ibrohimbekxujanazarov@gmail.com',
             role: 'student',
+            studentGroup: 'navps',
           });
         }
 

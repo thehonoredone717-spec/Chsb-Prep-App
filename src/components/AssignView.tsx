@@ -23,6 +23,9 @@ import {
   UZBEK_TEACHER_EMAIL,
   UserProfile,
   db,
+  getStudentGroupLabel,
+  isNavPsStudent,
+  resolveStudentGroup,
   sanitizeDisplayName,
 } from '../firebase';
 import { DifficultyLevel, SubjectId, UILanguage } from '../types/quiz';
@@ -83,6 +86,7 @@ export function AssignView({ lang, userProfile, teacherScope = 'all' }: AssignVi
   const [difficulty, setDifficulty] = useState<DifficultyLevel>('easy');
   const [variantNum, setVariantNum] = useState<number>(1);
   const [saving, setSaving] = useState<boolean>(false);
+  const [studentGroupFilter, setStudentGroupFilter] = useState<'all' | 'navps' | 'external'>('all');
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
     null
   );
@@ -125,15 +129,26 @@ export function AssignView({ lang, userProfile, teacherScope = 'all' }: AssignVi
           }
 
           const userEmail = raw.email || (isIbrohim ? STUDENT_EMAIL : undefined);
+          const resolvedUsername = raw.username || d.id;
+          const resolvedDisplayName =
+            raw.displayName || (isIbrohim ? 'Ibrohimbek Xujanazarov' : raw.username || 'Student');
+          const studentGroup =
+            resolveStudentGroup({
+              role,
+              studentGroup: raw.studentGroup,
+              username: resolvedUsername,
+              displayName: resolvedDisplayName,
+              email: userEmail,
+            }) ?? undefined;
 
           return {
             uid: raw.uid || d.id,
-            username: raw.username || d.id,
-            displayName:
-              raw.displayName || (isIbrohim ? 'Ibrohimbek Xujanazarov' : raw.username || 'Student'),
+            username: resolvedUsername,
+            displayName: resolvedDisplayName,
             email: userEmail,
             role,
             ...(raw.teacherSubject ? { teacherSubject: raw.teacherSubject } : {}),
+            ...(studentGroup ? { studentGroup } : {}),
           };
         });
 
@@ -150,6 +165,7 @@ export function AssignView({ lang, userProfile, teacherScope = 'all' }: AssignVi
             displayName: 'Ibrohimbek Xujanazarov',
             email: STUDENT_EMAIL,
             role: 'student',
+            studentGroup: 'navps',
           });
         }
 
@@ -368,22 +384,72 @@ export function AssignView({ lang, userProfile, teacherScope = 'all' }: AssignVi
     })();
   };
 
+  const filteredStudents = useMemo(() => {
+    if (studentGroupFilter === 'all') return usersList;
+    if (studentGroupFilter === 'navps') return usersList.filter((u) => isNavPsStudent(u));
+    return usersList.filter((u) => !isNavPsStudent(u));
+  }, [usersList, studentGroupFilter]);
+
+  useEffect(() => {
+    if (filteredStudents.length === 0) return;
+    if (!filteredStudents.some((s) => s.uid === selectedStudentUid)) {
+      setSelectedStudentUid(filteredStudents[0].uid);
+    }
+  }, [filteredStudents, selectedStudentUid]);
+
   const visibleAssignments = useMemo(() => {
-    if (teacherScope === 'all' || teacherScope === 'none') return assignments;
-    return assignments.filter((a) => a.subjectId === teacherScope);
-  }, [assignments, teacherScope]);
+    const bySubject =
+      teacherScope === 'all' || teacherScope === 'none'
+        ? assignments
+        : assignments.filter((a) => a.subjectId === teacherScope);
+    if (studentGroupFilter === 'all') return bySubject;
+    return bySubject.filter((asg) => {
+      const st = usersList.find((u) => u.uid === asg.studentUid);
+      const navps = st ? isNavPsStudent(st) : true;
+      return studentGroupFilter === 'navps' ? navps : !navps;
+    });
+  }, [assignments, teacherScope, studentGroupFilter, usersList]);
 
   return (
     <section className="space-y-6">
-      <div className="border-b border-slate-200 pb-5">
-        <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-          {uz ? 'Assign Variant — O‘quvchiga variant biriktirish' : 'Assign Variant to Student'}
-        </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          {uz
-            ? 'Har bir o‘quvchiga Imtihon bo‘limi uchun har bir fan va darajada 1–20 gacha bo‘lgan aniq bir variant biriktiring. Test mashqlari va mavzu testlari hamma uchun ochiq.'
-            : 'Assign a specific exam variant (1–20) to each student per subject and tier for the Imtihon section. Practice tests and topic drills stay open to all students.'}
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-5">
+        <div>
+          <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+            {uz ? 'Assign Variant — O‘quvchiga variant biriktirish' : 'Assign Variant to Student'}
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            {uz
+              ? 'Har bir o‘quvchiga Imtihon bo‘limi uchun har bir fan va darajada 1–20 gacha bo‘lgan aniq bir variant biriktiring. Test mashqlari va mavzu testlari hamma uchun ochiq.'
+              : 'Assign a specific exam variant (1–20) to each student per subject and tier for the Imtihon section. Practice tests and topic drills stay open to all students.'}
+          </p>
+        </div>
+
+        <div
+          role="group"
+          aria-label={uz ? 'O‘quvchi guruhi filtri' : 'Student group filter'}
+          className="inline-flex rounded-lg bg-slate-100 p-0.5"
+        >
+          {(
+            [
+              { id: 'all', label: uz ? 'Barchasi' : 'All' },
+              { id: 'navps', label: 'NavPS Students' },
+              { id: 'external', label: uz ? 'NavPS dan tashqari' : 'Non-NavPS' },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setStudentGroupFilter(tab.id)}
+              className={`rounded-md px-3 py-1.5 text-xs font-bold transition-colors ${
+                studentGroupFilter === tab.id
+                  ? 'bg-teal-700 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {feedback && (
@@ -420,14 +486,17 @@ export function AssignView({ lang, userProfile, teacherScope = 'all' }: AssignVi
               onChange={(e) => setSelectedStudentUid(e.target.value)}
               className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800"
             >
-              {usersList.length === 0 ? (
+              {filteredStudents.length === 0 ? (
                 <option value="">{uz ? 'O‘quvchilar topilmadi' : 'No students found'}</option>
               ) : (
-                usersList.map((st) => (
-                  <option key={st.uid} value={st.uid}>
-                    {st.displayName} ({st.email || `@${st.username}`})
-                  </option>
-                ))
+                filteredStudents.map((st) => {
+                  const group = resolveStudentGroup(st) ?? 'navps';
+                  return (
+                    <option key={st.uid} value={st.uid}>
+                      {st.displayName} [{getStudentGroupLabel(group, lang, true)}] ({st.email || `@${st.username}`})
+                    </option>
+                  );
+                })
               )}
             </select>
           </div>
@@ -530,9 +599,24 @@ export function AssignView({ lang, userProfile, teacherScope = 'all' }: AssignVi
                       ? `Ibrohimbek Xujanazarov (${STUDENT_EMAIL})`
                       : asg.studentUid.slice(0, 10);
 
+                  const group = st ? (resolveStudentGroup(st) ?? 'navps') : 'navps';
+
                   return (
                     <tr key={asg.id} className="hover:bg-slate-50/60">
-                      <td className="px-4 py-3 font-semibold text-slate-900">{studentLabel}</td>
+                      <td className="px-4 py-3 font-semibold text-slate-900">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span>{studentLabel}</span>
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                              group === 'navps'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}
+                          >
+                            {getStudentGroupLabel(group, lang, true)}
+                          </span>
+                        </div>
+                      </td>
                       <td className="px-4 py-3 font-medium text-slate-800">
                         {sub ? pickText(sub.shortLabel, lang) : asg.subjectId}
                       </td>
