@@ -1,6 +1,9 @@
-import { Ban, CheckCircle2, Lock, ShieldCheck, Unlock } from 'lucide-react';
+import { AlertTriangle, Ban, CheckCircle2, Lock, ShieldCheck, Trash2, Unlock, UserX, Users } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { SUBJECTS, SubjectPermission, pickText } from '../data/subjects';
+import { UserProfile } from '../firebase';
 import { SubjectId, UILanguage } from '../types/quiz';
+import { deleteStudentAccountAsAdmin } from '../utils/accountDeletion';
 import { TeacherScope } from './TopBar';
 
 interface PermissionViewProps {
@@ -8,6 +11,7 @@ interface PermissionViewProps {
   teacherScope: TeacherScope;
   permissions: Partial<Record<SubjectId, SubjectPermission>>;
   savingSubjectId: SubjectId | null;
+  usersList?: UserProfile[];
   onSetSubjectProhibited: (subjectId: SubjectId, prohibited: boolean) => void;
 }
 
@@ -16,9 +20,40 @@ export function PermissionView({
   teacherScope,
   permissions,
   savingSubjectId,
+  usersList = [],
   onSetSubjectProhibited,
 }: PermissionViewProps) {
   const uz = lang === 'uz';
+  const [pendingDeleteUser, setPendingDeleteUser] = useState<UserProfile | null>(null);
+  const [deletingUser, setDeletingUser] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const deletableStudents = useMemo(
+    () =>
+      usersList
+        .filter((u) => u.role === 'student' && u.uid !== 'student_ibrohimbek_profile')
+        .sort((a, b) => a.displayName.localeCompare(b.displayName)),
+    [usersList]
+  );
+
+  const handleConfirmDelete = async () => {
+    if (!pendingDeleteUser || deletingUser) return;
+    setDeletingUser(true);
+    setDeleteError(null);
+    try {
+      await deleteStudentAccountAsAdmin(pendingDeleteUser);
+      setPendingDeleteUser(null);
+    } catch {
+      setDeleteError(
+        uz
+          ? 'Hisobni o‘chirishda xatolik yuz berdi.'
+          : 'Failed to delete student account.'
+      );
+      setPendingDeleteUser(null);
+    } finally {
+      setDeletingUser(false);
+    }
+  };
 
   const manageableSubjects =
     teacherScope === 'all'
@@ -154,6 +189,135 @@ export function PermissionView({
           );
         })}
       </div>
+
+      {teacherScope === 'all' && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+                <Users className="h-4 w-4" aria-hidden="true" />
+              </div>
+              <div>
+                <h2 className="font-display text-lg font-extrabold text-slate-900">
+                  {uz ? 'O‘quvchi hisoblari' : 'Student Accounts'}
+                </h2>
+                <p className="text-xs text-slate-500">
+                  {uz
+                    ? 'Keraksiz yoki takroriy o‘quvchi hisoblarini platformadan o‘chirish'
+                    : 'Remove duplicate or unused student accounts from the platform'}
+                </p>
+              </div>
+            </div>
+            <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700">
+              {deletableStudents.length}
+            </span>
+          </div>
+
+          {deleteError && (
+            <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700">
+              {deleteError}
+            </div>
+          )}
+
+          {deletableStudents.length === 0 ? (
+            <p className="py-6 text-center text-sm text-slate-500">
+              {uz ? 'Ro‘yxatdan o‘tgan o‘quvchilar topilmadi.' : 'No registered student accounts found.'}
+            </p>
+          ) : (
+            <div className="mt-4 divide-y divide-slate-100">
+              {deletableStudents.map((student) => (
+                <div
+                  key={student.uid}
+                  className="flex flex-wrap items-center justify-between gap-3 py-3"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-slate-900">
+                      {student.displayName}
+                    </p>
+                    <p className="truncate text-xs text-slate-500">
+                      @{student.username}
+                      {student.email ? ` · ${student.email}` : ''}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPendingDeleteUser(student)}
+                    className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-100"
+                  >
+                    <UserX className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{uz ? 'Hisobni o‘chirish' : 'Delete Account'}</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {pendingDeleteUser && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
+                <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div>
+                <h3 className="font-display text-base font-extrabold text-slate-900">
+                  {uz ? 'Hisobni o‘chirishni tasdiqlang' : 'Delete Student Account'}
+                </h3>
+                <p className="mt-1 text-sm text-slate-600">
+                  {uz ? (
+                    <>
+                      <span className="font-bold text-slate-900">{pendingDeleteUser.displayName}</span>{' '}
+                      (@{pendingDeleteUser.username}) hisobi hamda uning test natijalari,
+                      topshiriqlari va suhbatlari o‘chiriladi.
+                    </>
+                  ) : (
+                    <>
+                      This will remove{' '}
+                      <span className="font-bold text-slate-900">{pendingDeleteUser.displayName}</span>{' '}
+                      (@{pendingDeleteUser.username}) along with their profile, quiz attempts,
+                      assignments, and chat threads.
+                    </>
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2.5">
+              <button
+                type="button"
+                disabled={deletingUser}
+                onClick={() => setPendingDeleteUser(null)}
+                className="inline-flex min-h-[38px] items-center rounded-lg border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              >
+                {uz ? 'Bekor qilish' : 'Cancel'}
+              </button>
+              <button
+                type="button"
+                disabled={deletingUser}
+                onClick={() => void handleConfirmDelete()}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-rose-700 px-4 text-xs font-bold text-white hover:bg-rose-800 disabled:opacity-60"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>
+                  {deletingUser
+                    ? uz
+                      ? 'O‘chirilmoqda...'
+                      : 'Deleting...'
+                    : uz
+                      ? 'Ha, hisobni o‘chirish'
+                      : 'Delete Account'}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

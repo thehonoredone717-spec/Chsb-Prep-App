@@ -113,6 +113,27 @@
   ],
   "screenshots": [
     {
+      "src": "/screenshots/store_dashboard.jpg",
+      "sizes": "1920x1080",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Home Dashboard and Subject Overview"
+    },
+    {
+      "src": "/screenshots/store_quiz.jpg",
+      "sizes": "1920x1080",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Interactive 25-Question Test Simulation with Calculator"
+    },
+    {
+      "src": "/screenshots/store_results.jpg",
+      "sizes": "1920x1080",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Exam Performance Analytics and Milestone Badges"
+    },
+    {
       "src": "/screenshots/wide.png",
       "sizes": "1280x720",
       "type": "image/png",

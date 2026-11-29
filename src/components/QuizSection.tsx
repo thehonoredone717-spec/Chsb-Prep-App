@@ -16,6 +16,7 @@ import {
   Lock,
   Play,
   RotateCcw,
+  Share2,
   ShieldAlert,
   ShieldCheck,
   XCircle,
@@ -71,6 +72,7 @@ import {
   requestAppFullscreen,
   unlockSystemKeys,
 } from '../utils/fullscreen';
+import { SharedResultPayload } from '../utils/messenger';
 import { useWarningsPaused } from '../utils/warningPause';
 
 interface AssignedSlot {
@@ -97,6 +99,7 @@ interface QuizSectionProps {
   history?: AttemptRecord[];
   onOpenGuide: () => void;
   onRecordAttempt: (record: AttemptRecord) => void;
+  onShareResult?: (result: SharedResultPayload) => void;
   onRunningStateChange?: (running: boolean) => void;
   registerFinishQuiz?: (fn: (() => void) | null) => void;
 }
@@ -152,6 +155,7 @@ export function QuizSection({
   history = [],
   onOpenGuide,
   onRecordAttempt,
+  onShareResult,
   onRunningStateChange,
   registerFinishQuiz,
 }: QuizSectionProps) {
@@ -2587,7 +2591,7 @@ export function QuizSection({
                 </h2>
                 <p className="mt-1 text-xs text-slate-500">{copy.gradingScaleNote}</p>
               </div>
-              <div className="flex items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2.5">
                 {resultsSummary.gradeInfo.grade === 5 && (
                   <button
                     type="button"
@@ -2596,6 +2600,29 @@ export function QuizSection({
                   >
                     <Award className="h-4 w-4" aria-hidden="true" />
                     <span>{lang === 'uz' ? 'Sertifikatni Olish 🏆' : 'Get Certificate 🏆'}</span>
+                  </button>
+                )}
+                {onShareResult && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onShareResult({
+                        subjectId: subject.id,
+                        variant: getAttemptVariantName(),
+                        difficulty,
+                        mode,
+                        score: resultsSummary.correct,
+                        total: questions.length,
+                        percentage: resultsSummary.percentage,
+                        grade: resultsSummary.gradeInfo.grade as 2 | 3 | 4 | 5,
+                        completedAt: new Date().toISOString(),
+                        ...(forcedZero ? { cheated: true } : {}),
+                      })
+                    }
+                    className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-4 text-sm font-bold text-indigo-800 transition-colors hover:bg-indigo-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+                  >
+                    <Share2 className="h-4 w-4" aria-hidden="true" />
+                    <span>{lang === 'uz' ? 'Natijani ulashish' : 'Share Result'}</span>
                   </button>
                 )}
                 {!enforceAssignment && (

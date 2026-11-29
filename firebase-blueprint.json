@@ -29,6 +29,11 @@
           "enum": ["student", "teacher", "owner"],
           "description": "Access role in the platform: student, subject teacher, or platform owner"
         },
+        "teacherSubject": {
+          "type": "string",
+          "enum": ["all", "math", "history", "science", "computing", "english", "uzbek"],
+          "description": "Assigned subject scope when role is teacher"
+        },
         "email": {
           "type": "string",
           "description": "User email address",
@@ -319,6 +324,190 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Private 1-on-1 direct message thread between two authenticated platform users",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "participant1Uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "participant2Uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "participantUids": {
+          "type": "array",
+          "description": "Sorted pair of the 2 participant UIDs"
+        },
+        "lastMessageText": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "lastMessageKind": {
+          "type": "string",
+          "enum": ["text", "result"]
+        },
+        "lastSenderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "lastSenderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "lastMessageMs": {
+          "type": "integer"
+        },
+        "readAt1": {
+          "type": "integer"
+        },
+        "readAt2": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "participant1Uid",
+        "participant2Uid",
+        "participantUids",
+        "lastMessageText",
+        "lastMessageKind",
+        "lastSenderUid",
+        "lastSenderName",
+        "lastMessageMs",
+        "readAt1",
+        "readAt2",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ConversationMessage": {
+      "title": "ConversationMessage",
+      "description": "Message or shared quiz result inside a private 1-on-1 conversation",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "conversationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "senderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "senderRole": {
+          "type": "string",
+          "enum": ["student", "teacher", "owner"]
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["text", "result"]
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "sharedResult": {
+          "type": "object",
+          "description": "Optional embedded test result summary when kind is result"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "conversationId",
+        "senderUid",
+        "senderName",
+        "senderRole",
+        "kind",
+        "text",
+        "createdAt"
+      ]
+    },
+    "LoungeMessage": {
+      "title": "LoungeMessage",
+      "description": "Message or shared quiz result in the shared Grade 7 ChSB Study Lounge",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "senderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "senderRole": {
+          "type": "string",
+          "enum": ["student", "teacher", "owner"]
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["text", "result"]
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "sharedResult": {
+          "type": "object",
+          "description": "Optional embedded test result summary when kind is result"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "senderUid",
+        "senderName",
+        "senderRole",
+        "kind",
+        "text",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -345,6 +534,18 @@
     "/userCosmetics/{userId}": {
       "schema": { "$ref": "#/entities/UserCosmetics" },
       "description": "Per-user XP Store unlocked titles, avatar frames, equipped choices, and cumulative spent XP"
+    },
+    "/conversations/{convId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "Private 1-on-1 conversations between two authenticated users"
+    },
+    "/conversations/{convId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ConversationMessage" },
+      "description": "Messages inside a private 1-on-1 conversation"
+    },
+    "/loungeMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/LoungeMessage" },
+      "description": "Messages in the shared Grade 7 ChSB Study Lounge chat"
     }
   }
 }

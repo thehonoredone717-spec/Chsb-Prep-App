@@ -48,8 +48,17 @@ const PreviewView = lazy(() =>
 const PermissionView = lazy(() =>
   import('./components/PermissionView').then((m) => ({ default: m.PermissionView }))
 );
+const UsersView = lazy(() =>
+  import('./components/UsersView').then((m) => ({ default: m.UsersView }))
+);
 const StoreView = lazy(() =>
   import('./components/StoreView').then((m) => ({ default: m.StoreView }))
+);
+const MessengerView = lazy(() =>
+  import('./components/MessengerView').then((m) => ({ default: m.MessengerView }))
+);
+const ShareResultModal = lazy(() =>
+  import('./components/ShareResultModal').then((m) => ({ default: m.ShareResultModal }))
 );
 const PrivacyPolicyView = lazy(() =>
   import('./components/PrivacyPolicyView').then((m) => ({ default: m.PrivacyPolicyView }))
@@ -101,6 +110,12 @@ import {
   isFullscreenActive,
   requestAppFullscreen,
 } from './utils/fullscreen';
+import {
+  ConversationDoc,
+  SharedResultPayload,
+  isConversationUnread,
+} from './utils/messenger';
+import { deleteOwnAccount } from './utils/accountDeletion';
 import { useWarningsPaused } from './utils/warningPause';
 import {
   EMPTY_USER_COSMETICS,
@@ -184,6 +199,15 @@ export default function App() {
   const [cosmeticsMap, setCosmeticsMap] = useState<Record<string, UserCosmetics>>({});
   const [savingStoreItemId, setSavingStoreItemId] = useState<string | null>(null);
   const [storeError, setStoreError] = useState<string | null>(null);
+  const [conversations, setConversations] = useState<ConversationDoc[]>([]);
+  const [initialMessengerThreadId, setInitialMessengerThreadId] = useState<string | null>(null);
+  const [sharingPayload, setSharingPayload] = useState<{
+    result: SharedResultPayload;
+    studentName: string;
+  } | null>(null);
+  const [confirmDeleteSelfOpen, setConfirmDeleteSelfOpen] = useState(false);
+  const [deletingSelf, setDeletingSelf] = useState(false);
+  const [deleteSelfError, setDeleteSelfError] = useState<string | null>(null);
 
   const pendingSignupRef = useRef<{ username: string; displayName: string } | null>(null);
   const finishQuizRef = useRef<(() => void) | null>(null);
@@ -259,6 +283,11 @@ export default function App() {
         setLiveAssignments([]);
         setLiveRetakeCodes([]);
         setCosmeticsMap({});
+        setConversations([]);
+        setInitialMessengerThreadId(null);
+        setSharingPayload(null);
+        setConfirmDeleteSelfOpen(false);
+        setDeleteSelfError(null);
         setBlitzBest(0);
         setStoreError(null);
         setReadNotificationIds(new Set());
@@ -342,18 +371,35 @@ export default function App() {
           } else {
             const data = snap.data() as Partial<UserProfile>;
             const resolvedEmail = email || data.email || '';
+            const storedRole =
+              data.role === 'owner' || data.role === 'teacher' || data.role === 'student'
+                ? data.role
+                : 'student';
+            const resolvedRole: 'student' | 'teacher' | 'owner' = isOwner
+              ? 'owner'
+              : isSubjectTeacher
+                ? 'teacher'
+                : storedRole;
+            const resolvedSubject =
+              resolvedRole === 'teacher' && data.teacherSubject ? data.teacherSubject : undefined;
+
             const profile: UserProfile = {
               uid: user.uid,
               username: deriveUsernameFromUser(user, data.username),
               displayName: sanitizeDisplayName(data.displayName, data.username || 'Student'),
               email: resolvedEmail,
-              role: expectedRole,
+              role: resolvedRole,
+              ...(resolvedSubject ? { teacherSubject: resolvedSubject } : {}),
             };
 
-            if (data.role !== expectedRole || (resolvedEmail && !data.email)) {
+            const needsRoleSync =
+              (isOwner && data.role !== 'owner') ||
+              (isSubjectTeacher && data.role !== 'teacher');
+
+            if (needsRoleSync || (resolvedEmail && !data.email)) {
               try {
                 await updateDoc(userDocRef, {
-                  role: expectedRole,
+                  ...(needsRoleSync ? { role: resolvedRole } : {}),
                   ...(resolvedEmail ? { email: resolvedEmail } : {}),
                   updatedAt: serverTimestamp(),
                 });
@@ -395,7 +441,7 @@ export default function App() {
     };
   }, []);
 
-  const isFullAdmin = isTeacherAdmin(authUser);
+  const isFullAdmin = isTeacherAdmin(authUser) || userProfile?.role === 'owner';
   const isCompTeacher = isComputingTeacher(authUser);
   const isMathTch = isMathTeacher(authUser);
   const isScienceTch = isScienceTeacher(authUser);
@@ -416,28 +462,21 @@ export default function App() {
               ? 'history'
               : isUzbekTch
                 ? 'uzbek'
-                : 'none';
+                : userProfile?.role === 'teacher'
+                  ? userProfile.teacherSubject || 'all'
+                  : 'none';
 
   // Subscribe to attempts only when auth and userProfile are ready
   useEffect(() => {
     if (!authReady || !authUser || !userProfile) return;
 
     const attemptsCollection = collection(db, 'attempts');
-    const attemptsQuery = isFullAdmin
-      ? query(attemptsCollection, orderBy('createdAt', 'desc'))
-      : isCompTeacher
-        ? query(attemptsCollection, where('subjectId', '==', 'computing'))
-        : isMathTch
-          ? query(attemptsCollection, where('subjectId', '==', 'math'))
-          : isScienceTch
-            ? query(attemptsCollection, where('subjectId', '==', 'science'))
-            : isEnglishTch
-              ? query(attemptsCollection, where('subjectId', '==', 'english'))
-              : isHistoryTch
-                ? query(attemptsCollection, where('subjectId', '==', 'history'))
-                : isUzbekTch
-                  ? query(attemptsCollection, where('subjectId', '==', 'uzbek'))
-                  : query(attemptsCollection, where('userId', '==', authUser.uid));
+    const attemptsQuery =
+      teacherScope === 'all'
+        ? query(attemptsCollection, orderBy('createdAt', 'desc'))
+        : teacherScope !== 'none'
+          ? query(attemptsCollection, where('subjectId', '==', teacherScope))
+          : query(attemptsCollection, where('userId', '==', authUser.uid));
 
     const unsubscribeAttempts = onSnapshot(
       attemptsQuery,
@@ -499,27 +538,19 @@ export default function App() {
             role = 'owner';
           } else if (isUserSubjectTeacher) {
             role = 'teacher';
-          } else {
-            role = 'student';
+          } else if (raw.role === 'owner' || raw.role === 'teacher' || raw.role === 'student') {
+            role = raw.role;
           }
 
           const userEmail = raw.email || (isIbrohim ? 'ibrohimbekxujanazarov@gmail.com' : undefined);
 
-          // If current admin sees an outdated role, heal it in Firestore
-          if (isFullAdmin && raw.role !== role && !isUserOwner && !isUserSubjectTeacher) {
-            void updateDoc(doc(db, 'users', d.id), {
-              role: 'student',
-              ...(userEmail ? { email: userEmail } : {}),
-              updatedAt: serverTimestamp(),
-            }).catch(() => {});
-          }
-
           return {
-            uid: raw.uid || d.id,
+            uid: d.id,
             username: raw.username || d.id,
             displayName: raw.displayName || (isIbrohim ? 'Ibrohimbek Xujanazarov' : raw.username || 'Student'),
             email: userEmail,
             role,
+            ...(raw.teacherSubject ? { teacherSubject: raw.teacherSubject } : {}),
           };
         });
 
@@ -708,6 +739,42 @@ export default function App() {
       }
     );
 
+    const conversationsQuery = query(
+      collection(db, 'conversations'),
+      where('participantUids', 'array-contains', authUser.uid)
+    );
+
+    const unsubscribeConversations = onSnapshot(
+      conversationsQuery,
+      (snapshot) => {
+        const list: ConversationDoc[] = snapshot.docs.map((d) => {
+          const raw = d.data() as Partial<ConversationDoc>;
+          const p1 = raw.participant1Uid || '';
+          const p2 = raw.participant2Uid || '';
+          return {
+            id: raw.id || d.id,
+            participant1Uid: p1,
+            participant2Uid: p2,
+            participantUids: Array.isArray(raw.participantUids) && raw.participantUids.length === 2
+              ? [String(raw.participantUids[0]), String(raw.participantUids[1])]
+              : [p1, p2],
+            lastMessageText: typeof raw.lastMessageText === 'string' ? raw.lastMessageText : '',
+            lastMessageKind: raw.lastMessageKind === 'result' ? 'result' : 'text',
+            lastSenderUid: typeof raw.lastSenderUid === 'string' ? raw.lastSenderUid : '',
+            lastSenderName: typeof raw.lastSenderName === 'string' ? raw.lastSenderName : '',
+            lastMessageMs: typeof raw.lastMessageMs === 'number' ? raw.lastMessageMs : 0,
+            readAt1: typeof raw.readAt1 === 'number' ? raw.readAt1 : 0,
+            readAt2: typeof raw.readAt2 === 'number' ? raw.readAt2 : 0,
+          };
+        });
+        list.sort((a, b) => b.lastMessageMs - a.lastMessageMs);
+        setConversations(list);
+      },
+      (err) => {
+        console.warn('conversations listener error:', err);
+      }
+    );
+
     return () => {
       unsubscribeAttempts();
       unsubscribeUsers();
@@ -715,6 +782,7 @@ export default function App() {
       unsubscribeAssignments();
       unsubscribeRetakeCodes?.();
       unsubscribeCosmetics();
+      unsubscribeConversations();
     };
   }, [
     authReady,
@@ -994,6 +1062,7 @@ export default function App() {
   };
 
   const handleSelectView = (view: AppView) => {
+    if (view === 'users' && !isFullAdmin) return;
     if ((view === 'permission' || view === 'assign' || view === 'preview') && teacherScope === 'none') return;
     if (view === activeView) return;
     if (typeof window !== 'undefined') {
@@ -1159,6 +1228,11 @@ export default function App() {
 
   const earnedXp = useMemo(() => computeEarnedXp(history, blitzBest), [history, blitzBest]);
   const availableXp = Math.max(0, earnedXp - currentCosmetics.spentXp);
+
+  const unreadMessagesCount = useMemo(() => {
+    if (!authUser) return 0;
+    return conversations.filter((c) => isConversationUnread(c, authUser.uid)).length;
+  }, [conversations, authUser]);
 
   const persistCosmeticsMutation = async (
     itemId: string,
@@ -1347,6 +1421,7 @@ export default function App() {
           availableXp={availableXp}
           equippedTitle={currentCosmetics.equippedTitle}
           equippedFrame={currentCosmetics.equippedFrame}
+          unreadMessagesCount={unreadMessagesCount}
         />
       )}
 
@@ -1364,6 +1439,11 @@ export default function App() {
             onSelectView={handleSelectView}
             equippedTitle={currentCosmetics.equippedTitle}
             equippedFrame={currentCosmetics.equippedFrame}
+            unreadMessagesCount={unreadMessagesCount}
+            onRequestDeleteOwnAccount={() => {
+              setDeleteSelfError(null);
+              setConfirmDeleteSelfOpen(true);
+            }}
           />
         )}
 
@@ -1558,6 +1638,12 @@ export default function App() {
               history={history}
               onOpenGuide={() => requestSectionLeave(() => setActiveView('guide'))}
               onRecordAttempt={handleRecordAttempt}
+              onShareResult={(result) =>
+                setSharingPayload({
+                  result,
+                  studentName: userProfile.displayName || userProfile.username,
+                })
+              }
               onRunningStateChange={setIsQuizRunning}
               registerFinishQuiz={handleRegisterFinishQuiz}
             />
@@ -1591,6 +1677,41 @@ export default function App() {
               onDeleteAttempt={handleDeleteAttempt}
               onClearAllAttempts={handleClearAllAttempts}
               onOpenSubjectQuiz={handleStartSubjectQuiz}
+              onShareAttempt={(item) =>
+                setSharingPayload({
+                  result: {
+                    subjectId: item.subjectId,
+                    variant: item.variant,
+                    difficulty: item.difficulty || 'easy',
+                    mode: item.mode,
+                    score: item.score,
+                    total: item.total,
+                    percentage: item.percentage,
+                    grade: item.grade,
+                    completedAt: item.completedAt,
+                    cheated: item.cheated,
+                  },
+                  studentName:
+                    item.studentName ||
+                    item.username ||
+                    userProfile.displayName ||
+                    'Student',
+                })
+              }
+            />
+          )}
+
+          {activeView === 'messenger' && (
+            <MessengerView
+              lang={lang}
+              userProfile={userProfile}
+              isFullAdmin={isFullAdmin}
+              usersList={usersList}
+              conversations={conversations}
+              cosmeticsMap={cosmeticsMap}
+              history={history}
+              initialThreadId={initialMessengerThreadId}
+              onStartSubjectQuiz={(subjectId) => handleStartSubjectQuiz(subjectId, 'test')}
             />
           )}
 
@@ -1617,7 +1738,21 @@ export default function App() {
               teacherScope={teacherScope}
               permissions={subjectPermissions}
               savingSubjectId={savingPermissionId}
+              usersList={usersList}
               onSetSubjectProhibited={handleSetSubjectProhibited}
+            />
+          )}
+
+          {activeView === 'users' && isFullAdmin && (
+            <UsersView
+              lang={lang}
+              currentUser={userProfile}
+              usersList={usersList}
+              cosmeticsMap={cosmeticsMap}
+              onOpenMessengerThread={(convId) => {
+                setInitialMessengerThreadId(convId);
+                handleSelectView('messenger');
+              }}
             />
           )}
         </Suspense>
@@ -1639,6 +1774,116 @@ export default function App() {
       />
 
       {!isQuizRunning && <OfflineIndicator lang={lang} />}
+
+      {sharingPayload && (
+        <Suspense fallback={null}>
+          <ShareResultModal
+            lang={lang}
+            result={sharingPayload.result}
+            studentName={sharingPayload.studentName}
+            userProfile={userProfile}
+            usersList={usersList}
+            conversations={conversations}
+            cosmeticsMap={cosmeticsMap}
+            onClose={() => setSharingPayload(null)}
+            onOpenMessenger={(targetId) => {
+              setInitialMessengerThreadId(targetId);
+              handleSelectView('messenger');
+            }}
+          />
+        </Suspense>
+      )}
+
+      {confirmDeleteSelfOpen && authUser && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
+                <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div>
+                <h3 className="font-display text-base font-extrabold text-slate-900">
+                  {lang === 'uz' ? 'Hisobingizni o‘chirmoqchimisiz?' : 'Delete Your Account?'}
+                </h3>
+                <p className="mt-1 text-sm text-slate-600">
+                  {lang === 'uz'
+                    ? 'Bu amal hisobingizni, test natijalaringizni, XP bezaklaringizni va xabarlaringizni butunlay o‘chirib tashlaydi.'
+                    : 'This will permanently delete your account, quiz results, XP cosmetics, and chat threads.'}
+                </p>
+              </div>
+            </div>
+
+            {deleteSelfError && (
+              <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700">
+                {deleteSelfError}
+              </div>
+            )}
+
+            <div className="mt-5 flex justify-end gap-2.5">
+              <button
+                type="button"
+                disabled={deletingSelf}
+                onClick={() => setConfirmDeleteSelfOpen(false)}
+                className="inline-flex min-h-[38px] items-center rounded-lg border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              >
+                {lang === 'uz' ? 'Bekor qilish' : 'Cancel'}
+              </button>
+              <button
+                type="button"
+                disabled={deletingSelf}
+                onClick={() => {
+                  if (deletingSelf) return;
+                  setDeletingSelf(true);
+                  setDeleteSelfError(null);
+                  void (async () => {
+                    try {
+                      await deleteOwnAccount(authUser, userProfile);
+                      setConfirmDeleteSelfOpen(false);
+                    } catch (err) {
+                      const code =
+                        err && typeof err === 'object' && 'code' in err
+                          ? String((err as { code?: unknown }).code)
+                          : '';
+                      const msg = err instanceof Error ? err.message : '';
+                      if (
+                        msg === 'RECENT_LOGIN_REQUIRED' ||
+                        code === 'auth/requires-recent-login'
+                      ) {
+                        setDeleteSelfError(
+                          lang === 'uz'
+                            ? 'Xavfsizlik uchun hisobdan chiqib, qayta kiring va darhol o‘chirishni tasdiqlang.'
+                            : 'For security, please sign out, sign back in, and delete immediately.'
+                        );
+                      } else {
+                        setDeleteSelfError(
+                          lang === 'uz'
+                            ? 'Hisobni o‘chirib bo‘lmadi. Qayta urinib ko‘ring.'
+                            : 'Could not delete account. Please try again.'
+                        );
+                      }
+                    } finally {
+                      setDeletingSelf(false);
+                    }
+                  })();
+                }}
+                className="inline-flex min-h-[38px] items-center rounded-lg bg-rose-700 px-4 text-xs font-bold text-white hover:bg-rose-800 disabled:opacity-60"
+              >
+                {deletingSelf
+                  ? lang === 'uz'
+                    ? 'O‘chirilmoqda...'
+                    : 'Deleting...'
+                  : lang === 'uz'
+                    ? 'Ha, hisobimni o‘chirish'
+                    : 'Delete My Account'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

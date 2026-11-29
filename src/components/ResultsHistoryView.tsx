@@ -3,6 +3,7 @@ import {
   BarChart3,
   Download,
   Printer,
+  Share2,
   Sparkles,
   Trash2,
   Trophy,
@@ -26,6 +27,7 @@ interface ResultsHistoryViewProps {
   onDeleteAttempt: (attemptId: string) => void;
   onClearAllAttempts: () => void;
   onOpenSubjectQuiz: (id: SubjectId, kind?: QuizSectionKind) => void;
+  onShareAttempt?: (attempt: AttemptRecord) => void;
 }
 
 export function ResultsHistoryView({
@@ -37,6 +39,7 @@ export function ResultsHistoryView({
   onDeleteAttempt,
   onClearAllAttempts,
   onOpenSubjectQuiz,
+  onShareAttempt,
 }: ResultsHistoryViewProps) {
   const copy = UI_COPY[lang];
   const isAnyTeacher = teacherScope !== 'none';
@@ -478,7 +481,9 @@ export function ResultsHistoryView({
                   <th className="px-4 py-3">{copy.gradeLabel}</th>
                   <th className="px-4 py-3">{copy.timeLabel}</th>
                   <th className="px-4 py-3">{copy.dateCol}</th>
-                  <th className="px-4 py-3 text-center print:hidden">Guvohnoma</th>
+                  <th className="px-4 py-3 text-center print:hidden">
+                    {uz ? 'Guvohnoma / Ulashish' : 'Cert / Share'}
+                  </th>
                   {canManage && <th className="px-4 py-3 text-right print:hidden" />}
                 </tr>
               </thead>
@@ -570,17 +575,30 @@ export function ResultsHistoryView({
                       <td className="font-mono-num px-4 py-3 text-slate-500">
                         {dateLabel}
                       </td>
-                      {/* Certificate Modal Trigger */}
+                      {/* Certificate & Share Modal Triggers */}
                       <td className="px-4 py-3 text-center print:hidden">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedCertAttempt(item)}
-                          className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100"
-                          title={uz ? 'Sertifikatni ko‘rish va chop etish' : 'View & Print Certificate'}
-                        >
-                          <Award className="h-3.5 w-3.5 text-amber-600" />
-                          <span>{uz ? 'Guvohnoma' : 'Cert'}</span>
-                        </button>
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedCertAttempt(item)}
+                            className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+                            title={uz ? 'Sertifikatni ko‘rish va rasm sifatida yuklab olish' : 'View & Download Certificate'}
+                          >
+                            <Award className="h-3.5 w-3.5 text-amber-600" />
+                            <span>{uz ? 'Guvohnoma' : 'Cert'}</span>
+                          </button>
+                          {onShareAttempt && (
+                            <button
+                              type="button"
+                              onClick={() => onShareAttempt(item)}
+                              className="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-indigo-50 px-2 py-1 text-xs font-semibold text-indigo-800 hover:bg-indigo-100"
+                              title={uz ? 'Natijani ulashish' : 'Share result'}
+                            >
+                              <Share2 className="h-3.5 w-3.5 text-indigo-600" />
+                              <span>{uz ? 'Ulashish' : 'Share'}</span>
+                            </button>
+                          )}
+                        </div>
                       </td>
                       {canManage && (
                         <td className="px-4 py-3 text-right print:hidden">

@@ -120,8 +120,8 @@ export function AssignView({ lang, userProfile, teacherScope = 'all' }: AssignVi
             role = 'owner';
           } else if (isUserSubjectTeacher) {
             role = 'teacher';
-          } else {
-            role = 'student';
+          } else if (raw.role === 'owner' || raw.role === 'teacher' || raw.role === 'student') {
+            role = raw.role;
           }
 
           const userEmail = raw.email || (isIbrohim ? STUDENT_EMAIL : undefined);
@@ -133,6 +133,7 @@ export function AssignView({ lang, userProfile, teacherScope = 'all' }: AssignVi
               raw.displayName || (isIbrohim ? 'Ibrohimbek Xujanazarov' : raw.username || 'Student'),
             email: userEmail,
             role,
+            ...(raw.teacherSubject ? { teacherSubject: raw.teacherSubject } : {}),
           };
         });
 

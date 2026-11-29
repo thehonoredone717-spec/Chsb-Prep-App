@@ -4,6 +4,7 @@ import {
   LogOut,
   Maximize2,
   Menu,
+  MessageCircle,
   Minimize2,
   PanelLeftClose,
   PanelLeftOpen,
@@ -14,7 +15,7 @@ import { UILanguage } from '../types/quiz';
 import { AppNotification, NotificationBell } from './NotificationBell';
 import { UserAvatarFrame, UserTitleLabel } from './UserAvatarFrame';
 
-export type AppView = 'dashboard' | 'subjects' | 'test' | 'exam' | 'guide' | 'results' | 'store' | 'permission' | 'assign' | 'preview' | 'privacy';
+export type AppView = 'dashboard' | 'subjects' | 'test' | 'exam' | 'guide' | 'results' | 'messenger' | 'store' | 'permission' | 'assign' | 'preview' | 'users' | 'privacy';
 export type TeacherScope = 'none' | 'computing' | 'math' | 'science' | 'english' | 'history' | 'uzbek' | 'all';
 
 interface TopBarProps {
@@ -36,6 +37,7 @@ interface TopBarProps {
   availableXp?: number;
   equippedTitle?: string;
   equippedFrame?: string;
+  unreadMessagesCount?: number;
 }
 
 export function TopBar({
@@ -57,6 +59,7 @@ export function TopBar({
   availableXp = 0,
   equippedTitle = '',
   equippedFrame = '',
+  unreadMessagesCount = 0,
 }: TopBarProps) {
   const copy = UI_COPY[lang];
   const isAnyTeacher = teacherScope !== 'none';
@@ -202,6 +205,21 @@ export function TopBar({
               <Minimize2 className="h-4 w-4" aria-hidden="true" />
             ) : (
               <Maximize2 className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onSelectView('messenger')}
+            title={lang === 'uz' ? 'Messenger' : 'Messenger'}
+            aria-label={lang === 'uz' ? 'Messenger' : 'Messenger'}
+            className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+          >
+            <MessageCircle className="h-4 w-4" aria-hidden="true" />
+            {unreadMessagesCount > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-extrabold text-white shadow-xs">
+                {unreadMessagesCount > 9 ? '9+' : unreadMessagesCount}
+              </span>
             )}
           </button>
 

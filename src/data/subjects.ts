@@ -184,10 +184,12 @@ export const UI_COPY: Record<
     navExam: string;
     navGuide: string;
     navResults: string;
+    navMessenger: string;
     navStore: string;
     navPermission: string;
     navAssign: string;
     navPreview: string;
+    navUsers: string;
     downloadHtml: string;
     heroTitle: string;
     heroSubtitle: string;
@@ -278,10 +280,12 @@ export const UI_COPY: Record<
     navExam: 'Imtihon',
     navGuide: "Qo'llanma",
     navResults: 'Natijalar',
+    navMessenger: 'Messenger',
     navStore: "Do'kon",
     navPermission: 'Permission',
     navAssign: 'Assign Variant',
     navPreview: 'Preview Questions',
+    navUsers: 'Foydalanuvchilar',
     downloadHtml: 'HTML Yuklash',
     heroTitle: '7-Sinf ChSB Tayyorlov Platformasi',
     heroSubtitle:
@@ -372,10 +376,12 @@ export const UI_COPY: Record<
     navExam: 'Exam',
     navGuide: 'Study Guide',
     navResults: 'Results',
+    navMessenger: 'Messenger',
     navStore: 'Store',
     navPermission: 'Permission',
     navAssign: 'Assign Variant',
     navPreview: 'Preview Questions',
+    navUsers: 'Users',
     downloadHtml: 'Download HTML',
     heroTitle: 'Grade 7 ChSB Exam Prep Platform',
     heroSubtitle:

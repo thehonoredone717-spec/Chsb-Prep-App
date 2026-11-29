@@ -7,11 +7,14 @@ import {
   GraduationCap,
   Layers,
   LayoutDashboard,
+  MessageCircle,
   PanelLeftClose,
   Shield,
   ShieldCheck,
   ShoppingBag,
   UserCheck,
+  UserCog,
+  UserX,
   X,
 } from 'lucide-react';
 import { UI_COPY } from '../data/subjects';
@@ -32,6 +35,8 @@ interface SideMenuProps {
   onSelectView: (view: AppView) => void;
   equippedTitle?: string;
   equippedFrame?: string;
+  unreadMessagesCount?: number;
+  onRequestDeleteOwnAccount?: () => void;
 }
 
 export function SideMenu({
@@ -46,6 +51,8 @@ export function SideMenu({
   onSelectView,
   equippedTitle = '',
   equippedFrame = '',
+  unreadMessagesCount = 0,
+  onRequestDeleteOwnAccount,
 }: SideMenuProps) {
   const copy = UI_COPY[lang];
   const isAnyTeacher = teacherScope !== 'none';
@@ -61,6 +68,7 @@ export function SideMenu({
     { id: 'exam', label: copy.navExam, icon: FileCheck2 },
     { id: 'guide', label: copy.navGuide, icon: BookOpen },
     { id: 'results', label: copy.navResults, icon: BarChart3 },
+    { id: 'messenger', label: copy.navMessenger, icon: MessageCircle },
     { id: 'store', label: copy.navStore, icon: ShoppingBag },
     ...(isAnyTeacher
       ? [
@@ -68,6 +76,9 @@ export function SideMenu({
           { id: 'assign' as AppView, label: copy.navAssign, icon: UserCheck },
           { id: 'permission' as AppView, label: copy.navPermission, icon: ShieldCheck },
         ]
+      : []),
+    ...(userProfile.role === 'owner'
+      ? [{ id: 'users' as AppView, label: copy.navUsers, icon: UserCog }]
       : []),
   ];
 
@@ -128,11 +139,16 @@ export function SideMenu({
               className={`h-4 w-4 shrink-0 ${isActive ? 'text-teal-700' : 'text-slate-400'}`}
               aria-hidden="true"
             />
-            <span className="truncate">{item.label}</span>
+            <span className="flex-1 truncate">{item.label}</span>
+            {item.id === 'messenger' && unreadMessagesCount > 0 && (
+              <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-rose-600 px-1.5 text-[10px] font-extrabold text-white">
+                {unreadMessagesCount > 9 ? '9+' : unreadMessagesCount}
+              </span>
+            )}
           </button>
         );
       })}
-      <div className="pt-2">
+      <div className="pt-2 space-y-1">
         <a
           href="/privacy"
           target="_blank"
@@ -142,6 +158,22 @@ export function SideMenu({
           <Shield className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
           <span className="truncate">{lang === 'uz' ? 'Maxfiylik siyosati' : 'Privacy Policy'}</span>
         </a>
+
+        {userProfile.role !== 'owner' && onRequestDeleteOwnAccount && (
+          <button
+            type="button"
+            onClick={() => {
+              if (closeOnSelect) onCloseMobile();
+              onRequestDeleteOwnAccount();
+            }}
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition"
+          >
+            <UserX className="h-4 w-4 shrink-0 text-rose-500" aria-hidden="true" />
+            <span className="truncate">
+              {lang === 'uz' ? 'Hisobimni o‘chirish' : 'Delete My Account'}
+            </span>
+          </button>
+        )}
       </div>
     </nav>
   );

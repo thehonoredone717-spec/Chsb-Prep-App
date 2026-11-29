@@ -23,12 +23,22 @@ export const USERNAME_REGEX = /^[a-z0-9_.]{3,32}$/;
 export const DISPLAY_NAME_MAX_LEN = 60;
 export const VARIANT_MAX_LEN = 24;
 
+export type TeacherSubjectScope =
+  | 'all'
+  | 'math'
+  | 'history'
+  | 'science'
+  | 'computing'
+  | 'english'
+  | 'uzbek';
+
 export interface UserProfile {
   uid: string;
   username: string;
   displayName: string;
   email?: string;
   role: 'student' | 'teacher' | 'owner';
+  teacherSubject?: TeacherSubjectScope;
 }
 
 export enum OperationType {

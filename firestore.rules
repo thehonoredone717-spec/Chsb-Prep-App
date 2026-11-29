@@ -94,8 +94,27 @@ service cloud.firestore {
       return id is string && id in ['math', 'history', 'science', 'computing', 'english', 'uzbek'];
     }
 
+    function isPromotedOwner() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'owner';
+    }
+
+    function isPromotedTeacherForSubject(subjectId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'teacher'
+        && (
+          !('teacherSubject' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data)
+          || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.teacherSubject == 'all'
+          || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.teacherSubject == subjectId
+        );
+    }
+
     function canManageSubjectPermission(subjectId) {
       return isAdmin()
+        || isPromotedOwner()
+        || isPromotedTeacherForSubject(subjectId)
         || (isComputingTeacher() && subjectId == 'computing')
         || (isMathTeacher() && subjectId == 'math')
         || (isScienceTeacher() && subjectId == 'science')
@@ -115,7 +134,7 @@ service cloud.firestore {
     // 3. Entity Validation Blueprints (No existing()/diff() allowed here)
     function isValidUserProfile(data, userId) {
       return data.keys().hasAll(['uid', 'username', 'displayName', 'role', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'username', 'displayName', 'role', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'username', 'displayName', 'role', 'teacherSubject', 'email', 'createdAt', 'updatedAt'])
         && data.uid is string
         && data.uid.size() >= 1
         && data.uid.size() <= 128
@@ -129,6 +148,7 @@ service cloud.firestore {
         && data.displayName.size() <= 60
         && data.role is string
         && data.role in ['student', 'teacher', 'owner']
+        && (!('teacherSubject' in data) || (data.teacherSubject is string && data.teacherSubject in ['all', 'math', 'history', 'science', 'computing', 'english', 'uzbek']))
         && (!('email' in data) || (data.email is string && data.email.size() <= 128))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -342,6 +362,165 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidSharedResult(res) {
+      return res is map
+        && res.keys().hasAll([
+          'subjectId', 'variant', 'difficulty', 'mode',
+          'score', 'total', 'percentage', 'grade', 'completedAt'
+        ])
+        && res.keys().hasOnly([
+          'subjectId', 'variant', 'difficulty', 'mode',
+          'score', 'total', 'percentage', 'grade', 'completedAt', 'cheated'
+        ])
+        && isValidSubjectId(res.subjectId)
+        && res.variant is string
+        && res.variant.size() >= 1
+        && res.variant.size() <= 24
+        && res.difficulty is string
+        && res.difficulty in ['easy', 'medium', 'hard']
+        && res.mode is string
+        && res.mode in ['practice', 'exam']
+        && res.total is int
+        && res.total >= 5
+        && res.total <= 25
+        && res.score is int
+        && res.score >= 0
+        && res.score <= res.total
+        && res.percentage is int
+        && res.percentage >= 0
+        && res.percentage <= 100
+        && res.grade is int
+        && res.grade in [2, 3, 4, 5]
+        && res.completedAt is string
+        && res.completedAt.size() >= 10
+        && res.completedAt.size() <= 40
+        && (!('cheated' in res) || res.cheated is bool);
+    }
+
+    function isValidConversation(data, convId) {
+      return data.keys().hasAll([
+          'id', 'participant1Uid', 'participant2Uid', 'participantUids',
+          'lastMessageText', 'lastMessageKind', 'lastSenderUid', 'lastSenderName',
+          'lastMessageMs', 'readAt1', 'readAt2', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'participant1Uid', 'participant2Uid', 'participantUids',
+          'lastMessageText', 'lastMessageKind', 'lastSenderUid', 'lastSenderName',
+          'lastMessageMs', 'readAt1', 'readAt2', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string
+        && data.id.size() >= 5
+        && data.id.size() <= 128
+        && data.id == convId
+        && data.participant1Uid is string
+        && data.participant1Uid.size() >= 1
+        && data.participant1Uid.size() <= 128
+        && data.participant2Uid is string
+        && data.participant2Uid.size() >= 1
+        && data.participant2Uid.size() <= 128
+        && data.participant1Uid < data.participant2Uid
+        && data.id == ('dm_' + data.participant1Uid + '_' + data.participant2Uid)
+        && data.participantUids is list
+        && data.participantUids.size() == 2
+        && data.participantUids[0] is string
+        && data.participantUids[1] is string
+        && data.participantUids[0] == data.participant1Uid
+        && data.participantUids[1] == data.participant2Uid
+        && data.lastMessageText is string
+        && data.lastMessageText.size() <= 500
+        && data.lastMessageKind is string
+        && data.lastMessageKind in ['text', 'result']
+        && data.lastSenderUid is string
+        && data.lastSenderUid.size() >= 1
+        && data.lastSenderUid.size() <= 128
+        && (data.lastSenderUid == data.participant1Uid || data.lastSenderUid == data.participant2Uid)
+        && data.lastSenderName is string
+        && data.lastSenderName.size() >= 1
+        && data.lastSenderName.size() <= 60
+        && data.lastMessageMs is int
+        && data.lastMessageMs >= 0
+        && data.readAt1 is int
+        && data.readAt1 >= 0
+        && data.readAt2 is int
+        && data.readAt2 >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConversationMessage(data, convId, messageId) {
+      return data.keys().hasAll([
+          'id', 'conversationId', 'senderUid', 'senderName',
+          'senderRole', 'kind', 'text', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'conversationId', 'senderUid', 'senderName',
+          'senderRole', 'kind', 'text', 'sharedResult', 'createdAt'
+        ])
+        && data.id is string
+        && data.id.size() >= 1
+        && data.id.size() <= 128
+        && data.id == messageId
+        && data.conversationId is string
+        && data.conversationId.size() >= 5
+        && data.conversationId.size() <= 128
+        && data.conversationId == convId
+        && data.senderUid is string
+        && data.senderUid.size() >= 1
+        && data.senderUid.size() <= 128
+        && data.senderUid == request.auth.uid
+        && data.senderName is string
+        && data.senderName.size() >= 1
+        && data.senderName.size() <= 60
+        && data.senderRole is string
+        && data.senderRole in ['student', 'teacher', 'owner']
+        && data.kind is string
+        && data.kind in ['text', 'result']
+        && data.text is string
+        && data.text.size() <= 1000
+        && (data.kind == 'result' || data.text.size() >= 1)
+        && (
+          (data.kind == 'text' && !('sharedResult' in data))
+          || (data.kind == 'result' && 'sharedResult' in data && isValidSharedResult(data.sharedResult))
+        )
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
+    function isValidLoungeMessage(data, messageId) {
+      return data.keys().hasAll([
+          'id', 'senderUid', 'senderName', 'senderRole',
+          'kind', 'text', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'senderUid', 'senderName', 'senderRole',
+          'kind', 'text', 'sharedResult', 'createdAt'
+        ])
+        && data.id is string
+        && data.id.size() >= 1
+        && data.id.size() <= 128
+        && data.id == messageId
+        && data.senderUid is string
+        && data.senderUid.size() >= 1
+        && data.senderUid.size() <= 128
+        && data.senderUid == request.auth.uid
+        && data.senderName is string
+        && data.senderName.size() >= 1
+        && data.senderName.size() <= 60
+        && data.senderRole is string
+        && data.senderRole in ['student', 'teacher', 'owner']
+        && data.kind is string
+        && data.kind in ['text', 'result']
+        && data.text is string
+        && data.text.size() <= 1000
+        && (data.kind == 'result' || data.text.size() >= 1)
+        && (
+          (data.kind == 'text' && !('sharedResult' in data))
+          || (data.kind == 'result' && 'sharedResult' in data && isValidSharedResult(data.sharedResult))
+        )
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
     // 4. Collection Match Blocks
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin() || isSignedIn());
@@ -367,20 +546,30 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && (
           (isOwner(userId)
-            && incoming().role == 'student'
-            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'email', 'updatedAt']))
-          || (isOwner(userId)
             && incoming().role == existing().role
+            && ((!('teacherSubject' in existing()) && !('teacherSubject' in incoming()))
+              || ('teacherSubject' in existing() && 'teacherSubject' in incoming() && incoming().teacherSubject == existing().teacherSubject))
             && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']))
+          || (isOwner(userId)
+            && isAdmin()
+            && incoming().role == 'owner'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'email', 'updatedAt']))
           || (isOwner(userId)
             && (isComputingTeacher() || isMathTeacher() || isScienceTeacher() || isEnglishTeacher() || isHistoryTeacher() || isUzbekTeacher())
             && incoming().role == 'teacher'
             && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'email', 'updatedAt']))
-          || (isAdmin()
-            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'username', 'role', 'email', 'updatedAt']))
+          || ((isAdmin() || isPromotedOwner())
+            && userId != request.auth.uid
+            && (!('email' in existing()) || !(existing().email is string) || existing().email.lower() != 'thehonoredone.717@gmail.com')
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'username', 'role', 'teacherSubject', 'email', 'updatedAt']))
         );
 
-      allow delete: if isAdmin() && isValidId(userId);
+      allow delete: if isValidId(userId) && (
+        ((isAdmin() || isPromotedOwner())
+          && userId != request.auth.uid
+          && (!('email' in existing()) || !(existing().email is string) || existing().email.lower() != 'thehonoredone.717@gmail.com'))
+        || isOwner(userId)
+      );
     }
 
     match /userCosmetics/{userId} {
@@ -406,18 +595,20 @@ service cloud.firestore {
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'ownedTitles', 'ownedFrames', 'equippedTitle', 'equippedFrame', 'spentXp', 'updatedAt'
             ]))
-          || (isAdmin()
+          || ((isAdmin() || isPromotedOwner())
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'ownedTitles', 'ownedFrames', 'equippedTitle', 'equippedFrame', 'spentXp', 'updatedAt'
             ]))
         );
 
-      allow delete: if isAdmin() && isValidId(userId);
+      allow delete: if isValidId(userId) && (isAdmin() || isPromotedOwner() || isOwner(userId));
     }
 
     match /attempts/{attemptId} {
       allow get: if isValidId(attemptId) && (
         isAdmin()
+        || isPromotedOwner()
+        || isPromotedTeacherForSubject(existing().subjectId)
         || (isComputingTeacher() && existing().subjectId == 'computing')
         || (isMathTeacher() && existing().subjectId == 'math')
         || (isScienceTeacher() && existing().subjectId == 'science')
@@ -427,6 +618,8 @@ service cloud.firestore {
         || (isSignedIn() && existing().userId == request.auth.uid)
       );
       allow list: if isAdmin()
+        || isPromotedOwner()
+        || isPromotedTeacherForSubject(resource.data.subjectId)
         || (isComputingTeacher() && resource.data.subjectId == 'computing')
         || (isMathTeacher() && resource.data.subjectId == 'math')
         || (isScienceTeacher() && resource.data.subjectId == 'science')
@@ -441,7 +634,11 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/users/$(request.auth.uid));
 
       allow update: if false;
-      allow delete: if isAdmin() && isValidId(attemptId);
+      allow delete: if isValidId(attemptId) && (
+        isAdmin()
+        || isPromotedOwner()
+        || (isSignedIn() && existing().userId == request.auth.uid)
+      );
     }
 
     match /subjectPermissions/{subjectId} {
@@ -552,6 +749,8 @@ service cloud.firestore {
 
       allow delete: if isSignedIn() && (
         isAdmin()
+        || isPromotedOwner()
+        || isPromotedTeacherForSubject(resource.data.subjectId)
         || (isComputingTeacher() && resource.data.subjectId == 'computing')
         || (isMathTeacher() && resource.data.subjectId == 'math')
         || (isScienceTeacher() && resource.data.subjectId == 'science')
@@ -565,6 +764,8 @@ service cloud.firestore {
       // Strictly teachers/owner only — students can NEVER read or list the secret code
       allow get: if isValidId(codeId) && (
         isAdmin()
+        || isPromotedOwner()
+        || isPromotedTeacherForSubject(existing().subjectId)
         || (isComputingTeacher() && existing().subjectId == 'computing')
         || (isMathTeacher() && existing().subjectId == 'math')
         || (isScienceTeacher() && existing().subjectId == 'science')
@@ -573,6 +774,8 @@ service cloud.firestore {
         || (isUzbekTeacher() && existing().subjectId == 'uzbek')
       );
       allow list: if isAdmin()
+        || isPromotedOwner()
+        || isPromotedTeacherForSubject(resource.data.subjectId)
         || (isComputingTeacher() && resource.data.subjectId == 'computing')
         || (isMathTeacher() && resource.data.subjectId == 'math')
         || (isScienceTeacher() && resource.data.subjectId == 'science')
@@ -622,6 +825,101 @@ service cloud.firestore {
         );
 
       allow delete: if isSignedIn() && isValidId(codeId) && canManageSubjectPermission(existing().subjectId);
+    }
+
+    match /conversations/{convId} {
+      allow get: if isSignedIn()
+        && isValidId(convId)
+        && (isAdmin() || isPromotedOwner() || existing().participant1Uid == request.auth.uid || existing().participant2Uid == request.auth.uid);
+
+      allow list: if isSignedIn()
+        && (isAdmin() || isPromotedOwner() || request.auth.uid in resource.data.participantUids);
+
+      allow create: if isSignedIn()
+        && isValidId(convId)
+        && isValidConversation(incoming(), convId)
+        && (incoming().participant1Uid == request.auth.uid || incoming().participant2Uid == request.auth.uid)
+        && incoming().lastSenderUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update: if isSignedIn()
+        && isValidId(convId)
+        && isValidConversation(incoming(), convId)
+        && incoming().id == existing().id
+        && incoming().participant1Uid == existing().participant1Uid
+        && incoming().participant2Uid == existing().participant2Uid
+        && incoming().participantUids == existing().participantUids
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (existing().participant1Uid == request.auth.uid || existing().participant2Uid == request.auth.uid)
+        && (
+          // Action 1: Participant sends a new message (updates preview and own read timestamp)
+          (incoming().lastSenderUid == request.auth.uid
+            && ((existing().participant1Uid == request.auth.uid && incoming().readAt2 == existing().readAt2)
+              || (existing().participant2Uid == request.auth.uid && incoming().readAt1 == existing().readAt1))
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'lastMessageText', 'lastMessageKind', 'lastSenderUid', 'lastSenderName',
+              'lastMessageMs', 'readAt1', 'readAt2', 'updatedAt'
+            ]))
+          ||
+          // Action 2: Participant 1 marks messages as read
+          (existing().participant1Uid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['readAt1', 'updatedAt']))
+          ||
+          // Action 3: Participant 2 marks messages as read
+          (existing().participant2Uid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['readAt2', 'updatedAt']))
+        );
+
+      allow delete: if isValidId(convId) && (
+        isAdmin()
+        || isPromotedOwner()
+        || (isSignedIn() && (existing().participant1Uid == request.auth.uid || existing().participant2Uid == request.auth.uid))
+      );
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn()
+          && isValidId(convId)
+          && isValidId(messageId)
+          && (isAdmin() || isPromotedOwner() || request.auth.uid in get(/databases/$(database)/documents/conversations/$(convId)).data.participantUids);
+
+        allow list: if isSignedIn()
+          && isValidId(convId)
+          && (isAdmin() || isPromotedOwner() || request.auth.uid in get(/databases/$(database)/documents/conversations/$(convId)).data.participantUids);
+
+        allow create: if isSignedIn()
+          && isValidId(convId)
+          && isValidId(messageId)
+          && isValidConversationMessage(incoming(), convId, messageId)
+          && request.auth.uid in getAfter(/databases/$(database)/documents/conversations/$(convId)).data.participantUids
+          && getAfter(/databases/$(database)/documents/conversations/$(convId)).data.lastSenderUid == request.auth.uid
+          && getAfter(/databases/$(database)/documents/conversations/$(convId)).data.updatedAt == request.time;
+
+        allow update: if false;
+
+        allow delete: if isSignedIn()
+          && isValidId(convId)
+          && isValidId(messageId)
+          && (existing().senderUid == request.auth.uid || isAdmin() || isPromotedOwner());
+      }
+    }
+
+    match /loungeMessages/{messageId} {
+      allow get: if isSignedIn() && isValidId(messageId);
+      allow list: if isSignedIn() && resource.data.senderUid is string;
+
+      allow create: if isSignedIn()
+        && isValidId(messageId)
+        && isValidLoungeMessage(incoming(), messageId)
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update: if false;
+
+      allow delete: if isSignedIn()
+        && isValidId(messageId)
+        && (existing().senderUid == request.auth.uid || isAdmin() || isPromotedOwner());
     }
   }
 }
