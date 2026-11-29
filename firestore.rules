@@ -410,7 +410,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'uid', 'ownedTitles', 'ownedFrames', 'ownedBanners',
           'equippedTitle', 'equippedFrame', 'equippedBanner',
-          'spentXp', 'totalXp', 'subjectStats', 'createdAt', 'updatedAt'
+          'spentXp', 'totalXp', 'purchasedXp', 'subjectStats', 'createdAt', 'updatedAt'
         ])
         && data.uid is string
         && data.uid.size() >= 1
@@ -470,6 +470,7 @@ service cloud.firestore {
         && data.spentXp >= 0
         && data.spentXp <= 1000000
         && (!('totalXp' in data) || (data.totalXp is int && data.totalXp >= 0 && data.totalXp <= 5000000))
+        && (!('purchasedXp' in data) || (data.purchasedXp is int && data.purchasedXp >= 0 && data.purchasedXp <= 5000000))
         && (!('subjectStats' in data) || isValidSubjectStatsMap(data.subjectStats))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -700,6 +701,60 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidXpPackage(xpAmount, priceSum) {
+      return (xpAmount == 1000 && priceSum == 5000)
+        || (xpAmount == 5000 && priceSum == 20000)
+        || (xpAmount == 10000 && priceSum == 35000)
+        || (xpAmount == 50000 && priceSum == 100000);
+    }
+
+    function isValidXpOrder(data, orderId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'username', 'userName',
+          'xpAmount', 'priceSum', 'cardTarget', 'payerName',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'username', 'userName',
+          'xpAmount', 'priceSum', 'cardTarget', 'payerName',
+          'cardLast4', 'note', 'receiptUrl', 'paymentMethod',
+          'status', 'adminNote', 'reviewedByUid',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id is string
+        && data.id.size() >= 1
+        && data.id.size() <= 128
+        && data.id == orderId
+        && data.userId is string
+        && data.userId.size() >= 1
+        && data.userId.size() <= 128
+        && data.username is string
+        && data.username.size() >= 3
+        && data.username.size() <= 32
+        && data.username.matches('^[a-z0-9_.]{3,32}$')
+        && data.userName is string
+        && data.userName.size() >= 1
+        && data.userName.size() <= 60
+        && data.xpAmount is int
+        && data.priceSum is int
+        && isValidXpPackage(data.xpAmount, data.priceSum)
+        && data.cardTarget is string
+        && (data.cardTarget == '9860 1201 4018 9370' || data.cardTarget == 'Google Pay (GPay)' || data.cardTarget == 'Apple Pay' || data.cardTarget == 'Payme')
+        && data.payerName is string
+        && data.payerName.size() >= 1
+        && data.payerName.size() <= 60
+        && (!('cardLast4' in data) || (data.cardLast4 is string && (data.cardLast4 == '' || data.cardLast4.matches('^[0-9]{4}$'))))
+        && (!('note' in data) || (data.note is string && data.note.size() <= 300))
+        && (!('receiptUrl' in data) || (data.receiptUrl is string && data.receiptUrl.size() <= 60000 && (data.receiptUrl == '' || data.receiptUrl.matches('^data:image/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$'))))
+        && (!('paymentMethod' in data) || (data.paymentMethod is string && data.paymentMethod in ['humo', 'google_pay', 'apple_pay', 'payme']))
+        && data.status is string
+        && data.status in ['pending', 'approved', 'rejected']
+        && (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 300))
+        && (!('reviewedByUid' in data) || (data.reviewedByUid is string && data.reviewedByUid.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // 4. Collection Match Blocks
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin() || isSignedIn());
@@ -759,10 +814,14 @@ service cloud.firestore {
 
       allow create: if isSignedIn()
         && isValidId(userId)
-        && isOwner(userId)
         && isValidUserCosmetics(incoming(), userId)
         && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time;
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(userId) && (!('purchasedXp' in incoming()) || incoming().purchasedXp == 0))
+          || isAdmin()
+          || isPromotedOwner()
+        );
 
       allow update: if isSignedIn()
         && isValidId(userId)
@@ -782,7 +841,7 @@ service cloud.firestore {
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'ownedTitles', 'ownedFrames', 'ownedBanners',
               'equippedTitle', 'equippedFrame', 'equippedBanner',
-              'spentXp', 'totalXp', 'subjectStats', 'updatedAt'
+              'spentXp', 'totalXp', 'purchasedXp', 'subjectStats', 'updatedAt'
             ]))
         );
 
@@ -1179,6 +1238,55 @@ service cloud.firestore {
       allow delete: if isSignedIn()
         && isValidId(feedbackId)
         && (isAdmin() || isPromotedOwner() || existing().userId == request.auth.uid);
+    }
+
+    match /xpOrders/{orderId} {
+      allow get: if isSignedIn()
+        && isValidId(orderId)
+        && (isAdmin() || isPromotedOwner() || existing().userId == request.auth.uid);
+
+      allow list: if isSignedIn()
+        && (isAdmin() || isPromotedOwner() || resource.data.userId == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && isValidId(orderId)
+        && isValidXpOrder(incoming(), orderId)
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'pending'
+        && !('adminNote' in incoming())
+        && !('reviewedByUid' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update: if isSignedIn()
+        && isValidId(orderId)
+        && (isAdmin() || isPromotedOwner())
+        && existing().status == 'pending'
+        && isValidXpOrder(incoming(), orderId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().username == existing().username
+        && incoming().userName == existing().userName
+        && incoming().xpAmount == existing().xpAmount
+        && incoming().priceSum == existing().priceSum
+        && incoming().cardTarget == existing().cardTarget
+        && incoming().payerName == existing().payerName
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().status in ['approved', 'rejected']
+        && incoming().reviewedByUid == request.auth.uid
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'adminNote', 'reviewedByUid', 'updatedAt'
+        ]);
+
+      allow delete: if isSignedIn()
+        && isValidId(orderId)
+        && (
+          isAdmin()
+          || isPromotedOwner()
+          || (existing().userId == request.auth.uid && existing().status == 'pending')
+        );
     }
   }
 }

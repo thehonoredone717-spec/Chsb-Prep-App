@@ -58,7 +58,68 @@ export interface UserCosmetics {
   equippedBanner: string;
   spentXp: number;
   totalXp?: number;
+  purchasedXp?: number;
   subjectStats?: Partial<Record<SubjectId, SubjectLeaderboardStat>>;
+}
+
+export const XP_TOPUP_CARD_NUMBER = '9860 1201 4018 9370';
+
+export interface XpPackageItem {
+  id: string;
+  xpAmount: 1000 | 5000 | 10000 | 50000;
+  priceSum: 5000 | 20000 | 35000 | 100000;
+  badge?: { uz: string; en: string };
+  discountPct?: number;
+}
+
+export const XP_PACKAGES: XpPackageItem[] = [
+  {
+    id: 'xp_1000',
+    xpAmount: 1000,
+    priceSum: 5000,
+  },
+  {
+    id: 'xp_5000',
+    xpAmount: 5000,
+    priceSum: 20000,
+    discountPct: 20,
+  },
+  {
+    id: 'xp_10000',
+    xpAmount: 10000,
+    priceSum: 35000,
+    badge: { uz: 'Ommabop', en: 'Popular' },
+    discountPct: 30,
+  },
+  {
+    id: 'xp_50000',
+    xpAmount: 50000,
+    priceSum: 100000,
+    badge: { uz: 'Eng foydali', en: 'Best Value' },
+    discountPct: 60,
+  },
+];
+
+export type XpOrderStatus = 'pending' | 'approved' | 'rejected';
+
+export interface XpOrderRecord {
+  id: string;
+  userId: string;
+  username: string;
+  userName: string;
+  xpAmount: number;
+  priceSum: number;
+  cardTarget: string;
+  payerName: string;
+  cardLast4?: string;
+  note?: string;
+  receiptUrl?: string;
+  paymentMethod?: 'humo' | 'google_pay' | 'apple_pay' | 'payme';
+  status: XpOrderStatus;
+  adminNote?: string;
+  reviewedByUid?: string;
+  createdAtMs: number;
+  updatedAtMs: number;
 }
 
 export const EMPTY_USER_COSMETICS: UserCosmetics = {
@@ -71,6 +132,7 @@ export const EMPTY_USER_COSMETICS: UserCosmetics = {
   equippedBanner: '',
   spentXp: 0,
   totalXp: 0,
+  purchasedXp: 0,
   subjectStats: {},
 };
 

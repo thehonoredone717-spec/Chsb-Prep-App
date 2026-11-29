@@ -377,7 +377,11 @@
         },
         "totalXp": {
           "type": "integer",
-          "description": "Cumulative XP earned from completed quizzes and 60s Blitz"
+          "description": "Cumulative XP earned from completed quizzes, 60s Blitz, and approved XP purchases"
+        },
+        "purchasedXp": {
+          "type": "integer",
+          "description": "Cumulative XP credited from owner-approved Buy XP card transfers"
         },
         "subjectStats": {
           "type": "object",
@@ -697,6 +701,95 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "XpOrder": {
+      "title": "XpOrder",
+      "description": "Manual bank card transfer request for purchasing platform XP",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32,
+          "pattern": "^[a-z0-9_.]{3,32}$"
+        },
+        "userName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "xpAmount": {
+          "type": "integer"
+        },
+        "priceSum": {
+          "type": "integer"
+        },
+        "cardTarget": {
+          "type": "string",
+          "minLength": 19,
+          "maxLength": 19
+        },
+        "payerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "cardLast4": {
+          "type": "string",
+          "maxLength": 4
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "receiptUrl": {
+          "type": "string",
+          "maxLength": 60000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "reviewedByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "username",
+        "userName",
+        "xpAmount",
+        "priceSum",
+        "cardTarget",
+        "payerName",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -743,6 +836,10 @@
     "/feedbacks/{feedbackId}": {
       "schema": { "$ref": "#/entities/Feedback" },
       "description": "User feedback, bug reports, and suggestions sent to the platform owner"
+    },
+    "/xpOrders/{orderId}": {
+      "schema": { "$ref": "#/entities/XpOrder" },
+      "description": "XP top-up card transfer orders awaiting or reviewed by the platform owner"
     }
   }
 }

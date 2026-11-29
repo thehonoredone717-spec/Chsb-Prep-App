@@ -7,6 +7,7 @@ import {
   Eye,
   Flame,
   Gift,
+  History,
   Image,
   Lock,
   RotateCcw,
@@ -15,7 +16,7 @@ import {
   Tag,
   Trophy,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { UserProfile } from '../firebase';
 import { UILanguage } from '../types/quiz';
 import { playSound } from '../utils/sound';
@@ -31,19 +32,27 @@ import {
   StoreFrameItem,
   StoreTitleItem,
   UserCosmetics,
+  XpOrderRecord,
   getStoreTierLabel,
 } from '../utils/xpAndStore';
+import { BuyXpSection } from './BuyXpSection';
 import { AppView } from './TopBar';
 import { UserAvatarFrame, UserTitleLabel } from './UserAvatarFrame';
 import { MysteryBoxModal } from './MysteryBoxModal';
 import { ProfileBannerArt } from './ProfileBannerArt';
 
+export type StoreTab = 'all' | 'titles' | 'frames' | 'banners' | 'owned' | 'buy_xp' | 'history';
+
 interface StoreViewProps {
   lang: UILanguage;
   userProfile: UserProfile;
   isTeacher: boolean;
+  isFullAdmin?: boolean;
   earnedXp: number;
   cosmetics: UserCosmetics;
+  cosmeticsMap?: Record<string, UserCosmetics>;
+  xpOrders?: XpOrderRecord[];
+  requestedTab?: { tab: StoreTab; nonce: number } | null;
   savingItemId: string | null;
   storeError: string | null;
   onBuyTitle: (item: StoreTitleItem) => Promise<boolean>;
@@ -55,14 +64,16 @@ interface StoreViewProps {
   onNavigate: (view: AppView) => void;
 }
 
-type StoreTab = 'all' | 'titles' | 'frames' | 'banners' | 'owned';
-
 export function StoreView({
   lang,
   userProfile,
   isTeacher,
+  isFullAdmin = false,
   earnedXp,
   cosmetics,
+  cosmeticsMap = {},
+  xpOrders = [],
+  requestedTab = null,
   savingItemId,
   storeError,
   onBuyTitle,
@@ -74,12 +85,23 @@ export function StoreView({
   onNavigate,
 }: StoreViewProps) {
   const uz = lang === 'uz';
-  const [activeTab, setActiveTab] = useState<StoreTab>('all');
+  const [activeTab, setActiveTab] = useState<StoreTab>(() => requestedTab?.tab ?? 'all');
   const [previewTitleId, setPreviewTitleId] = useState<string | null>(null);
   const [previewFrameId, setPreviewFrameId] = useState<string | null>(null);
   const [previewBannerId, setPreviewBannerId] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [showMysteryBox, setShowMysteryBox] = useState(false);
+
+  useEffect(() => {
+    if (requestedTab?.tab) {
+      setActiveTab(requestedTab.tab);
+    }
+  }, [requestedTab?.nonce, requestedTab?.tab]);
+
+  const pendingOrdersCount = useMemo(
+    () => xpOrders.filter((o) => o.status === 'pending').length,
+    [xpOrders]
+  );
 
   const availableXp = Math.max(0, earnedXp - cosmetics.spentXp);
 
@@ -94,22 +116,27 @@ export function StoreView({
   const ownedBannerSet = useMemo(() => new Set(cosmetics.ownedBanners), [cosmetics.ownedBanners]);
 
   const visibleTitles = useMemo(() => {
-    if (activeTab === 'frames' || activeTab === 'banners') return [];
+    if (activeTab === 'frames' || activeTab === 'banners' || activeTab === 'buy_xp') return [];
     if (activeTab === 'owned') return STORE_TITLES.filter((t: StoreTitleItem) => ownedTitleSet.has(t.id));
     return STORE_TITLES;
   }, [activeTab, ownedTitleSet]);
 
   const visibleFrames = useMemo(() => {
-    if (activeTab === 'titles' || activeTab === 'banners') return [];
+    if (activeTab === 'titles' || activeTab === 'banners' || activeTab === 'buy_xp') return [];
     if (activeTab === 'owned') return STORE_FRAMES.filter((f: StoreFrameItem) => ownedFrameSet.has(f.id));
     return STORE_FRAMES;
   }, [activeTab, ownedFrameSet]);
 
   const visibleBanners = useMemo(() => {
-    if (activeTab === 'titles' || activeTab === 'frames') return [];
+    if (activeTab === 'titles' || activeTab === 'frames' || activeTab === 'buy_xp' || activeTab === 'history') return [];
     if (activeTab === 'owned') return STORE_BANNERS.filter((b: StoreBannerItem) => ownedBannerSet.has(b.id));
     return STORE_BANNERS;
   }, [activeTab, ownedBannerSet]);
+
+  const userOrders = useMemo(() => {
+    if (isFullAdmin) return xpOrders;
+    return xpOrders.filter((o) => o.userId === userProfile.uid);
+  }, [xpOrders, isFullAdmin, userProfile.uid]);
 
   const showNotice = (msg: string) => {
     setStatusNotice(msg);
@@ -365,17 +392,40 @@ export function StoreView({
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  playSound('click');
-                  setShowMysteryBox(true);
-                }}
-                className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-rose-600 via-pink-600 to-purple-600 px-4 text-xs font-bold text-white shadow-md shadow-rose-600/25 transition-transform hover:scale-[1.01]"
-              >
-                <Gift className="h-4 w-4 animate-bounce" aria-hidden="true" />
-                <span>{uz ? '🎁 Sirli Sovg‘a Qutisi (3,000 XP)' : '🎁 Open Mystery Loot Box (3,000 XP)'}</span>
-              </button>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSound('click');
+                    setShowMysteryBox(true);
+                  }}
+                  className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-rose-600 via-pink-600 to-purple-600 px-3.5 text-xs font-bold text-white shadow-md shadow-rose-600/25 transition-transform hover:scale-[1.01]"
+                >
+                  <Gift className="h-4 w-4 animate-bounce" aria-hidden="true" />
+                  <span>{uz ? 'Sirli Quti (3,000 XP)' : 'Mystery Box (3,000 XP)'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSound('click');
+                    setActiveTab('buy_xp');
+                  }}
+                  className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-bold transition-colors ${
+                    activeTab === 'buy_xp'
+                      ? 'bg-slate-900 text-white'
+                      : 'border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
+                  }`}
+                >
+                  <Coins className="h-4 w-4 text-amber-600" aria-hidden="true" />
+                  <span>{uz ? 'XP sotib olish' : 'Buy XP'}</span>
+                  {isFullAdmin && pendingOrdersCount > 0 && (
+                    <span className="rounded-md bg-rose-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                      {pendingOrdersCount}
+                    </span>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
 
@@ -429,7 +479,17 @@ export function StoreView({
                   ? `Mening kolleksiyam (${totalOwnedCount})`
                   : `Owned (${totalOwnedCount})`,
               },
-            ] as Array<{ id: StoreTab; label: string }>
+              {
+                id: 'buy_xp',
+                label: uz ? 'XP sotib olish' : 'Buy XP',
+                badge: isFullAdmin && pendingOrdersCount > 0 ? pendingOrdersCount : undefined,
+              },
+              {
+                id: 'history',
+                label: uz ? 'Tranzaksiya tarixi' : 'Transaction History',
+                badge: userOrders.filter((o) => o.status === 'pending').length > 0 ? userOrders.filter((o) => o.status === 'pending').length : undefined,
+              },
+            ] as Array<{ id: StoreTab; label: string; badge?: number }>
           ).map((tab) => (
             <button
               key={tab.id}
@@ -437,18 +497,34 @@ export function StoreView({
               role="tab"
               aria-selected={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`min-h-[38px] whitespace-nowrap rounded-lg px-3.5 text-xs font-semibold transition-colors sm:text-sm ${
+              className={`inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 text-xs font-semibold transition-colors sm:text-sm ${
                 activeTab === tab.id
-                  ? 'bg-slate-900 text-white'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  ? tab.id === 'buy_xp'
+                    ? 'bg-amber-600 text-white'
+                    : tab.id === 'history'
+                      ? 'bg-slate-900 text-white'
+                      : 'bg-slate-900 text-white'
+                  : tab.id === 'buy_xp'
+                    ? 'text-amber-800 hover:bg-amber-50'
+                    : tab.id === 'history'
+                      ? 'text-slate-700 hover:bg-slate-100'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
-              {tab.label}
+              {tab.id === 'buy_xp' && <Coins className="h-3.5 w-3.5" aria-hidden="true" />}
+              {tab.id === 'history' && <History className="h-3.5 w-3.5 text-teal-600" aria-hidden="true" />}
+              <span>{tab.label}</span>
+              {tab.badge !== undefined && tab.badge > 0 && (
+                <span className="rounded-md bg-rose-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                  {tab.badge}
+                </span>
+              )}
             </button>
           ))}
         </div>
 
-        {(cosmetics.equippedTitle || cosmetics.equippedFrame || cosmetics.equippedBanner) && (
+        {activeTab !== 'buy_xp' && activeTab !== 'history' &&
+          (cosmetics.equippedTitle || cosmetics.equippedFrame || cosmetics.equippedBanner) && (
           <div className="flex flex-wrap items-center gap-2">
             {cosmetics.equippedTitle && (
               <button
@@ -483,6 +559,134 @@ export function StoreView({
           </div>
         )}
       </div>
+
+      {/* Buy XP Section */}
+      {activeTab === 'buy_xp' && (
+        <BuyXpSection
+          lang={lang}
+          userProfile={userProfile}
+          isFullAdmin={isFullAdmin}
+          xpOrders={xpOrders}
+          cosmeticsMap={cosmeticsMap}
+        />
+      )}
+
+      {/* Transaction History Section */}
+      {activeTab === 'history' && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-slate-800">
+            <div>
+              <h3 className="flex items-center gap-2 font-display text-base font-extrabold text-slate-900 dark:text-white sm:text-lg">
+                <History className="h-5 w-5 text-teal-700 dark:text-teal-400" aria-hidden="true" />
+                <span>{uz ? 'Tranzaksiya tarixi' : 'Transaction History'}</span>
+              </h3>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                {uz
+                  ? 'Barcha XP sotib olish buyurtmalaringiz va ularning holati'
+                  : 'Track all your past XP top-up requests and review approval statuses'}
+              </p>
+            </div>
+          </div>
+
+          {userOrders.length === 0 ? (
+            <div className="py-12 text-center">
+              <History className="mx-auto h-10 w-10 text-slate-300 dark:text-slate-600" aria-hidden="true" />
+              <h4 className="mt-3 font-display text-base font-bold text-slate-900 dark:text-white">
+                {uz ? 'Tranzaksiyalar topilmadi' : 'No transactions found'}
+              </h4>
+              <p className="mx-auto mt-1 max-w-sm text-xs text-slate-500 dark:text-slate-400">
+                {uz
+                  ? 'Hali hech qanday XP buyurtmasi bermagansiz. XP sotib olish bo‘limidan ilk paketingizni tanlang.'
+                  : 'You have not placed any XP orders yet. Browse Buy XP to start.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => setActiveTab('buy_xp')}
+                className="mt-4 inline-flex min-h-[38px] items-center gap-2 rounded-xl bg-teal-700 px-4 text-xs font-bold text-white transition-colors hover:bg-teal-800"
+              >
+                <span>{uz ? 'XP sotib olish' : 'Buy XP'}</span>
+              </button>
+            </div>
+          ) : (
+            <div className="mt-4 space-y-3">
+              {userOrders.map((order) => {
+                const approved = order.status === 'approved';
+                const rejected = order.status === 'rejected';
+                const sumFormatted = order.priceSum.toLocaleString('en-US').replace(/,/g, ' ');
+                const sumText = uz ? `${sumFormatted} so‘m` : `${sumFormatted} sum`;
+                const dateStr = order.createdAtMs
+                  ? new Date(order.createdAtMs).toLocaleString(uz ? 'uz-UZ' : 'en-US', {
+                      month: 'short',
+                      day: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })
+                  : '';
+
+                return (
+                  <div
+                    key={order.id}
+                    className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-800/40"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono-num rounded-md bg-amber-100 px-2.5 py-0.5 text-xs font-extrabold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                          +{order.xpAmount.toLocaleString()} XP
+                        </span>
+                        <span className="font-mono-num text-sm font-extrabold text-slate-900 dark:text-white">
+                          {sumText}
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 text-[11px] font-bold ${
+                            approved
+                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                              : rejected
+                                ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
+                                : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                          }`}
+                        >
+                          {approved
+                            ? uz
+                              ? 'Tasdiqlangan'
+                              : 'Approved'
+                            : rejected
+                              ? uz
+                                ? 'Rad etilgan'
+                                : 'Rejected'
+                              : uz
+                                ? 'Kutilmoqda'
+                                : 'Pending'}
+                        </span>
+                      </div>
+
+                      <p className="text-xs text-slate-600 dark:text-slate-300">
+                        {order.cardTarget || 'Google Pay'} · {dateStr}
+                        {isFullAdmin && (
+                          <span className="ml-2 font-semibold text-teal-700 dark:text-teal-400">
+                            ({order.userName} @{order.username})
+                          </span>
+                        )}
+                      </p>
+
+                      {order.adminNote && (
+                        <p className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                          <strong>{uz ? 'Izoh:' : 'Note:'}</strong> {order.adminNote}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="text-right">
+                      <span className="font-mono-num text-xs font-semibold text-slate-500 dark:text-slate-400">
+                        ID: {order.id.slice(-8)}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Empty Owned Tab State */}
       {activeTab === 'owned' &&
@@ -966,6 +1170,7 @@ export function StoreView({
       )}
 
       {/* How to Earn More XP Strip */}
+      {activeTab !== 'buy_xp' && activeTab !== 'history' && (
       <div className="rounded-xl border border-slate-200 bg-white p-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
@@ -1000,6 +1205,7 @@ export function StoreView({
           </div>
         </div>
       </div>
+      )}
 
       {showMysteryBox && (
         <MysteryBoxModal

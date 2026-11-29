@@ -42,6 +42,7 @@ interface SideMenuProps {
   equippedFrame?: string;
   unreadMessagesCount?: number;
   newFeedbackCount?: number;
+  pendingXpOrdersCount?: number;
   onRequestDeleteOwnAccount?: () => void;
 }
 
@@ -59,6 +60,7 @@ export function SideMenu({
   equippedFrame = '',
   unreadMessagesCount = 0,
   newFeedbackCount = 0,
+  pendingXpOrdersCount = 0,
   onRequestDeleteOwnAccount,
 }: SideMenuProps) {
   const copy = UI_COPY[lang];
@@ -157,6 +159,11 @@ export function SideMenu({
             {item.id === 'feedback' && newFeedbackCount > 0 && (
               <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-violet-600 px-1.5 text-[10px] font-extrabold text-white">
                 {newFeedbackCount > 9 ? '9+' : newFeedbackCount}
+              </span>
+            )}
+            {item.id === 'store' && pendingXpOrdersCount > 0 && (
+              <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-amber-600 px-1.5 text-[10px] font-extrabold text-white">
+                {pendingXpOrdersCount > 9 ? '9+' : pendingXpOrdersCount}
               </span>
             )}
           </button>

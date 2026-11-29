@@ -71,6 +71,7 @@ const FeedbackView = lazy(() =>
   import('./components/FeedbackView').then((m) => ({ default: m.FeedbackView }))
 );
 import type { FeedbackCategory, FeedbackRecord, FeedbackStatus } from './components/FeedbackView';
+import type { StoreTab } from './components/StoreView';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import {
   isSameSchoolIdentity,
@@ -148,6 +149,9 @@ import {
   StoreFrameItem,
   StoreTitleItem,
   UserCosmetics,
+  XP_TOPUP_CARD_NUMBER,
+  XpOrderRecord,
+  XpOrderStatus,
   computeEarnedXp,
   computeSubjectStats,
   readLocalBlitzBest,
@@ -234,6 +238,11 @@ export default function App() {
   const [storeError, setStoreError] = useState<string | null>(null);
   const [conversations, setConversations] = useState<ConversationDoc[]>([]);
   const [feedbacks, setFeedbacks] = useState<FeedbackRecord[]>([]);
+  const [xpOrders, setXpOrders] = useState<XpOrderRecord[]>([]);
+  const [requestedStoreTab, setRequestedStoreTab] = useState<{
+    tab: StoreTab;
+    nonce: number;
+  } | null>(null);
   const [initialMessengerThreadId, setInitialMessengerThreadId] = useState<string | null>(null);
   const [sharingPayload, setSharingPayload] = useState<{
     result: SharedResultPayload;
@@ -337,6 +346,9 @@ export default function App() {
         setLiveRetakeCodes([]);
         setCosmeticsMap({});
         setConversations([]);
+        setFeedbacks([]);
+        setXpOrders([]);
+        setRequestedStoreTab(null);
         setInitialMessengerThreadId(null);
         setSharingPayload(null);
         setConfirmDeleteSelfOpen(false);
@@ -937,6 +949,10 @@ export default function App() {
             equippedBanner: typeof raw.equippedBanner === 'string' ? raw.equippedBanner : '',
             spentXp: typeof raw.spentXp === 'number' && raw.spentXp >= 0 ? Math.round(raw.spentXp) : 0,
             totalXp: typeof raw.totalXp === 'number' && raw.totalXp >= 0 ? Math.round(raw.totalXp) : 0,
+            purchasedXp:
+              typeof raw.purchasedXp === 'number' && raw.purchasedXp >= 0
+                ? Math.round(raw.purchasedXp)
+                : 0,
             subjectStats: sanitizeSubjectStats(raw.subjectStats),
           };
         });
@@ -1052,6 +1068,69 @@ export default function App() {
       }
     );
 
+    const xpOrdersQuery = isFullAdmin
+      ? query(collection(db, 'xpOrders'), orderBy('createdAt', 'desc'))
+      : query(collection(db, 'xpOrders'), where('userId', '==', authUser.uid));
+
+    const unsubscribeXpOrders = onSnapshot(
+      xpOrdersQuery,
+      (snapshot) => {
+        const rows: XpOrderRecord[] = snapshot.docs.map((d) => {
+          const raw = d.data() as {
+            id?: string;
+            userId?: string;
+            username?: string;
+            userName?: string;
+            xpAmount?: number;
+            priceSum?: number;
+            cardTarget?: string;
+            payerName?: string;
+            cardLast4?: string;
+            note?: string;
+            receiptUrl?: string;
+            status?: XpOrderStatus;
+            adminNote?: string;
+            reviewedByUid?: string;
+            createdAt?: { toMillis?: () => number };
+            updatedAt?: { toMillis?: () => number };
+          };
+          const createdAtMs =
+            typeof raw.createdAt?.toMillis === 'function' ? raw.createdAt.toMillis() : Date.now();
+          const updatedAtMs =
+            typeof raw.updatedAt?.toMillis === 'function' ? raw.updatedAt.toMillis() : createdAtMs;
+          const status: XpOrderStatus =
+            raw.status === 'approved' || raw.status === 'rejected' ? raw.status : 'pending';
+          return {
+            id: raw.id || d.id,
+            userId: raw.userId || '',
+            username: raw.username || 'user',
+            userName: raw.userName || raw.username || 'User',
+            xpAmount: typeof raw.xpAmount === 'number' ? Math.round(raw.xpAmount) : 0,
+            priceSum: typeof raw.priceSum === 'number' ? Math.round(raw.priceSum) : 0,
+            cardTarget: typeof raw.cardTarget === 'string' ? raw.cardTarget : XP_TOPUP_CARD_NUMBER,
+            payerName: typeof raw.payerName === 'string' ? raw.payerName : '',
+            ...(typeof raw.cardLast4 === 'string' && raw.cardLast4 ? { cardLast4: raw.cardLast4 } : {}),
+            ...(typeof raw.note === 'string' && raw.note ? { note: raw.note } : {}),
+            ...(typeof raw.receiptUrl === 'string' && raw.receiptUrl
+              ? { receiptUrl: raw.receiptUrl }
+              : {}),
+            status,
+            ...(typeof raw.adminNote === 'string' && raw.adminNote ? { adminNote: raw.adminNote } : {}),
+            ...(typeof raw.reviewedByUid === 'string' && raw.reviewedByUid
+              ? { reviewedByUid: raw.reviewedByUid }
+              : {}),
+            createdAtMs,
+            updatedAtMs,
+          };
+        });
+        rows.sort((a, b) => b.createdAtMs - a.createdAtMs);
+        setXpOrders(rows);
+      },
+      (err) => {
+        console.warn('xpOrders listener error:', err);
+      }
+    );
+
     return () => {
       unsubscribeAttempts();
       unsubscribeUsers();
@@ -1061,7 +1140,9 @@ export default function App() {
       unsubscribeCosmetics();
       unsubscribeConversations();
       unsubscribeFeedbacks();
+      unsubscribeXpOrders();
       setFeedbacks([]);
+      setXpOrders([]);
       setAttemptsLoaded(false);
       setCosmeticsLoaded(false);
     };
@@ -1349,9 +1430,68 @@ export default function App() {
       });
     }
 
+    // 5. XP purchase orders (pending orders for owner, status updates for buyer)
+    if (isFullAdmin) {
+      xpOrders
+        .filter((o) => o.status === 'pending')
+        .slice(0, 20)
+        .forEach((order) => {
+          const sumText = `${order.priceSum.toLocaleString('en-US').replace(/,/g, ' ')} ${uz ? 'so‘m' : 'sum'}`;
+          items.push({
+            id: `xp_order:${order.id}:${order.createdAtMs}`,
+            kind: 'xp_order',
+            title: uz
+              ? `🪙 XP buyurtma: ${order.userName} (+${order.xpAmount.toLocaleString()} XP)`
+              : `🪙 XP order: ${order.userName} (+${order.xpAmount.toLocaleString()} XP)`,
+            description: uz
+              ? `${sumText} · To‘lovchi: ${order.payerName}. Tekshirish va tasdiqlash uchun bosing.`
+              : `${sumText} · Payer: ${order.payerName}. Click to verify and approve.`,
+            timestampMs: order.createdAtMs,
+            onClick: () => {
+              requestSectionLeave(() => {
+                setRequestedStoreTab({ tab: 'buy_xp', nonce: Date.now() });
+                setActiveView('store');
+              });
+            },
+          });
+        });
+    } else {
+      xpOrders.slice(0, 10).forEach((order) => {
+        if (order.status === 'pending') return;
+        const approved = order.status === 'approved';
+        items.push({
+          id: `xp_order_update:${order.id}:${order.status}:${order.updatedAtMs}`,
+          kind: 'xp_order',
+          title: approved
+            ? uz
+              ? `🪙 +${order.xpAmount.toLocaleString()} XP hisobingizga qo‘shildi!`
+              : `🪙 +${order.xpAmount.toLocaleString()} XP added to your account!`
+            : uz
+              ? `🪙 XP buyurtmangiz rad etildi`
+              : `🪙 Your XP order was rejected`,
+          description: order.adminNote
+            ? order.adminNote
+            : approved
+              ? uz
+                ? `${order.xpAmount.toLocaleString()} XP xarid buyurtmangiz tasdiqlandi.`
+                : `Your purchase of ${order.xpAmount.toLocaleString()} XP was approved.`
+              : uz
+                ? `${order.xpAmount.toLocaleString()} XP buyurtmangiz tasdiqlanmadi.`
+                : `Your purchase of ${order.xpAmount.toLocaleString()} XP could not be verified.`,
+          timestampMs: order.updatedAtMs,
+          onClick: () => {
+            requestSectionLeave(() => {
+              setRequestedStoreTab({ tab: 'buy_xp', nonce: Date.now() });
+              setActiveView('store');
+            });
+          },
+        });
+      });
+    }
+
     items.sort((a, b) => b.timestampMs - a.timestampMs);
     return items.slice(0, 30);
-  }, [userProfile, lang, liveRetakeCodes, liveAssignments, subjectPermissions, history, feedbacks, teacherScope, usersList, isFullAdmin]);
+  }, [userProfile, lang, liveRetakeCodes, liveAssignments, subjectPermissions, history, feedbacks, xpOrders, teacherScope, usersList, isFullAdmin]);
 
   const handleMarkAllNotificationsRead = () => {
     setReadNotificationIds((prev) => {
@@ -1691,7 +1831,12 @@ export default function App() {
     () => computeSubjectStats(personalHistory),
     [personalHistory]
   );
-  const effectiveTotalXp = Math.max(earnedXp, currentCosmetics.totalXp ?? 0, currentCosmetics.spentXp);
+  const purchasedXp = currentCosmetics.purchasedXp ?? 0;
+  const effectiveTotalXp = Math.max(
+    earnedXp + purchasedXp,
+    currentCosmetics.totalXp ?? 0,
+    currentCosmetics.spentXp
+  );
   const availableXp = Math.max(0, effectiveTotalXp - currentCosmetics.spentXp);
 
   useEffect(() => {
@@ -1699,7 +1844,11 @@ export default function App() {
     const uid = authUser.uid;
     const existingDoc = cosmeticsMap[uid];
     const localEarned = Math.max(0, Math.min(5000000, Math.round(earnedXp)));
-    const nextTotalXp = Math.max(existingDoc?.totalXp ?? 0, existingDoc?.spentXp ?? 0, localEarned);
+    const existingPurchased = existingDoc?.purchasedXp ?? 0;
+    const nextTotalXp = Math.min(
+      5000000,
+      Math.max(existingDoc?.totalXp ?? 0, existingDoc?.spentXp ?? 0, localEarned + existingPurchased)
+    );
     const hasSubjectStats = Object.keys(earnedSubjectStats).length > 0;
     const nextStatsKey = serializeSubjectStats(earnedSubjectStats);
     const existingStatsKey = serializeSubjectStats(existingDoc?.subjectStats);
@@ -1996,6 +2145,9 @@ export default function App() {
             unreadMessagesCount={unreadMessagesCount}
             newFeedbackCount={
               isFullAdmin ? feedbacks.filter((item) => item.status === 'new').length : 0
+            }
+            pendingXpOrdersCount={
+              isFullAdmin ? xpOrders.filter((item) => item.status === 'pending').length : 0
             }
             onRequestDeleteOwnAccount={() => {
               setDeleteSelfError(null);
@@ -2298,8 +2450,12 @@ export default function App() {
               lang={lang}
               userProfile={userProfile}
               isTeacher={teacherScope !== 'none'}
+              isFullAdmin={isFullAdmin}
               earnedXp={effectiveTotalXp}
               cosmetics={currentCosmetics}
+              cosmeticsMap={cosmeticsMap}
+              xpOrders={xpOrders}
+              requestedTab={requestedStoreTab}
               savingItemId={savingStoreItemId}
               storeError={storeError}
               onBuyTitle={handleBuyTitle}

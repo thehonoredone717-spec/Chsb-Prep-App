@@ -40,8 +40,8 @@ export interface CameraProctorProps {
   variant: 'preview-card' | 'floating';
 }
 
-const GRACE_LOOKAWAY_MS = 5000; // 5 seconds grace before deducting a warning
-const SCAN_INTERVAL_MS = 250; // 4 FPS scan rate
+const GRACE_LOOKAWAY_MS = 4000; // 4 seconds grace before deducting a warning
+const SCAN_INTERVAL_MS = 200; // 5 FPS scan rate
 
 interface BoundingBox {
   x: number;
@@ -97,6 +97,7 @@ export function CameraProctor({
   const nativeSupportedRef = useRef<boolean | null>(null);
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
   const lastFaceCenterRef = useRef<{ x: number; y: number } | null>(null);
+  const nativeEverDetectedFaceRef = useRef<boolean>(false);
   const recentRawStatusesRef = useRef<ProctorStatus[]>([]);
   const smoothedStatusRef = useRef<ProctorStatus>('camera_off');
 
@@ -172,7 +173,7 @@ export function CameraProctor({
     const vidW = video.videoWidth || 640;
     const vidH = video.videoHeight || 480;
 
-    // 1. Try Native FaceDetector if available (fall through to Canvas CV if it detects 0 faces on low-pixel cams)
+    // 1. Try Native FaceDetector if available
     if (nativeSupportedRef.current && nativeFaceDetectorRef.current) {
       try {
         const detector = nativeFaceDetectorRef.current as {
@@ -184,16 +185,18 @@ export function CameraProctor({
         );
 
         const largeFaces = faces.filter(
-          (f) => !f.boundingBox || f.boundingBox.width >= vidW * 0.1
+          (f) => !f.boundingBox || f.boundingBox.width >= vidW * 0.08
         );
         if (largeFaces.length > 1) {
+          nativeEverDetectedFaceRef.current = true;
           return 'multiple_faces';
         }
 
         if (faces.length >= 1) {
+          nativeEverDetectedFaceRef.current = true;
           const face = faces[0];
           const boxW = face.boundingBox?.width ?? 0;
-          const isFarFace = boxW > 0 && boxW < vidW * 0.14;
+          const isFarFace = boxW > 0 && boxW < vidW * 0.12;
           const landmarks = face.landmarks || [];
           const eyeLandmarks = landmarks.filter((l) => l.type === 'eye');
           const noseLandmark = landmarks.find((l) => l.type === 'nose');
@@ -205,7 +208,7 @@ export function CameraProctor({
             };
           }
 
-          // If two eyes and nose are present and face is large enough, trigger only on large head yaw turn (>~45 deg)
+          // Check head yaw & vertical pitch when eyes/nose landmarks are detected
           if (!isFarFace && eyeLandmarks.length >= 2 && noseLandmark) {
             const e1 = eyeLandmarks[0].locations?.[0] || eyeLandmarks[0].location;
             const e2 = eyeLandmarks[1].locations?.[0] || eyeLandmarks[1].location;
@@ -218,27 +221,53 @@ export function CameraProctor({
               const midX = (leftEye.x + rightEye.x) / 2;
               const yawOffset = (nose.x - midX) / eyeDist;
 
-              if (Math.abs(yawOffset) > 0.62) {
+              // Balanced sensitivity: triggers around ~30-35 deg sideways head turn without false alarms on screen glances
+              if (Math.abs(yawOffset) > 0.42) {
+                return 'looking_away';
+              }
+
+              if (face.boundingBox) {
+                const avgEyeY = (e1.y + e2.y) / 2;
+                const eyeToBoxRatio =
+                  (avgEyeY - face.boundingBox.y) / Math.max(1, face.boundingBox.height);
+                if (eyeToBoxRatio > 0.62 || eyeToBoxRatio < 0.14) {
+                  return 'looking_away';
+                }
+              }
+            }
+          } else if (!isFarFace && noseLandmark && face.boundingBox) {
+            // Single-eye partial profile check
+            const nose = noseLandmark.locations?.[0] || noseLandmark.location;
+            if (nose) {
+              const boxMidX = face.boundingBox.x + face.boundingBox.width / 2;
+              const boxYaw = Math.abs(nose.x - boxMidX) / Math.max(1, face.boundingBox.width);
+              if (boxYaw > 0.22) {
                 return 'looking_away';
               }
             }
           }
 
-          // Check only extreme edge exits or severe side profile
+          // Check edge exits or side-profile narrowing
           if (face.boundingBox) {
             const faceCenterX = face.boundingBox.x + face.boundingBox.width / 2;
-            if (faceCenterX < vidW * 0.02 || faceCenterX > vidW * 0.98) {
+            const faceCenterY = face.boundingBox.y + face.boundingBox.height / 2;
+            if (
+              faceCenterX < vidW * 0.07 ||
+              faceCenterX > vidW * 0.93 ||
+              faceCenterY < vidH * 0.06 ||
+              faceCenterY > vidH * 0.94
+            ) {
               return 'looking_away';
             }
             const aspect = face.boundingBox.width / Math.max(1, face.boundingBox.height);
-            if (aspect < 0.3) {
+            if (aspect < 0.46) {
               return 'looking_away';
             }
           }
 
           return 'facing';
         }
-        // If native FaceDetector returned 0 faces, fall through to Canvas CV
+        // If native FaceDetector returned 0 faces, fall through carefully to strict skin check
       } catch {
         // Fall back to Canvas pixel analysis if native call fails
       }
@@ -313,8 +342,8 @@ export function CameraProctor({
       Math.max(0, frameLumaSqSum / totalPixels - frameMeanLuma * frameMeanLuma)
     );
 
-    // Reject completely covered / black / uniform lens frames
-    if (frameLumaStd < 3.5 || maxLuma < 8) {
+    // Reject covered / black / uniform lens frames
+    if (frameLumaStd < 6.5 || maxLuma < 12) {
       lastFaceCenterRef.current = null;
       return 'no_face';
     }
@@ -344,17 +373,17 @@ export function CameraProctor({
       const xStart = Math.floor(analysisW * 0.01);
       const xEnd = Math.floor(analysisW * 0.99);
 
-      const minL = relaxed ? 6 : 12;
-      const cbMin = relaxed ? 48 : 60;
-      const cbMax = relaxed ? 162 : 144;
-      const crMin = relaxed ? 114 : 123;
-      const crMax = relaxed ? 205 : 192;
-      const minR = relaxed ? 8 : 14;
-      const minRG = relaxed ? -22 : -12;
-      const minRDiff = relaxed ? -6 : 1;
-      const cellThreshold = relaxed ? 1 : 2;
-      const minClusterSkin = relaxed ? 10 : 16;
-      const minFillRatio = relaxed ? 0.08 : 0.12;
+      const minL = relaxed ? 8 : 14;
+      const cbMin = relaxed ? 50 : 62;
+      const cbMax = relaxed ? 160 : 142;
+      const crMin = relaxed ? 116 : 124;
+      const crMax = relaxed ? 202 : 190;
+      const minR = relaxed ? 10 : 16;
+      const minRG = relaxed ? -20 : -10;
+      const minRDiff = relaxed ? -5 : 2;
+      const cellThreshold = relaxed ? 2 : 3;
+      const minClusterSkin = relaxed ? 22 : 30;
+      const minFillRatio = relaxed ? 0.11 : 0.15;
 
       for (let y = yStart; y < yEnd; y++) {
         const rowOffset = y * analysisW;
@@ -461,11 +490,11 @@ export function CameraProctor({
           const lumaMean = cLumaSum / cSkin;
           const lumaStd = Math.sqrt(Math.max(0, cLumaSqSum / cSkin - lumaMean * lumaMean));
 
-          // Reject only huge completely flat background walls that cover nearly the whole frame
-          if (rawW > analysisW * 0.92 && rawH > analysisH * 0.92 && lumaStd < 5.5) {
+          // Reject flat background walls that cover nearly the whole frame
+          if (rawW > analysisW * 0.85 && rawH > analysisH * 0.85 && lumaStd < 7.0) {
             continue;
           }
-          if (cSkin > 400 && lumaStd < 2.2) continue;
+          if (cSkin > 400 && lumaStd < 2.8) continue;
 
           // If neck/collar is attached below head, focus on upper head slice
           let headMaxY = cMaxY;
@@ -522,9 +551,9 @@ export function CameraProctor({
           const cH = Math.max(1, cand.maxY - cand.minY + 1);
           const cAspect = cH / cW;
           const isDuplicate = distinctFaces.some(
-            (f) => Math.hypot(cx - (f.minX + f.maxX) / 2, cy - (f.minY + f.maxY) / 2) < analysisW * 0.25
+            (f) => Math.hypot(cx - (f.minX + f.maxX) / 2, cy - (f.minY + f.maxY) / 2) < analysisW * 0.22
           );
-          if (!isDuplicate && cand.skinCount >= 140 && cAspect >= 0.55 && cAspect <= 2.1) {
+          if (!isDuplicate && cand.skinCount >= 115 && cAspect >= 0.55 && cAspect <= 2.1) {
             distinctFaces.push(cand);
           }
         }
@@ -541,7 +570,12 @@ export function CameraProctor({
 
       lastFaceCenterRef.current = { x: boxCenterX, y: boxCenterY };
 
-      if (boxCenterX < analysisW * 0.02 || boxCenterX > analysisW * 0.98) {
+      if (
+        boxCenterX < analysisW * 0.07 ||
+        boxCenterX > analysisW * 0.93 ||
+        boxCenterY < analysisH * 0.06 ||
+        boxCenterY > analysisH * 0.94
+      ) {
         return 'looking_away';
       }
 
@@ -566,7 +600,7 @@ export function CameraProctor({
         }
       }
 
-      if (headSkin < (relaxed ? 8 : 12)) {
+      if (headSkin < (relaxed ? 16 : 24)) {
         return null;
       }
 
@@ -575,8 +609,8 @@ export function CameraProctor({
         Math.max(leftSkin, rightSkin) / (Math.min(leftSkin, rightSkin) + 1);
       const centroidOffset = Math.abs(avgX - boxCenterX) / faceWidth;
 
-      const maxSkinRatio = relaxed ? 5.5 : 3.8;
-      const maxCentroidOffset = relaxed ? 0.44 : 0.36;
+      const maxSkinRatio = relaxed ? 3.0 : 2.45;
+      const maxCentroidOffset = relaxed ? 0.29 : 0.24;
 
       if (skinRatio > maxSkinRatio || centroidOffset > maxCentroidOffset) {
         return 'looking_away';
@@ -591,14 +625,21 @@ export function CameraProctor({
       return strictResult;
     }
 
+    // If native FaceDetector already works on this browser and detected 0 faces,
+    // do not fall back to loose heuristics that mask head turns or leaving the frame.
+    if (nativeEverDetectedFaceRef.current) {
+      lastFaceCenterRef.current = null;
+      return 'no_face';
+    }
+
     // Pass 2B: Relaxed desaturated / dim / cool-light YCbCr detector
     const relaxedResult = runSkinPass(true);
     if (relaxedResult !== null) {
       return relaxedResult;
     }
 
-    // Pass 3: Universal Head-Feature & Structure Contrast Fallback (runs across ALL resolutions & lighting)
-    if (frameLumaStd >= 5) {
+    // Pass 3: Symmetric Frontal Head-Feature Structure Fallback (for grayscale/backlit streams without native FaceDetector)
+    if (frameLumaStd >= 8) {
       const scanBoxes: Array<{ x0: number; y0: number; w: number; h: number }> = [];
       if (lastFaceCenterRef.current) {
         const lw = Math.round(analysisW * 0.28);
@@ -610,11 +651,11 @@ export function CameraProctor({
           h: lh,
         });
       }
-      for (const scale of [0.22, 0.32, 0.42]) {
+      for (const scale of [0.24, 0.34]) {
         const bw = Math.round(analysisW * scale);
         const bh = Math.min(analysisH - 8, Math.round(bw * 1.25));
-        for (const cxFrac of [0.5, 0.36, 0.64, 0.25, 0.75]) {
-          for (const cyFrac of [0.4, 0.52, 0.28]) {
+        for (const cxFrac of [0.5, 0.38, 0.62]) {
+          for (const cyFrac of [0.4, 0.52, 0.3]) {
             scanBoxes.push({
               x0: Math.max(4, Math.min(analysisW - bw - 4, Math.round(analysisW * cxFrac - bw / 2))),
               y0: Math.max(4, Math.min(analysisH - bh - 4, Math.round(analysisH * cyFrac - bh / 2))),
@@ -691,46 +732,15 @@ export function CameraProctor({
         const rightMean = rightSum / Math.max(1, rightCount);
 
         if (
-          boxStd >= 8 &&
-          boxMean >= 12 &&
-          boxMean <= 245 &&
-          (Math.abs(cheekMean - eyeMean) >= 3 || Math.abs(lowerMean - upperMean) >= 4) &&
-          Math.abs(leftMean - rightMean) <= 55
+          boxStd >= 11 &&
+          boxMean >= 16 &&
+          boxMean <= 238 &&
+          (cheekMean - eyeMean >= 5 || Math.abs(lowerMean - upperMean) >= 10) &&
+          Math.abs(leftMean - rightMean) <= 28
         ) {
           lastFaceCenterRef.current = { x: box.x0 + box.w / 2, y: box.y0 + box.h / 2 };
           return 'facing';
         }
-      }
-    }
-
-    // Pass 4: Center Foreground Head/Subject Presence Fallback (handles extreme backlighting / glasses / heavy shadow)
-    const fgX1 = Math.floor(analysisW * 0.22);
-    const fgX2 = Math.floor(analysisW * 0.78);
-    const fgY1 = Math.floor(analysisH * 0.08);
-    const fgY2 = Math.floor(analysisH * 0.82);
-    let fgSum = 0;
-    let fgSqSum = 0;
-    let fgCount = 0;
-    let fgEdges = 0;
-    for (let y = fgY1; y < fgY2; y += 2) {
-      const rowOff = y * analysisW;
-      for (let x = fgX1; x < fgX2; x += 2) {
-        const val = normLumaArr[rowOff + x];
-        fgSum += val;
-        fgSqSum += val * val;
-        fgCount++;
-        if (x + 2 < fgX2 && Math.abs(val - normLumaArr[rowOff + x + 2]) >= 12) {
-          fgEdges++;
-        }
-      }
-    }
-    if (fgCount > 0) {
-      const fgMean = fgSum / fgCount;
-      const fgStd = Math.sqrt(Math.max(0, fgSqSum / fgCount - fgMean * fgMean));
-      const edgeDensity = fgEdges / fgCount;
-      if (fgStd >= 14 && edgeDensity >= 0.045) {
-        lastFaceCenterRef.current = { x: analysisW * 0.5, y: analysisH * 0.45 };
-        return 'facing';
       }
     }
 
@@ -748,6 +758,7 @@ export function CameraProctor({
       recentRawStatusesRef.current = [];
       smoothedStatusRef.current = 'camera_off';
       lastFaceCenterRef.current = null;
+      nativeEverDetectedFaceRef.current = false;
       return;
     }
 
@@ -773,15 +784,15 @@ export function CameraProctor({
 
       const buf = recentRawStatusesRef.current;
       buf.push(rawStatus);
-      if (buf.length > 6) buf.shift();
+      if (buf.length > 5) buf.shift();
 
       let status = smoothedStatusRef.current;
       if (status === 'camera_off') {
         status = rawStatus;
       } else if (status === 'facing') {
-        // Require 4 out of last 6 frames non-facing before leaving 'facing' (balanced sensitivity)
+        // Trigger away state once 3 out of last 5 frames (~0.6s) are non-facing
         const nonFacingCount = buf.filter((s) => s !== 'facing').length;
-        if (buf.length >= 5 && nonFacingCount >= 4) {
+        if (buf.length >= 3 && nonFacingCount >= 3) {
           const noFaceCount = buf.filter((s) => s === 'no_face').length;
           const awayCount = buf.filter((s) => s === 'looking_away').length;
           const multiCount = buf.filter((s) => s === 'multiple_faces').length;
@@ -792,10 +803,15 @@ export function CameraProctor({
           }
         }
       } else {
-        // Recover immediately back to 'facing' as soon as a facing frame is seen
-        if (rawStatus === 'facing') {
+        // Require 2 consecutive 'facing' frames to recover so a single noisy flicker doesn't reset the timer
+        const lastTwoFacing =
+          buf.length >= 2 &&
+          buf[buf.length - 1] === 'facing' &&
+          buf[buf.length - 2] === 'facing';
+        if (lastTwoFacing) {
           status = 'facing';
-        } else {
+          recentRawStatusesRef.current = ['facing', 'facing'];
+        } else if (rawStatus !== 'facing') {
           status = rawStatus;
         }
       }
@@ -843,7 +859,7 @@ export function CameraProctor({
       } else {
         // Not active (preview mode before quiz starts): show status indicator without penalties
         if (status === 'looking_away' || status === 'no_face' || status === 'multiple_faces') {
-          setSecondsRemaining(5);
+          setSecondsRemaining(4);
         } else {
           setSecondsRemaining(null);
         }
@@ -878,8 +894,8 @@ export function CameraProctor({
         dot: 'bg-rose-500',
         text:
           lang === 'uz'
-            ? `⚠️ Boshqa odam bor! (${secondsRemaining ?? 5}s)`
-            : `⚠️ Another person! (${secondsRemaining ?? 5}s)`,
+            ? `⚠️ Boshqa odam bor! (${secondsRemaining ?? 4}s)`
+            : `⚠️ Another person! (${secondsRemaining ?? 4}s)`,
       };
     }
     if (proctorStatus === 'looking_away') {
@@ -888,8 +904,8 @@ export function CameraProctor({
         dot: 'bg-amber-500',
         text:
           lang === 'uz'
-            ? `⚠️ Ekranga qarang! (${secondsRemaining ?? 5}s)`
-            : `⚠️ Look at screen! (${secondsRemaining ?? 5}s)`,
+            ? `⚠️ Ekranga qarang! (${secondsRemaining ?? 4}s)`
+            : `⚠️ Look at screen! (${secondsRemaining ?? 4}s)`,
       };
     }
     return {
@@ -897,8 +913,8 @@ export function CameraProctor({
       dot: 'bg-rose-500',
       text:
         lang === 'uz'
-          ? `✕ Yuz ko‘rinmadi! (${secondsRemaining ?? 5}s)`
-          : `✕ No face detected! (${secondsRemaining ?? 5}s)`,
+          ? `✕ Yuz ko‘rinmadi! (${secondsRemaining ?? 4}s)`
+          : `✕ No face detected! (${secondsRemaining ?? 4}s)`,
     };
   };
 
@@ -993,8 +1009,8 @@ export function CameraProctor({
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
           <p>
             {lang === 'uz'
-              ? 'Diqqat: Test davomida boshqa tarafga 5 soniyadan ortiq burilib qaralsa yoki yuz butunlay yopilsa, ogohlantirish olib tashlanadi (3 ta ogohlantirish tugasa test 0 ball bilan yakunlanadi).'
-              : 'Notice: Turning head completely away from the screen for over 5 seconds or covering your camera will deduct 1 warning (3 warnings = instant zero).'}
+              ? 'Diqqat: Test davomida boshqa tarafga 4 soniyadan ortiq burilib qaralsa yoki yuz yopilsa, ogohlantirish olib tashlanadi (3 ta ogohlantirish tugasa test 0 ball bilan yakunlanadi).'
+              : 'Notice: Turning your head away from the screen for over 4 seconds or covering your camera will deduct 1 warning (3 warnings = instant zero).'}
           </p>
         </div>
       </div>
@@ -1003,7 +1019,9 @@ export function CameraProctor({
 
   // VARIANT B: FLOATING CORNER WIDGET (active during exam)
   const isAwayAlert =
-    proctorStatus === 'looking_away' || proctorStatus === 'no_face';
+    proctorStatus === 'looking_away' ||
+    proctorStatus === 'no_face' ||
+    proctorStatus === 'multiple_faces';
 
   const cornerPosClass: Record<ProctorCorner, string> = {
     'top-left': 'top-4 left-4',
@@ -1160,10 +1178,20 @@ export function CameraProctor({
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-rose-950/80 p-2 text-center text-white backdrop-blur-xs">
               <AlertTriangle className="h-6 w-6 animate-bounce text-amber-400" />
               <p className="mt-1 text-xs font-black tracking-wide text-white">
-                {lang === 'uz' ? 'EKRANGA QARANG!' : 'FACE THE SCREEN!'}
+                {proctorStatus === 'multiple_faces'
+                  ? lang === 'uz'
+                    ? 'BOSHQA ODAM ANIQLANDI!'
+                    : 'ANOTHER PERSON DETECTED!'
+                  : proctorStatus === 'no_face'
+                    ? lang === 'uz'
+                      ? 'YUZ KO‘RINMADI!'
+                      : 'NO FACE DETECTED!'
+                    : lang === 'uz'
+                      ? 'EKRANGA QARANG!'
+                      : 'FACE THE SCREEN!'}
               </p>
               <div className="font-mono-num mt-1 flex h-8 w-8 items-center justify-center rounded-full bg-rose-600 text-sm font-extrabold text-white shadow-md">
-                {secondsRemaining ?? 2}s
+                {secondsRemaining ?? 4}s
               </div>
               <p className="mt-0.5 text-[10px] text-rose-200">
                 {lang === 'uz' ? 'Ogohlantirish beriladi' : 'Warning deduction'}

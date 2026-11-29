@@ -4,6 +4,7 @@ import {
   Bell,
   BookCheck,
   CheckCheck,
+  Coins,
   KeyRound,
   MessageSquarePlus,
   ShieldAlert,
@@ -13,7 +14,7 @@ import { UILanguage } from '../types/quiz';
 
 export interface AppNotification {
   id: string;
-  kind: 'assignment' | 'prohibition' | 'warning' | 'result' | 'retake' | 'feedback';
+  kind: 'assignment' | 'prohibition' | 'warning' | 'result' | 'retake' | 'feedback' | 'xp_order';
   title: string;
   description: string;
   timestampMs: number;
@@ -177,6 +178,11 @@ export function NotificationBell({
                       ? {
                           Icon: MessageSquarePlus,
                           bg: 'bg-violet-50 text-violet-700',
+                        }
+                    : item.kind === 'xp_order'
+                      ? {
+                          Icon: Coins,
+                          bg: 'bg-amber-50 text-amber-700',
                         }
                     : item.kind === 'prohibition'
                       ? {
