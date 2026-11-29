@@ -94,21 +94,75 @@ service cloud.firestore {
       return id is string && id in ['math', 'history', 'science', 'computing', 'english', 'uzbek'];
     }
 
+    function callerProfile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function callerHasAssignedSchool() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && 'region' in callerProfile() && callerProfile().region is string && callerProfile().region.size() >= 1 && callerProfile().region.size() <= 60
+        && 'city' in callerProfile() && callerProfile().city is string && callerProfile().city.size() >= 1 && callerProfile().city.size() <= 60
+        && 'school' in callerProfile() && callerProfile().school is string && callerProfile().school.size() >= 1 && callerProfile().school.size() <= 80;
+    }
+
+    function callerSchoolKey() {
+      return callerProfile().region + '|' + callerProfile().city + '|' + callerProfile().school;
+    }
+
+    function isHardcodedSubjectTeacher() {
+      return isComputingTeacher()
+        || isMathTeacher()
+        || isScienceTeacher()
+        || isEnglishTeacher()
+        || isHistoryTeacher()
+        || isUzbekTeacher();
+    }
+
     function isPromotedOwner() {
       return isSignedIn()
         && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'owner';
+        && callerProfile().role == 'owner';
     }
 
     function isPromotedTeacherForSubject(subjectId) {
       return isSignedIn()
         && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'teacher'
+        && callerProfile().role == 'teacher'
         && (
-          !('teacherSubject' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data)
-          || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.teacherSubject == 'all'
-          || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.teacherSubject == subjectId
+          !('teacherSubject' in callerProfile())
+          || callerProfile().teacherSubject == 'all'
+          || callerProfile().teacherSubject == subjectId
         );
+    }
+
+    function isPromotedAllSubjectsTeacherForSchool(data) {
+      return callerHasAssignedSchool()
+        && !isHardcodedSubjectTeacher()
+        && callerProfile().role == 'teacher'
+        && (!('teacherSubject' in callerProfile()) || callerProfile().teacherSubject == 'all')
+        && 'schoolKey' in data
+        && data.schoolKey is string
+        && data.schoolKey == callerSchoolKey();
+    }
+
+    function isPromotedSubjectTeacherForSchool(data) {
+      return callerHasAssignedSchool()
+        && !isHardcodedSubjectTeacher()
+        && callerProfile().role == 'teacher'
+        && 'teacherSubject' in callerProfile()
+        && callerProfile().teacherSubject is string
+        && callerProfile().teacherSubject != 'all'
+        && 'schoolSubjectKey' in data
+        && data.schoolSubjectKey is string
+        && data.schoolSubjectKey == (callerSchoolKey() + '|' + callerProfile().teacherSubject);
+    }
+
+    function isFixedSubjectTeacherForSchool(subjectId, data) {
+      return callerHasAssignedSchool()
+        && 'schoolSubjectKey' in data
+        && data.schoolSubjectKey is string
+        && data.schoolSubjectKey == (callerSchoolKey() + '|' + subjectId);
     }
 
     function canManageSubjectPermission(subjectId) {
@@ -134,7 +188,7 @@ service cloud.firestore {
     // 3. Entity Validation Blueprints (No existing()/diff() allowed here)
     function isValidUserProfile(data, userId) {
       return data.keys().hasAll(['uid', 'username', 'displayName', 'role', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'username', 'displayName', 'role', 'teacherSubject', 'studentGroup', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'username', 'displayName', 'role', 'teacherSubject', 'studentGroup', 'region', 'city', 'school', 'gradeLevel', 'email', 'photoUrl', 'createdAt', 'updatedAt'])
         && data.uid is string
         && data.uid.size() >= 1
         && data.uid.size() <= 128
@@ -150,7 +204,12 @@ service cloud.firestore {
         && data.role in ['student', 'teacher', 'owner']
         && (!('teacherSubject' in data) || (data.teacherSubject is string && data.teacherSubject in ['all', 'math', 'history', 'science', 'computing', 'english', 'uzbek']))
         && (!('studentGroup' in data) || (data.studentGroup is string && data.studentGroup in ['navps', 'external']))
+        && (!('region' in data) || (data.region is string && data.region.size() >= 1 && data.region.size() <= 60))
+        && (!('city' in data) || (data.city is string && data.city.size() >= 1 && data.city.size() <= 60))
+        && (!('school' in data) || (data.school is string && data.school.size() >= 1 && data.school.size() <= 80))
+        && (!('gradeLevel' in data) || (data.gradeLevel is string && data.gradeLevel in ['5', '6', '7']))
         && (!('email' in data) || (data.email is string && data.email.size() <= 128))
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 60000 && (data.photoUrl == '' || data.photoUrl.matches('^data:image/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$') || data.photoUrl.matches('^https://[^\\s]+$'))))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -164,7 +223,8 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'id', 'userId', 'username', 'studentName', 'subjectId', 'difficulty',
           'variant', 'mode', 'score', 'total', 'percentage', 'grade',
-          'elapsedSeconds', 'completedAt', 'cheated', 'challengeMode', 'createdAt'
+          'elapsedSeconds', 'completedAt', 'cheated', 'challengeMode',
+          'region', 'city', 'school', 'schoolKey', 'schoolSubjectKey', 'createdAt'
         ])
         && data.id is string
         && data.id.size() >= 1
@@ -209,6 +269,17 @@ service cloud.firestore {
         && data.completedAt.size() <= 40
         && (!('cheated' in data) || data.cheated is bool)
         && (!('challengeMode' in data) || data.challengeMode is bool)
+        && (!('region' in data) || (data.region is string && data.region.size() >= 1 && data.region.size() <= 60))
+        && (!('city' in data) || (data.city is string && data.city.size() >= 1 && data.city.size() <= 60))
+        && (!('school' in data) || (data.school is string && data.school.size() >= 1 && data.school.size() <= 80))
+        && (!('schoolKey' in data) || (data.schoolKey is string && data.schoolKey.size() >= 3 && data.schoolKey.size() <= 200))
+        && (!('schoolSubjectKey' in data) || (data.schoolSubjectKey is string && data.schoolSubjectKey.size() >= 5 && data.schoolSubjectKey.size() <= 220))
+        && (
+          (!('region' in data) && !('city' in data) && !('school' in data) && !('schoolKey' in data) && !('schoolSubjectKey' in data))
+          || ('region' in data && 'city' in data && 'school' in data && 'schoolKey' in data && 'schoolSubjectKey' in data
+              && data.schoolKey == (data.region + '|' + data.city + '|' + data.school)
+              && data.schoolSubjectKey == (data.schoolKey + '|' + data.subjectId))
+        )
         && data.createdAt is timestamp
         && data.createdAt == request.time;
     }
@@ -337,7 +408,8 @@ service cloud.firestore {
           'spentXp', 'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'uid', 'ownedTitles', 'ownedFrames', 'equippedTitle', 'equippedFrame',
+          'uid', 'ownedTitles', 'ownedFrames', 'ownedBanners',
+          'equippedTitle', 'equippedFrame', 'equippedBanner',
           'spentXp', 'totalXp', 'subjectStats', 'createdAt', 'updatedAt'
         ])
         && data.uid is string
@@ -373,12 +445,27 @@ service cloud.firestore {
           'frame_royal_diamond', 'frame_starlight_halo', 'frame_nebula_core',
           'frame_solar_crown', 'frame_chronos_ring', 'frame_infinity_singularity'
         ])
+        && (!('ownedBanners' in data) || (
+          data.ownedBanners is list
+          && data.ownedBanners.size() <= 30
+          && (data.ownedBanners.size() == 0 || (data.ownedBanners[0] is string && data.ownedBanners[0].size() <= 40))
+          && data.ownedBanners.hasOnly([
+            'banner_mint_breeze', 'banner_sky_horizon', 'banner_amber_dusk', 'banner_midnight_grid',
+            'banner_emerald_circuit', 'banner_violet_aurora', 'banner_samarkand_tile', 'banner_crimson_valor',
+            'banner_golden_dynasty', 'banner_nebula_odyssey', 'banner_solar_eclipse', 'banner_celestial_crown'
+          ])
+        ))
         && data.equippedTitle is string
         && data.equippedTitle.size() <= 40
         && (data.equippedTitle == '' || data.equippedTitle in data.ownedTitles)
         && data.equippedFrame is string
         && data.equippedFrame.size() <= 40
         && (data.equippedFrame == '' || data.equippedFrame in data.ownedFrames)
+        && (!('equippedBanner' in data) || (
+          data.equippedBanner is string
+          && data.equippedBanner.size() <= 40
+          && (data.equippedBanner == '' || ('ownedBanners' in data && data.equippedBanner in data.ownedBanners))
+        ))
         && data.spentXp is int
         && data.spentXp >= 0
         && data.spentXp <= 1000000
@@ -567,6 +654,52 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidFeedback(data, feedbackId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'username', 'userName', 'userRole',
+          'category', 'rating', 'title', 'message', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'username', 'userName', 'userRole', 'school',
+          'category', 'rating', 'title', 'message', 'status', 'adminReply',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id is string
+        && data.id.size() >= 1
+        && data.id.size() <= 128
+        && data.id == feedbackId
+        && data.userId is string
+        && data.userId.size() >= 1
+        && data.userId.size() <= 128
+        && data.username is string
+        && data.username.size() >= 3
+        && data.username.size() <= 32
+        && data.username.matches('^[a-z0-9_.]{3,32}$')
+        && data.userName is string
+        && data.userName.size() >= 1
+        && data.userName.size() <= 60
+        && data.userRole is string
+        && data.userRole in ['student', 'teacher', 'owner']
+        && (!('school' in data) || (data.school is string && data.school.size() >= 1 && data.school.size() <= 80))
+        && data.category is string
+        && data.category in ['bug', 'suggestion', 'content', 'other']
+        && data.rating is int
+        && data.rating >= 1
+        && data.rating <= 5
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 120
+        && data.message is string
+        && data.message.size() >= 1
+        && data.message.size() <= 1500
+        && data.status is string
+        && data.status in ['new', 'reviewed', 'resolved']
+        && (!('adminReply' in data) || (data.adminReply is string && data.adminReply.size() <= 1000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // 4. Collection Match Blocks
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin() || isSignedIn());
@@ -597,19 +730,19 @@ service cloud.firestore {
               || ('teacherSubject' in existing() && 'teacherSubject' in incoming() && incoming().teacherSubject == existing().teacherSubject))
             && ((!('studentGroup' in existing()) && !('studentGroup' in incoming()))
               || ('studentGroup' in existing() && 'studentGroup' in incoming() && incoming().studentGroup == existing().studentGroup))
-            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'username', 'photoUrl', 'email', 'region', 'city', 'school', 'gradeLevel', 'updatedAt']))
           || (isOwner(userId)
             && isAdmin()
             && incoming().role == 'owner'
-            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'email', 'updatedAt']))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'username', 'photoUrl', 'role', 'region', 'city', 'school', 'email', 'updatedAt']))
           || (isOwner(userId)
             && (isComputingTeacher() || isMathTeacher() || isScienceTeacher() || isEnglishTeacher() || isHistoryTeacher() || isUzbekTeacher())
             && incoming().role == 'teacher'
-            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'email', 'updatedAt']))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'username', 'photoUrl', 'role', 'region', 'city', 'school', 'email', 'updatedAt']))
           || ((isAdmin() || isPromotedOwner())
             && userId != request.auth.uid
             && (!('email' in existing()) || !(existing().email is string) || existing().email.lower() != 'thehonoredone.717@gmail.com')
-            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'username', 'role', 'teacherSubject', 'studentGroup', 'email', 'updatedAt']))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'username', 'photoUrl', 'role', 'teacherSubject', 'studentGroup', 'region', 'city', 'school', 'gradeLevel', 'email', 'updatedAt']))
         );
 
       allow delete: if isValidId(userId) && (
@@ -641,11 +774,15 @@ service cloud.firestore {
           (isOwner(userId)
             && incoming().spentXp >= existing().spentXp
             && incoming().diff(existing()).affectedKeys().hasOnly([
-              'ownedTitles', 'ownedFrames', 'equippedTitle', 'equippedFrame', 'spentXp', 'totalXp', 'subjectStats', 'updatedAt'
+              'ownedTitles', 'ownedFrames', 'ownedBanners',
+              'equippedTitle', 'equippedFrame', 'equippedBanner',
+              'spentXp', 'totalXp', 'subjectStats', 'updatedAt'
             ]))
           || ((isAdmin() || isPromotedOwner())
             && incoming().diff(existing()).affectedKeys().hasOnly([
-              'ownedTitles', 'ownedFrames', 'equippedTitle', 'equippedFrame', 'spentXp', 'totalXp', 'subjectStats', 'updatedAt'
+              'ownedTitles', 'ownedFrames', 'ownedBanners',
+              'equippedTitle', 'equippedFrame', 'equippedBanner',
+              'spentXp', 'totalXp', 'subjectStats', 'updatedAt'
             ]))
         );
 
@@ -656,30 +793,41 @@ service cloud.firestore {
       allow get: if isValidId(attemptId) && (
         isAdmin()
         || isPromotedOwner()
-        || isPromotedTeacherForSubject(existing().subjectId)
-        || (isComputingTeacher() && existing().subjectId == 'computing')
-        || (isMathTeacher() && existing().subjectId == 'math')
-        || (isScienceTeacher() && existing().subjectId == 'science')
-        || (isEnglishTeacher() && existing().subjectId == 'english')
-        || (isHistoryTeacher() && existing().subjectId == 'history')
-        || (isUzbekTeacher() && existing().subjectId == 'uzbek')
+        || isPromotedAllSubjectsTeacherForSchool(existing())
+        || isPromotedSubjectTeacherForSchool(existing())
+        || (isComputingTeacher() && isFixedSubjectTeacherForSchool('computing', existing()))
+        || (isMathTeacher() && isFixedSubjectTeacherForSchool('math', existing()))
+        || (isScienceTeacher() && isFixedSubjectTeacherForSchool('science', existing()))
+        || (isEnglishTeacher() && isFixedSubjectTeacherForSchool('english', existing()))
+        || (isHistoryTeacher() && isFixedSubjectTeacherForSchool('history', existing()))
+        || (isUzbekTeacher() && isFixedSubjectTeacherForSchool('uzbek', existing()))
         || (isSignedIn() && existing().userId == request.auth.uid)
       );
       allow list: if isAdmin()
         || isPromotedOwner()
-        || isPromotedTeacherForSubject(resource.data.subjectId)
-        || (isComputingTeacher() && resource.data.subjectId == 'computing')
-        || (isMathTeacher() && resource.data.subjectId == 'math')
-        || (isScienceTeacher() && resource.data.subjectId == 'science')
-        || (isEnglishTeacher() && resource.data.subjectId == 'english')
-        || (isHistoryTeacher() && resource.data.subjectId == 'history')
-        || (isUzbekTeacher() && resource.data.subjectId == 'uzbek')
+        || isPromotedAllSubjectsTeacherForSchool(resource.data)
+        || isPromotedSubjectTeacherForSchool(resource.data)
+        || (isComputingTeacher() && isFixedSubjectTeacherForSchool('computing', resource.data))
+        || (isMathTeacher() && isFixedSubjectTeacherForSchool('math', resource.data))
+        || (isScienceTeacher() && isFixedSubjectTeacherForSchool('science', resource.data))
+        || (isEnglishTeacher() && isFixedSubjectTeacherForSchool('english', resource.data))
+        || (isHistoryTeacher() && isFixedSubjectTeacherForSchool('history', resource.data))
+        || (isUzbekTeacher() && isFixedSubjectTeacherForSchool('uzbek', resource.data))
         || (isSignedIn() && resource.data.userId == request.auth.uid);
 
       allow create: if isSignedIn()
         && isValidId(attemptId)
         && isValidQuizAttempt(incoming(), attemptId)
-        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && (
+          !callerHasAssignedSchool()
+          || ('region' in incoming()
+              && 'city' in incoming()
+              && 'school' in incoming()
+              && incoming().region == callerProfile().region
+              && incoming().city == callerProfile().city
+              && incoming().school == callerProfile().school)
+        );
 
       allow update: if false;
       allow delete: if isValidId(attemptId) && (
@@ -991,6 +1139,46 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly(['targets', 'updatedAt']);
 
       allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin() || isPromotedOwner());
+    }
+
+    match /feedbacks/{feedbackId} {
+      allow get: if isSignedIn()
+        && isValidId(feedbackId)
+        && (isAdmin() || isPromotedOwner() || existing().userId == request.auth.uid);
+
+      allow list: if isSignedIn()
+        && (isAdmin() || isPromotedOwner() || resource.data.userId == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && isValidId(feedbackId)
+        && isValidFeedback(incoming(), feedbackId)
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'new'
+        && !('adminReply' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update: if isSignedIn()
+        && isValidId(feedbackId)
+        && (isAdmin() || isPromotedOwner())
+        && isValidFeedback(incoming(), feedbackId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().username == existing().username
+        && incoming().userName == existing().userName
+        && incoming().userRole == existing().userRole
+        && incoming().category == existing().category
+        && incoming().rating == existing().rating
+        && incoming().title == existing().title
+        && incoming().message == existing().message
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminReply', 'updatedAt']);
+
+      allow delete: if isSignedIn()
+        && isValidId(feedbackId)
+        && (isAdmin() || isPromotedOwner() || existing().userId == request.auth.uid);
     }
   }
 }

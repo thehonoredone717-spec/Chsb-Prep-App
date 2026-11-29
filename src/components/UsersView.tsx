@@ -6,14 +6,17 @@ import {
   GraduationCap,
   Lock,
   MessageCircle,
+  School,
   Search,
   ShieldCheck,
   Trash2,
   UserCog,
   UserX,
   Users,
+  X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { formatSchoolLocation, isValidSchoolSelection } from '../data/schools';
 import { SUBJECTS, pickText } from '../data/subjects';
 import {
   OWNER_EMAIL,
@@ -22,15 +25,20 @@ import {
   TeacherSubjectScope,
   UserProfile,
   db,
-  getStudentGroupLabel,
   handleFirestoreError,
-  isNavPsStudent,
+  isValidGradeLevel,
   resolveStudentGroup,
+  resolveStudentGroupFromSchool,
+  sanitizeCityName,
+  sanitizeRegionName,
+  sanitizeSchoolName,
 } from '../firebase';
-import { UILanguage } from '../types/quiz';
+import { GradeLevel, UILanguage } from '../types/quiz';
 import { deleteStudentAccountAsAdmin } from '../utils/accountDeletion';
 import { makeConversationId } from '../utils/messenger';
+import { GRADE_LEVELS, getGradeLabel } from '../utils/quizEngine';
 import { UserCosmetics } from '../utils/xpAndStore';
+import { SchoolPicker } from './SchoolPicker';
 import { UserAvatarFrame, UserTitleLabel } from './UserAvatarFrame';
 
 interface UsersViewProps {
@@ -41,7 +49,7 @@ interface UsersViewProps {
   onOpenMessengerThread: (convId: string) => void;
 }
 
-type RoleFilter = 'all' | 'navps' | 'external' | 'student' | 'teacher' | 'owner';
+type RoleFilter = 'all' | 'student' | 'teacher' | 'owner';
 
 export function UsersView({
   lang,
@@ -59,6 +67,9 @@ export function UsersView({
   const [actionError, setActionError] = useState<string | null>(null);
   const [pendingDeleteUser, setPendingDeleteUser] = useState<UserProfile | null>(null);
   const [deletingUser, setDeletingUser] = useState(false);
+  const [schoolDrafts, setSchoolDrafts] = useState<
+    Record<string, { region: string; city: string; school: string }>
+  >({});
 
   const realUsers = useMemo(() => {
     return usersList
@@ -74,42 +85,35 @@ export function UsersView({
     let owners = 0;
     let teachers = 0;
     let students = 0;
-    let navpsStudents = 0;
-    let externalStudents = 0;
     realUsers.forEach((u) => {
       if (u.role === 'owner') owners += 1;
       else if (u.role === 'teacher') teachers += 1;
-      else {
-        students += 1;
-        if (isNavPsStudent(u)) navpsStudents += 1;
-        else externalStudents += 1;
-      }
+      else students += 1;
     });
     return {
       total: realUsers.length,
       owners,
       teachers,
       students,
-      navpsStudents,
-      externalStudents,
     };
   }, [realUsers]);
 
   const filteredUsers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return realUsers.filter((u) => {
-      if (roleFilter === 'navps') {
-        if (u.role !== 'student' || !isNavPsStudent(u)) return false;
-      } else if (roleFilter === 'external') {
-        if (u.role !== 'student' || isNavPsStudent(u)) return false;
-      } else if (roleFilter !== 'all' && u.role !== roleFilter) {
+      if (roleFilter !== 'all' && u.role !== roleFilter) {
         return false;
       }
       if (!q) return true;
+      const gradeText = u.gradeLevel ? `${u.gradeLevel}-sinf grade ${u.gradeLevel}` : '';
       return (
         u.displayName.toLowerCase().includes(q) ||
         u.username.toLowerCase().includes(q) ||
-        (u.email || '').toLowerCase().includes(q)
+        (u.email || '').toLowerCase().includes(q) ||
+        (u.region || '').toLowerCase().includes(q) ||
+        (u.city || '').toLowerCase().includes(q) ||
+        (u.school || '').toLowerCase().includes(q) ||
+        gradeText.toLowerCase().includes(q)
       );
     });
   }, [realUsers, roleFilter, searchQuery]);
@@ -117,14 +121,129 @@ export function UsersView({
   const isRowProtected = (u: UserProfile) =>
     u.uid === currentUser.uid || u.email?.toLowerCase() === OWNER_EMAIL;
 
-  const handleUpdateStudentGroup = async (target: UserProfile, nextGroup: StudentGroup) => {
-    if (isRowProtected(target) || target.role !== 'student' || savingUid) return;
+  const canEditSchool = (u: UserProfile) =>
+    u.uid === currentUser.uid || u.email?.toLowerCase() !== OWNER_EMAIL;
+
+  const getSchoolDraft = (u: UserProfile) =>
+    schoolDrafts[u.uid] ?? {
+      region: u.region || '',
+      city: u.city || '',
+      school: u.school || '',
+    };
+
+  const handleUpdateSchool = async (target: UserProfile) => {
+    if (!canEditSchool(target) || savingUid) return;
+    const draft = getSchoolDraft(target);
+    const cleanRegion = sanitizeRegionName(draft.region);
+    const cleanCity = sanitizeCityName(draft.city);
+    const cleanSchool = sanitizeSchoolName(draft.school);
+    if (!isValidSchoolSelection(cleanRegion, cleanCity, cleanSchool)) {
+      setActionError(
+        uz
+          ? 'Viloyat, tuman/shahar va maktabni to‘liq tanlang.'
+          : 'Please select Region, City/District, and School.'
+      );
+      return;
+    }
+    if (
+      cleanRegion === (target.region || '') &&
+      cleanCity === (target.city || '') &&
+      cleanSchool === (target.school || '')
+    ) {
+      return;
+    }
+
+    setSavingUid(target.uid);
+    setActionError(null);
+    const path = `users/${target.uid}`;
+    const shouldSyncStudentGroup =
+      target.uid !== currentUser.uid && target.role === 'student';
+    try {
+      await updateDoc(doc(db, 'users', target.uid), {
+        region: cleanRegion,
+        city: cleanCity,
+        school: cleanSchool,
+        ...(shouldSyncStudentGroup
+          ? { studentGroup: resolveStudentGroupFromSchool(cleanSchool) }
+          : {}),
+        updatedAt: serverTimestamp(),
+      });
+      setSchoolDrafts((prev) => {
+        const next = { ...prev };
+        delete next[target.uid];
+        return next;
+      });
+      setSavedUid(target.uid);
+      window.setTimeout(() => {
+        setSavedUid((prev) => (prev === target.uid ? null : prev));
+      }, 2000);
+    } catch (err) {
+      setActionError(
+        uz
+          ? 'Maktab ma’lumotlarini saqlab bo‘lmadi. Ruxsatlarni tekshiring.'
+          : 'Could not save school selection. Please check permissions and try again.'
+      );
+      try {
+        handleFirestoreError(err, OperationType.UPDATE, path);
+      } catch (wrapped) {
+        console.error(wrapped);
+      }
+    } finally {
+      setSavingUid(null);
+    }
+  };
+
+  const handleClearSchool = async (target: UserProfile) => {
+    if (!canEditSchool(target) || savingUid) return;
+    if (!target.region && !target.city && !target.school) return;
+
     setSavingUid(target.uid);
     setActionError(null);
     const path = `users/${target.uid}`;
     try {
       await updateDoc(doc(db, 'users', target.uid), {
-        studentGroup: nextGroup,
+        region: deleteField(),
+        city: deleteField(),
+        school: deleteField(),
+        updatedAt: serverTimestamp(),
+      });
+      setSchoolDrafts((prev) => {
+        const next = { ...prev };
+        delete next[target.uid];
+        return next;
+      });
+      setSavedUid(target.uid);
+      window.setTimeout(() => {
+        setSavedUid((prev) => (prev === target.uid ? null : prev));
+      }, 2000);
+    } catch (err) {
+      setActionError(
+        uz
+          ? 'Maktabni tozalab bo‘lmadi. Ruxsatlarni tekshiring.'
+          : 'Could not clear school assignment. Please check permissions.'
+      );
+      try {
+        handleFirestoreError(err, OperationType.UPDATE, path);
+      } catch (wrapped) {
+        console.error(wrapped);
+      }
+    } finally {
+      setSavingUid(null);
+    }
+  };
+
+  const handleUpdateGradeLevel = async (target: UserProfile, nextGrade: GradeLevel | '') => {
+    if (isRowProtected(target) || target.role !== 'student' || savingUid) return;
+    if ((target.gradeLevel || '') === nextGrade) return;
+
+    setSavingUid(target.uid);
+    setActionError(null);
+    const path = `users/${target.uid}`;
+    try {
+      await updateDoc(doc(db, 'users', target.uid), {
+        ...(isValidGradeLevel(nextGrade)
+          ? { gradeLevel: nextGrade }
+          : { gradeLevel: deleteField() }),
         updatedAt: serverTimestamp(),
       });
       setSavedUid(target.uid);
@@ -134,8 +253,8 @@ export function UsersView({
     } catch (err) {
       setActionError(
         uz
-          ? 'O‘quvchi guruhini saqlab bo‘lmadi. Ruxsatlarni tekshiring.'
-          : 'Could not update student group. Please check permissions and try again.'
+          ? 'O‘quvchi sinfini saqlab bo‘lmadi. Ruxsatlarni tekshiring.'
+          : 'Could not update student grade. Please check permissions and try again.'
       );
       try {
         handleFirestoreError(err, OperationType.UPDATE, path);
@@ -178,6 +297,9 @@ export function UsersView({
           : target.studentGroup
             ? { studentGroup: deleteField() }
             : {}),
+        ...(nextRole !== 'student' && target.gradeLevel
+          ? { gradeLevel: deleteField() }
+          : {}),
         updatedAt: serverTimestamp(),
       });
       setSavedUid(target.uid);
@@ -273,12 +395,12 @@ export function UsersView({
             <span>{uz ? 'Platforma boshqaruvi' : 'Platform Administration'}</span>
           </div>
           <h1 className="mt-1.5 font-display text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-            {uz ? 'Foydalanuvchilar va rollar' : 'Users & Role Management'}
+            {uz ? 'Foydalanuvchilar, maktab va sinflar' : 'Users, Schools & Role Management'}
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm text-slate-600">
             {uz
-              ? 'Ro‘yxatdan o‘tgan foydalanuvchilarning rollarini (Student, Teacher, Owner) o‘zgartiring, o‘qituvchilarga fan biriktiring yoki keraksiz hisoblarni o‘chiring.'
-              : 'Manage registered users, assign Student, Teacher, or Owner roles, set teacher subject scopes, or remove unused student accounts.'}
+              ? 'Foydalanuvchilarning rollarini (Student, Teacher, Owner), o‘qituvchi va o‘quvchilarning maktablarini hamda sinflarini belgilang.'
+              : 'Manage Student, Teacher, or Owner roles, set schools for teachers and students, and assign student grade levels.'}
           </p>
         </div>
       </div>
@@ -297,12 +419,6 @@ export function UsersView({
           </p>
           <p className="mt-1 font-mono-num text-2xl font-extrabold text-slate-900">
             {counts.students}
-          </p>
-          <p className="mt-0.5 text-[11px] font-semibold text-emerald-700">
-            {counts.navpsStudents} NavPS
-            {counts.externalStudents > 0
-              ? ` · ${counts.externalStudents} ${uz ? 'tashqi' : 'non-NavPS'}`
-              : ''}
           </p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4">
@@ -335,7 +451,9 @@ export function UsersView({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={
-              uz ? 'Ism, username yoki email bo‘yicha qidirish...' : 'Search by name, @username, or email...'
+              uz
+                ? 'Ism, username, viloyat, tuman, maktab yoki sinf bo‘yicha qidirish...'
+                : 'Search by name, @username, region, city, school, or grade...'
             }
             className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:outline-none"
           />
@@ -345,8 +463,6 @@ export function UsersView({
           {(
             [
               { id: 'all', label: uz ? 'Barchasi' : 'All' },
-              { id: 'navps', label: `NavPS (${counts.navpsStudents})` },
-              { id: 'external', label: `${uz ? 'NavPS dan tashqari' : 'Non-NavPS'} (${counts.externalStudents})` },
               { id: 'student', label: uz ? "O'quvchi" : 'Students' },
               { id: 'teacher', label: uz ? "O'qituvchi" : 'Teachers' },
               { id: 'owner', label: 'Owner' },
@@ -388,13 +504,26 @@ export function UsersView({
             {filteredUsers.map((user) => {
               const userCosmetics = cosmeticsMap[user.uid];
               const isProtected = isRowProtected(user);
+              const allowSchoolEdit = canEditSchool(user);
               const isSaving = savingUid === user.uid;
               const isSaved = savedUid === user.uid;
+              const draft = getSchoolDraft(user);
+              const isDraftComplete = isValidSchoolSelection(
+                draft.region,
+                draft.city,
+                draft.school
+              );
+              const isSchoolDirty =
+                isDraftComplete &&
+                (draft.region !== (user.region || '') ||
+                  draft.city !== (user.city || '') ||
+                  draft.school !== (user.school || ''));
+              const locationLabel = formatSchoolLocation(user, lang);
 
               return (
                 <div
                   key={user.uid}
-                  className="flex flex-col gap-4 px-5 py-4 transition-colors hover:bg-slate-50/70 lg:flex-row lg:items-center lg:justify-between"
+                  className="flex flex-col gap-4 px-5 py-4 transition-colors hover:bg-slate-50/70 xl:flex-row xl:items-center xl:justify-between"
                 >
                   {/* Identity */}
                   <div className="flex min-w-0 items-center gap-3">
@@ -402,6 +531,7 @@ export function UsersView({
                       name={user.displayName}
                       isTeacher={user.role !== 'student'}
                       frameId={userCosmetics?.equippedFrame || ''}
+                      photoUrl={user.photoUrl}
                       size="sm"
                     />
                     <div className="min-w-0">
@@ -410,20 +540,17 @@ export function UsersView({
                           {user.displayName}
                         </p>
                         {getRoleBadge(user)}
-                        {user.role === 'student' && (() => {
-                          const group = resolveStudentGroup(user) ?? 'navps';
-                          return (
-                            <span
-                              className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-bold ${
-                                group === 'navps'
-                                  ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
-                                  : 'border border-amber-200 bg-amber-50 text-amber-800'
-                              }`}
-                            >
-                              {getStudentGroupLabel(group, lang)}
-                            </span>
-                          );
-                        })()}
+                        {user.role === 'student' && user.gradeLevel && (
+                          <span className="inline-flex items-center rounded-md border border-teal-200 bg-teal-50 px-2 py-0.5 text-[11px] font-bold text-teal-800">
+                            {getGradeLabel(user.gradeLevel, lang)}
+                          </span>
+                        )}
+                        {locationLabel && (
+                          <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                            <School className="h-3 w-3 text-slate-500" aria-hidden="true" />
+                            <span>{locationLabel}</span>
+                          </span>
+                        )}
                         {user.uid === currentUser.uid && (
                           <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700">
                             {uz ? 'Siz' : 'You'}
@@ -449,13 +576,54 @@ export function UsersView({
                     </div>
                   </div>
 
-                  {/* Role & Actions */}
-                  <div className="flex flex-wrap items-center gap-2.5 lg:justify-end">
+                  {/* Role, School, Grade & Actions */}
+                  <div className="flex flex-wrap items-center gap-2 xl:justify-end">
                     {isSaved && (
                       <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-1 text-xs font-bold text-emerald-700">
                         <Check className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{uz ? 'Saqlandi' : 'Saved'}</span>
                       </span>
+                    )}
+
+                    {allowSchoolEdit && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <SchoolPicker
+                          lang={lang}
+                          variant="compact"
+                          idPrefix={`user_school_${user.uid}`}
+                          region={draft.region}
+                          city={draft.city}
+                          school={draft.school}
+                          disabled={isSaving}
+                          onChange={(next) =>
+                            setSchoolDrafts((prev) => ({
+                              ...prev,
+                              [user.uid]: next,
+                            }))
+                          }
+                        />
+                        <button
+                          type="button"
+                          disabled={isSaving || !isSchoolDirty}
+                          onClick={() => void handleUpdateSchool(user)}
+                          title={uz ? 'Maktabni saqlash' : 'Save school'}
+                          className="inline-flex h-9 items-center rounded-lg border border-teal-200 bg-teal-50 px-2.5 text-xs font-bold text-teal-800 transition-colors hover:bg-teal-100 disabled:cursor-not-allowed disabled:opacity-45"
+                        >
+                          {uz ? 'Saqlash' : 'Save'}
+                        </button>
+                        {(user.region || user.city || user.school) && (
+                          <button
+                            type="button"
+                            disabled={isSaving}
+                            onClick={() => void handleClearSchool(user)}
+                            title={uz ? 'Maktabni tozalash' : 'Clear school'}
+                            aria-label={uz ? 'Maktabni tozalash' : 'Clear school'}
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-700 disabled:opacity-45"
+                          >
+                            <X className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
                     )}
 
                     {isProtected ? (
@@ -482,17 +650,21 @@ export function UsersView({
 
                         {user.role === 'student' && (
                           <select
-                            aria-label={`Student group for ${user.displayName}`}
+                            aria-label={`Grade for ${user.displayName}`}
                             disabled={isSaving}
-                            value={resolveStudentGroup(user) ?? 'navps'}
+                            value={user.gradeLevel || ''}
                             onChange={(e) => {
-                              const nextGroup = e.target.value as StudentGroup;
-                              void handleUpdateStudentGroup(user, nextGroup);
+                              const nextGrade = e.target.value as GradeLevel | '';
+                              void handleUpdateGradeLevel(user, nextGrade);
                             }}
-                            className="h-9 rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 text-xs font-bold text-emerald-900 focus:border-teal-600 focus:outline-none disabled:opacity-60"
+                            className="h-9 rounded-lg border border-teal-200 bg-teal-50/70 px-2.5 text-xs font-bold text-teal-900 focus:border-teal-600 focus:outline-none disabled:opacity-60"
                           >
-                            <option value="navps">{uz ? 'NavPS o‘quvchi' : 'NavPS Student'}</option>
-                            <option value="external">{uz ? 'NavPS dan tashqari' : 'Non-NavPS'}</option>
+                            <option value="">{uz ? 'Sinf —' : 'Grade —'}</option>
+                            {GRADE_LEVELS.map((g) => (
+                              <option key={g} value={g}>
+                                {getGradeLabel(g, lang)}
+                              </option>
+                            ))}
                           </select>
                         )}
 

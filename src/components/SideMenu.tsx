@@ -8,18 +8,23 @@ import {
   Layers,
   LayoutDashboard,
   MessageCircle,
+  MessageSquarePlus,
   PanelLeftClose,
+  School,
   Shield,
   ShieldCheck,
   ShoppingBag,
+  User,
   UserCheck,
   UserCog,
   UserX,
   X,
 } from 'lucide-react';
+import { formatSchoolLocation } from '../data/schools';
 import { UI_COPY } from '../data/subjects';
 import { UserProfile } from '../firebase';
 import { UILanguage } from '../types/quiz';
+import { getGradeLabel } from '../utils/quizEngine';
 import { AppView, TeacherScope } from './TopBar';
 import { UserAvatarFrame, UserTitleLabel } from './UserAvatarFrame';
 
@@ -36,6 +41,7 @@ interface SideMenuProps {
   equippedTitle?: string;
   equippedFrame?: string;
   unreadMessagesCount?: number;
+  newFeedbackCount?: number;
   onRequestDeleteOwnAccount?: () => void;
 }
 
@@ -52,6 +58,7 @@ export function SideMenu({
   equippedTitle = '',
   equippedFrame = '',
   unreadMessagesCount = 0,
+  newFeedbackCount = 0,
   onRequestDeleteOwnAccount,
 }: SideMenuProps) {
   const copy = UI_COPY[lang];
@@ -70,6 +77,8 @@ export function SideMenu({
     { id: 'results', label: copy.navResults, icon: BarChart3 },
     { id: 'messenger', label: copy.navMessenger, icon: MessageCircle },
     { id: 'store', label: copy.navStore, icon: ShoppingBag },
+    { id: 'profile', label: copy.navProfile, icon: User },
+    { id: 'feedback', label: copy.navFeedback, icon: MessageSquarePlus },
     ...(isAnyTeacher
       ? [
           { id: 'preview' as AppView, label: copy.navPreview, icon: Eye },
@@ -145,6 +154,11 @@ export function SideMenu({
                 {unreadMessagesCount > 9 ? '9+' : unreadMessagesCount}
               </span>
             )}
+            {item.id === 'feedback' && newFeedbackCount > 0 && (
+              <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-violet-600 px-1.5 text-[10px] font-extrabold text-white">
+                {newFeedbackCount > 9 ? '9+' : newFeedbackCount}
+              </span>
+            )}
           </button>
         );
       })}
@@ -180,11 +194,19 @@ export function SideMenu({
 
   const userSummary = (
     <div className="mt-auto border-t border-slate-200/80 pt-4">
-      <div className="flex items-center gap-2.5 rounded-lg bg-slate-50 px-3 py-2.5">
+      <button
+        type="button"
+        onClick={() => {
+          onSelectView('profile');
+          onCloseMobile();
+        }}
+        className="flex w-full items-center gap-2.5 rounded-lg bg-slate-50 px-3 py-2.5 text-left transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+      >
         <UserAvatarFrame
           name={userProfile.displayName}
           isTeacher={isAnyTeacher}
           frameId={equippedFrame}
+          photoUrl={userProfile.photoUrl}
           size="sm"
         />
         <div className="min-w-0">
@@ -196,8 +218,23 @@ export function SideMenu({
           ) : (
             <p className="truncate text-[11px] font-medium text-teal-700">{badgeText}</p>
           )}
+          {(userProfile.school || (!isAnyTeacher && userProfile.gradeLevel)) && (
+            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold text-slate-600">
+              {!isAnyTeacher && userProfile.gradeLevel && (
+                <span className="rounded bg-teal-100 px-1.5 py-0.5 font-bold text-teal-800">
+                  {getGradeLabel(userProfile.gradeLevel, lang)}
+                </span>
+              )}
+              {userProfile.school && (
+                <span className="inline-flex max-w-[180px] items-center gap-1 truncate">
+                  <School className="h-2.5 w-2.5 shrink-0 text-slate-500" aria-hidden="true" />
+                  <span className="truncate">{formatSchoolLocation(userProfile, lang)}</span>
+                </span>
+              )}
+            </div>
+          )}
         </div>
-      </div>
+      </button>
     </div>
   );
 

@@ -1,4 +1,5 @@
 import { Crown, ShieldCheck, Sparkles } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { UILanguage } from '../types/quiz';
 import { STORE_FRAME_MAP, STORE_TITLE_MAP } from '../utils/xpAndStore';
 
@@ -6,6 +7,7 @@ interface UserAvatarFrameProps {
   name: string;
   isTeacher?: boolean;
   frameId?: string;
+  photoUrl?: string;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   className?: string;
 }
@@ -62,23 +64,40 @@ export function UserAvatarFrame({
   name,
   isTeacher = false,
   frameId,
+  photoUrl,
   size = 'sm',
   className = '',
 }: UserAvatarFrameProps) {
   const frame = frameId ? STORE_FRAME_MAP[frameId] : undefined;
   const dims = SIZE_CLASSES[size];
   const initials = getInitials(name);
+  const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [photoUrl]);
+
+  const cleanPhotoUrl = photoUrl && !imgError ? photoUrl.trim() : '';
+
+  const innerContent = cleanPhotoUrl ? (
+    <img
+      src={cleanPhotoUrl}
+      alt={name}
+      onError={() => setImgError(true)}
+      className="h-full w-full rounded-full object-cover"
+    />
+  ) : isTeacher ? (
+    <ShieldCheck className={frame ? dims.icon : `${dims.icon} text-teal-700`} aria-hidden="true" />
+  ) : (
+    <span>{initials}</span>
+  );
 
   if (!frame) {
     return (
       <div
-        className={`relative inline-flex shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-100 font-display font-bold text-slate-700 ${dims.outer} ${dims.text} ${className}`}
+        className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-100 font-display font-bold text-slate-700 ${dims.outer} ${dims.text} ${className}`}
       >
-        {isTeacher ? (
-          <ShieldCheck className={`${dims.icon} text-teal-700`} aria-hidden="true" />
-        ) : (
-          <span>{initials}</span>
-        )}
+        {innerContent}
       </div>
     );
   }
@@ -105,13 +124,9 @@ export function UserAvatarFrame({
 
         {/* Inner avatar disc */}
         <span
-          className={`relative z-10 flex h-full w-full items-center justify-center rounded-full font-display font-extrabold tracking-tight ${frame.innerBgClass} ${dims.text}`}
+          className={`relative z-10 flex h-full w-full items-center justify-center overflow-hidden rounded-full font-display font-extrabold tracking-tight ${frame.innerBgClass} ${dims.text}`}
         >
-          {isTeacher ? (
-            <ShieldCheck className={dims.icon} aria-hidden="true" />
-          ) : (
-            <span>{initials}</span>
-          )}
+          {innerContent}
         </span>
       </div>
     </div>

@@ -2,13 +2,21 @@ import { useState } from 'react';
 import { Sparkles, X, Gift, Trophy, Coins } from 'lucide-react';
 import { UILanguage } from '../types/quiz';
 import { playSound } from '../utils/sound';
-import { STORE_TITLES, STORE_FRAMES, UserCosmetics, StoreTitleItem, StoreFrameItem } from '../utils/xpAndStore';
+import {
+  STORE_BANNERS,
+  STORE_FRAMES,
+  STORE_TITLES,
+  StoreBannerItem,
+  StoreFrameItem,
+  StoreTitleItem,
+  UserCosmetics,
+} from '../utils/xpAndStore';
 
 interface MysteryBoxModalProps {
   lang: UILanguage;
   availableXp: number;
   cosmetics: UserCosmetics;
-  onUnlockCosmetic: (type: 'title' | 'frame', id: string) => Promise<boolean>;
+  onUnlockCosmetic: (type: 'title' | 'frame' | 'banner', id: string) => Promise<boolean>;
   onClose: () => void;
 }
 
@@ -23,7 +31,7 @@ export function MysteryBoxModal({
   const BOX_COST = 3000;
   const [isOpening, setIsOpening] = useState(false);
   const [reward, setReward] = useState<{
-    type: 'title' | 'frame' | 'xp';
+    type: 'title' | 'frame' | 'banner' | 'xp';
     name: { uz: string; en: string };
     id?: string;
     xpAmount?: number;
@@ -42,10 +50,12 @@ export function MysteryBoxModal({
 
       const unownedTitles = STORE_TITLES.filter((t: StoreTitleItem) => !cosmetics.ownedTitles.includes(t.id));
       const unownedFrames = STORE_FRAMES.filter((f: StoreFrameItem) => !cosmetics.ownedFrames.includes(f.id));
+      const unownedBanners = STORE_BANNERS.filter((b: StoreBannerItem) => !cosmetics.ownedBanners.includes(b.id));
 
-      const pool: Array<{ type: 'title' | 'frame'; item: StoreTitleItem | StoreFrameItem }> = [
+      const pool: Array<{ type: 'title' | 'frame' | 'banner'; item: StoreTitleItem | StoreFrameItem | StoreBannerItem }> = [
         ...unownedTitles.map((t: StoreTitleItem) => ({ type: 'title' as const, item: t })),
         ...unownedFrames.map((f: StoreFrameItem) => ({ type: 'frame' as const, item: f })),
+        ...unownedBanners.map((b: StoreBannerItem) => ({ type: 'banner' as const, item: b })),
       ];
 
       if (pool.length > 0) {

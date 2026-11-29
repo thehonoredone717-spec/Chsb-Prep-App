@@ -26,6 +26,7 @@ export interface LeaderboardEntry {
   gradeFiveCount: number;
   equippedTitle: string;
   equippedFrame: string;
+  photoUrl?: string;
 }
 
 const RANK_MEDALS = ['🥇', '🥈', '🥉'] as const;
@@ -117,6 +118,7 @@ export function TopPerformersCard({
         gradeFiveCount: studentAttempts.filter((a) => a.grade === 5).length,
         equippedTitle: cosmetics?.equippedTitle ?? '',
         equippedFrame: cosmetics?.equippedFrame ?? '',
+        photoUrl: profile?.photoUrl,
       });
     });
 
@@ -247,6 +249,7 @@ export function TopPerformersCard({
                   <UserAvatarFrame
                     name={entry.displayName}
                     frameId={entry.equippedFrame}
+                    photoUrl={entry.photoUrl}
                     size="sm"
                   />
 

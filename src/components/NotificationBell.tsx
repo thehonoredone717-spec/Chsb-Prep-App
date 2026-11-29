@@ -5,6 +5,7 @@ import {
   BookCheck,
   CheckCheck,
   KeyRound,
+  MessageSquarePlus,
   ShieldAlert,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -12,7 +13,7 @@ import { UILanguage } from '../types/quiz';
 
 export interface AppNotification {
   id: string;
-  kind: 'assignment' | 'prohibition' | 'warning' | 'result' | 'retake';
+  kind: 'assignment' | 'prohibition' | 'warning' | 'result' | 'retake' | 'feedback';
   title: string;
   description: string;
   timestampMs: number;
@@ -152,8 +153,8 @@ export function NotificationBell({
                 </p>
                 <p className="mt-1 text-xs text-slate-500">
                   {uz
-                    ? 'Yangi variant biriktirilganda yoki fan holati o‘zgarganda shu yerda ko‘rinadi.'
-                    : 'New variant assignments and subject alerts will appear here.'}
+                    ? 'Yangi variant biriktirilganda, bildirishnoma yoki fikr-mulohaza kelganda shu yerda ko‘rinadi.'
+                    : 'New variant assignments, feedback alerts, and subject notices will appear here.'}
                 </p>
               </div>
             ) : (
@@ -171,6 +172,11 @@ export function NotificationBell({
                       ? {
                           Icon: KeyRound,
                           bg: 'bg-indigo-50 text-indigo-700',
+                        }
+                    : item.kind === 'feedback'
+                      ? {
+                          Icon: MessageSquarePlus,
+                          bg: 'bg-violet-50 text-violet-700',
                         }
                     : item.kind === 'prohibition'
                       ? {

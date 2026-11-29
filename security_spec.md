@@ -8,6 +8,9 @@
    - `displayName` must be a non-empty string (`1 <= size <= 60`).
    - `role` on student self-creation MUST be `'student'`; self-assigning `'teacher'` is forbidden unless the caller is the bootstrapped verified teacher/admin.
    - `studentGroup` (optional) must be `'navps'` or `'external'`; non-admin users cannot mutate `studentGroup` on existing profiles via self-updates.
+   - `region` (optional) and `city` (optional) must be strings (`1 <= size <= 60`) when present; editable by profile owner on self-update or by verified owner/admin on any non-primary-owner profile.
+   - `school` (optional) must be a string (`1 <= size <= 80`) when present; editable by profile owner on self-update or by verified owner/admin on any non-primary-owner profile.
+   - `gradeLevel` (optional) must be one of `['5', '6', '7']` when present.
    - `createdAt` must equal `request.time` on creation and remain immutable on update.
    - `updatedAt` must equal `request.time` on creation and update.
    - Student profile reads (`get`) are restricted strictly to the profile owner or the verified teacher/admin (`list` is restricted to the verified teacher/admin only).
@@ -18,10 +21,11 @@
    - `subjectId` must be one of `['math', 'history', 'science', 'computing', 'english', 'uzbek']`.
    - `difficulty` must be one of `['easy', 'medium', 'hard']`.
    - `mode` must be one of `['practice', 'exam']`.
-   - `score` (`0..25`), `total` (`25`), `percentage` (`0..100`), `grade` (`2, 3, 4, 5`), `elapsedSeconds` (`0..86400`) must be valid bounded integers.
+   - `region` (`1..60`), `city` (`1..60`), `school` (`1..80`), `schoolKey` (`region|city|school`), and `schoolSubjectKey` (`region|city|school|subjectId`) must strictly match the creator's `/users/{uid}` profile when the user has a school assigned (prevents cross-school result spoofing).
+   - `score` (`0..25`), `total` (`5..25`), `percentage` (`0..100`), `grade` (`2, 3, 4, 5`), `elapsedSeconds` (`0..86400`) must be valid bounded integers.
    - `createdAt` must equal `request.time` on creation.
-   - Score records are immutable after creation (`update: if false`) and can only be deleted by a verified full admin (`thehonoredone.717@gmail.com` or `ibrohimbekxujanazarov@gmail.com`) (`delete: if isAdmin() && isValidId(attemptId)`).
-   - Listing attempts (`allow list`) requires verified full admin status, verified subject teacher status scoped strictly to their assigned `resource.data.subjectId`, OR `resource.data.userId == request.auth.uid` for students.
+   - Score records are immutable after creation (`update: if false`) and can only be deleted by a verified owner (`isAdmin() || isPromotedOwner()`) or the student owner (`delete`).
+   - Listing/reading attempts (`allow get`, `allow list`) grants full access only to verified owners (`isAdmin() || isPromotedOwner()`); teachers are strictly restricted to attempts whose `schoolKey` / `schoolSubjectKey` matches their own assigned `(region, city, school)` (and subject scope), while students only see `resource.data.userId == request.auth.uid`.
 
 ## 2. The "Dirty Dozen" Adversarial Payloads
 1. **Shadow Field Injection on User Create**: Including `{ ..., "isAdmin": true }` in `/users/{uid}` -> Rejected by `hasOnly(...)`.

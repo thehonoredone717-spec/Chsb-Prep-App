@@ -47,6 +47,7 @@ interface SubjectLeaderboardEntry {
   gradeFiveCount: number;
   equippedTitle: string;
   equippedFrame: string;
+  photoUrl?: string;
 }
 
 const SUBJECT_ICONS: Record<SubjectId, typeof Calculator> = {
@@ -180,6 +181,7 @@ export function SubjectLeaderboardModal({
         gradeFiveCount,
         equippedTitle: cosmetics?.equippedTitle ?? '',
         equippedFrame: cosmetics?.equippedFrame ?? '',
+        photoUrl: profile?.photoUrl,
       });
     });
 
@@ -416,6 +418,7 @@ export function SubjectLeaderboardModal({
                       <UserAvatarFrame
                         name={entry.displayName}
                         frameId={entry.equippedFrame}
+                        photoUrl={entry.photoUrl}
                         size="sm"
                       />
 

@@ -9,8 +9,18 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { AlertCircle, CheckCircle2, KeyRound, RefreshCw, ShieldCheck, UserX } from 'lucide-react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  CheckCircle2,
+  KeyRound,
+  RefreshCw,
+  School,
+  ShieldCheck,
+  UserX,
+} from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { formatSchoolLocation, getSchoolDisplayLabel, isSameSchoolIdentity } from '../data/schools';
 import { SUBJECTS, pickText } from '../data/subjects';
 import {
   COMPUTING_TEACHER_EMAIL,
@@ -25,11 +35,15 @@ import {
   db,
   getStudentGroupLabel,
   isNavPsStudent,
+  isValidGradeLevel,
   resolveStudentGroup,
+  sanitizeCityName,
   sanitizeDisplayName,
+  sanitizeRegionName,
+  sanitizeSchoolName,
 } from '../firebase';
 import { DifficultyLevel, SubjectId, UILanguage } from '../types/quiz';
-import { getDifficultyLabel, getVariantLabel } from '../utils/quizEngine';
+import { getDifficultyLabel, getGradeLabel, getVariantLabel } from '../utils/quizEngine';
 import { TeacherScope } from './TopBar';
 
 interface StudentAssignmentRecord {
@@ -61,6 +75,7 @@ interface AssignViewProps {
   lang: UILanguage;
   userProfile: UserProfile;
   teacherScope?: TeacherScope;
+  isFullAdmin?: boolean;
 }
 
 function generateSixDigitCode(): string {
@@ -68,8 +83,17 @@ function generateSixDigitCode(): string {
   return String(num);
 }
 
-export function AssignView({ lang, userProfile, teacherScope = 'all' }: AssignViewProps) {
+export function AssignView({
+  lang,
+  userProfile,
+  teacherScope = 'all',
+  isFullAdmin = false,
+}: AssignViewProps) {
   const uz = lang === 'uz';
+  const isSchoolScopedTeacher = !isFullAdmin && teacherScope !== 'none';
+  const teacherHasAssignedSchool = Boolean(
+    userProfile.region && userProfile.city && userProfile.school
+  );
 
   const allowedSubjects = useMemo(() => {
     if (teacherScope === 'all' || teacherScope === 'none') return SUBJECTS;
@@ -132,10 +156,15 @@ export function AssignView({ lang, userProfile, teacherScope = 'all' }: AssignVi
           const resolvedUsername = raw.username || d.id;
           const resolvedDisplayName =
             raw.displayName || (isIbrohim ? 'Ibrohimbek Xujanazarov' : raw.username || 'Student');
+          const cleanRegion = sanitizeRegionName(raw.region);
+          const cleanCity = sanitizeCityName(raw.city);
+          const cleanSchool = sanitizeSchoolName(raw.school);
+          const gradeLevel = isValidGradeLevel(raw.gradeLevel) ? raw.gradeLevel : undefined;
           const studentGroup =
             resolveStudentGroup({
               role,
               studentGroup: raw.studentGroup,
+              school: cleanSchool || undefined,
               username: resolvedUsername,
               displayName: resolvedDisplayName,
               email: userEmail,
@@ -149,6 +178,10 @@ export function AssignView({ lang, userProfile, teacherScope = 'all' }: AssignVi
             role,
             ...(raw.teacherSubject ? { teacherSubject: raw.teacherSubject } : {}),
             ...(studentGroup ? { studentGroup } : {}),
+            ...(cleanRegion ? { region: cleanRegion } : {}),
+            ...(cleanCity ? { city: cleanCity } : {}),
+            ...(cleanSchool ? { school: cleanSchool } : {}),
+            ...(gradeLevel ? { gradeLevel } : {}),
           };
         });
 
@@ -170,7 +203,13 @@ export function AssignView({ lang, userProfile, teacherScope = 'all' }: AssignVi
         }
 
         const students = list
-          .filter((u) => u.role === 'student')
+          .filter((u) => {
+            if (u.role !== 'student') return false;
+            if (isSchoolScopedTeacher) {
+              return isSameSchoolIdentity(u, userProfile);
+            }
+            return true;
+          })
           .sort((a, b) => a.displayName.localeCompare(b.displayName));
 
         setUsersList(students);
@@ -243,7 +282,7 @@ export function AssignView({ lang, userProfile, teacherScope = 'all' }: AssignVi
       unsubAssignments();
       unsubRetakeCodes();
     };
-  }, [teacherScope]);
+  }, [teacherScope, isSchoolScopedTeacher, userProfile]);
 
   const maxVariants = 20;
 
@@ -398,17 +437,28 @@ export function AssignView({ lang, userProfile, teacherScope = 'all' }: AssignVi
   }, [filteredStudents, selectedStudentUid]);
 
   const visibleAssignments = useMemo(() => {
+    if (isSchoolScopedTeacher && !teacherHasAssignedSchool) return [];
     const bySubject =
       teacherScope === 'all' || teacherScope === 'none'
         ? assignments
         : assignments.filter((a) => a.subjectId === teacherScope);
-    if (studentGroupFilter === 'all') return bySubject;
-    return bySubject.filter((asg) => {
+    const bySchool = isSchoolScopedTeacher
+      ? bySubject.filter((asg) => usersList.some((u) => u.uid === asg.studentUid))
+      : bySubject;
+    if (studentGroupFilter === 'all') return bySchool;
+    return bySchool.filter((asg) => {
       const st = usersList.find((u) => u.uid === asg.studentUid);
       const navps = st ? isNavPsStudent(st) : true;
       return studentGroupFilter === 'navps' ? navps : !navps;
     });
-  }, [assignments, teacherScope, studentGroupFilter, usersList]);
+  }, [
+    assignments,
+    teacherScope,
+    studentGroupFilter,
+    usersList,
+    isSchoolScopedTeacher,
+    teacherHasAssignedSchool,
+  ]);
 
   return (
     <section className="space-y-6">
@@ -422,6 +472,12 @@ export function AssignView({ lang, userProfile, teacherScope = 'all' }: AssignVi
               ? 'Har bir o‘quvchiga Imtihon bo‘limi uchun har bir fan va darajada 1–20 gacha bo‘lgan aniq bir variant biriktiring. Test mashqlari va mavzu testlari hamma uchun ochiq.'
               : 'Assign a specific exam variant (1–20) to each student per subject and tier for the Imtihon section. Practice tests and topic drills stay open to all students.'}
           </p>
+          {isSchoolScopedTeacher && teacherHasAssignedSchool && (
+            <div className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1 text-xs font-bold text-teal-800">
+              <School className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{formatSchoolLocation(userProfile, lang)}</span>
+            </div>
+          )}
         </div>
 
         <div
@@ -451,6 +507,27 @@ export function AssignView({ lang, userProfile, teacherScope = 'all' }: AssignVi
           ))}
         </div>
       </div>
+
+      {isSchoolScopedTeacher && !teacherHasAssignedSchool && (
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm font-semibold text-amber-900"
+        >
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />
+          <div>
+            <p className="font-bold">
+              {uz
+                ? 'Sizga hali hudud va maktab biriktirilmagan'
+                : 'Your school has not been assigned yet'}
+            </p>
+            <p className="mt-0.5 text-xs font-medium text-amber-800">
+              {uz
+                ? 'O‘quvchilarga variant biriktirish uchun Owner foydalanuvchilar bo‘limidan sizning viloyat, tuman/shahar va maktabingizni belgilashi kerak.'
+                : 'An Owner must assign your Region, City/District, and School in Users Management before you can assign variants to students.'}
+            </p>
+          </div>
+        </div>
+      )}
 
       {feedback && (
         <div
@@ -491,9 +568,11 @@ export function AssignView({ lang, userProfile, teacherScope = 'all' }: AssignVi
               ) : (
                 filteredStudents.map((st) => {
                   const group = resolveStudentGroup(st) ?? 'navps';
+                  const gradePart = st.gradeLevel ? ` · ${getGradeLabel(st.gradeLevel, lang)}` : '';
+                  const schoolPart = st.school ? ` · ${getSchoolDisplayLabel(st.school, lang)}` : '';
                   return (
                     <option key={st.uid} value={st.uid}>
-                      {st.displayName} [{getStudentGroupLabel(group, lang, true)}] ({st.email || `@${st.username}`})
+                      {st.displayName} [{getStudentGroupLabel(group, lang, true)}{gradePart}{schoolPart}] ({st.email || `@${st.username}`})
                     </option>
                   );
                 })
@@ -615,6 +694,17 @@ export function AssignView({ lang, userProfile, teacherScope = 'all' }: AssignVi
                           >
                             {getStudentGroupLabel(group, lang, true)}
                           </span>
+                          {st?.gradeLevel && (
+                            <span className="rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-bold text-teal-800">
+                              {getGradeLabel(st.gradeLevel, lang)}
+                            </span>
+                          )}
+                          {st?.school && (
+                            <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700">
+                              <School className="h-2.5 w-2.5" aria-hidden="true" />
+                              <span>{formatSchoolLocation(st, lang)}</span>
+                            </span>
+                          )}
                         </div>
                       </td>
                       <td className="px-4 py-3 font-medium text-slate-800">

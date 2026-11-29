@@ -13,10 +13,11 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { AlertTriangle, ShieldAlert } from 'lucide-react';
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, GraduationCap, ShieldAlert } from 'lucide-react';
+import { FormEvent, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppNotification } from './components/NotificationBell';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { SchoolPicker } from './components/SchoolPicker';
 import { SideMenu } from './components/SideMenu';
 import { SubjectBar } from './components/SubjectBar';
 import { AppView, TeacherScope, TopBar } from './components/TopBar';
@@ -54,6 +55,9 @@ const UsersView = lazy(() =>
 const StoreView = lazy(() =>
   import('./components/StoreView').then((m) => ({ default: m.StoreView }))
 );
+const ProfileView = lazy(() =>
+  import('./components/ProfileView').then((m) => ({ default: m.ProfileView }))
+);
 const MessengerView = lazy(() =>
   import('./components/MessengerView').then((m) => ({ default: m.MessengerView }))
 );
@@ -63,7 +67,17 @@ const ShareResultModal = lazy(() =>
 const PrivacyPolicyView = lazy(() =>
   import('./components/PrivacyPolicyView').then((m) => ({ default: m.PrivacyPolicyView }))
 );
+const FeedbackView = lazy(() =>
+  import('./components/FeedbackView').then((m) => ({ default: m.FeedbackView }))
+);
+import type { FeedbackCategory, FeedbackRecord, FeedbackStatus } from './components/FeedbackView';
 import { MobileBottomNav } from './components/MobileBottomNav';
+import {
+  isSameSchoolIdentity,
+  isValidSchoolSelection,
+  makeSchoolKey,
+  makeSchoolSubjectKey,
+} from './data/schools';
 import {
   AttemptRecord,
   SUBJECTS,
@@ -95,8 +109,14 @@ import {
   isScienceTeacher,
   isTeacherAdmin,
   isUzbekTeacher,
+  isValidGradeLevel,
   resolveStudentGroup,
+  resolveStudentGroupFromSchool,
+  sanitizeCityName,
   sanitizeDisplayName,
+  sanitizePhotoUrl,
+  sanitizeRegionName,
+  sanitizeSchoolName,
 } from './firebase';
 import {
   DifficultyLevel,
@@ -106,7 +126,7 @@ import {
   TopicDrillRequest,
   UILanguage,
 } from './types/quiz';
-import { getDifficultyLabel, getVariantLabel } from './utils/quizEngine';
+import { GRADE_LEVELS, getDifficultyLabel, getGradeLabel, getVariantLabel } from './utils/quizEngine';
 import {
   exitAppFullscreen,
   isFullscreenActive,
@@ -121,8 +141,10 @@ import { deleteOwnAccount } from './utils/accountDeletion';
 import { useWarningsPaused } from './utils/warningPause';
 import {
   EMPTY_USER_COSMETICS,
+  STORE_BANNER_MAP,
   STORE_FRAME_MAP,
   STORE_TITLE_MAP,
+  StoreBannerItem,
   StoreFrameItem,
   StoreTitleItem,
   UserCosmetics,
@@ -211,6 +233,7 @@ export default function App() {
   const [savingStoreItemId, setSavingStoreItemId] = useState<string | null>(null);
   const [storeError, setStoreError] = useState<string | null>(null);
   const [conversations, setConversations] = useState<ConversationDoc[]>([]);
+  const [feedbacks, setFeedbacks] = useState<FeedbackRecord[]>([]);
   const [initialMessengerThreadId, setInitialMessengerThreadId] = useState<string | null>(null);
   const [sharingPayload, setSharingPayload] = useState<{
     result: SharedResultPayload;
@@ -219,8 +242,21 @@ export default function App() {
   const [confirmDeleteSelfOpen, setConfirmDeleteSelfOpen] = useState(false);
   const [deletingSelf, setDeletingSelf] = useState(false);
   const [deleteSelfError, setDeleteSelfError] = useState<string | null>(null);
+  const [onboardingRegion, setOnboardingRegion] = useState('');
+  const [onboardingCity, setOnboardingCity] = useState('');
+  const [onboardingSchool, setOnboardingSchool] = useState('');
+  const [onboardingGrade, setOnboardingGrade] = useState<GradeLevel | ''>('');
+  const [savingOnboarding, setSavingOnboarding] = useState(false);
+  const [onboardingError, setOnboardingError] = useState<string | null>(null);
 
-  const pendingSignupRef = useRef<{ username: string; displayName: string } | null>(null);
+  const pendingSignupRef = useRef<{
+    username: string;
+    displayName: string;
+    region?: string;
+    city?: string;
+    school?: string;
+    gradeLevel?: GradeLevel;
+  } | null>(null);
   const finishQuizRef = useRef<(() => void) | null>(null);
   const hasManualSubjectSelectionRef = useRef<boolean>(false);
   const lastSyncedXpKeyRef = useRef<string>('');
@@ -333,15 +369,24 @@ export default function App() {
         pendingSignupRef.current?.displayName ?? user.displayName,
         fallbackUsername
       );
-      const email = user.email?.toLowerCase() || '';
+      const fallbackRegion = sanitizeRegionName(pendingSignupRef.current?.region);
+      const fallbackCity = sanitizeCityName(pendingSignupRef.current?.city);
+      const fallbackSchool = sanitizeSchoolName(pendingSignupRef.current?.school);
+      const fallbackGradeLevel = isValidGradeLevel(pendingSignupRef.current?.gradeLevel)
+        ? pendingSignupRef.current?.gradeLevel
+        : undefined;
+      const email = (user.email?.toLowerCase() || '').slice(0, 128);
 
       const fallbackStudentGroup =
-        resolveStudentGroup({
-          role: expectedRole,
-          username: fallbackUsername,
-          displayName: fallbackDisplayName,
-          email,
-        }) ?? undefined;
+        expectedRole === 'student' && fallbackSchool
+          ? resolveStudentGroupFromSchool(fallbackSchool)
+          : resolveStudentGroup({
+              role: expectedRole,
+              school: fallbackSchool || undefined,
+              username: fallbackUsername,
+              displayName: fallbackDisplayName,
+              email,
+            }) ?? undefined;
 
       setAuthReady(false);
       const profileTimeout = window.setTimeout(() => {
@@ -354,6 +399,10 @@ export default function App() {
             email,
             role: expectedRole,
             ...(fallbackStudentGroup ? { studentGroup: fallbackStudentGroup } : {}),
+            ...(fallbackRegion ? { region: fallbackRegion } : {}),
+            ...(fallbackCity ? { city: fallbackCity } : {}),
+            ...(fallbackSchool ? { school: fallbackSchool } : {}),
+            ...(fallbackGradeLevel ? { gradeLevel: fallbackGradeLevel } : {}),
           }
         );
         setAuthReady(true);
@@ -376,8 +425,19 @@ export default function App() {
               username
             );
             const role = expectedRole;
+            const region = sanitizeRegionName(pending?.region);
+            const city = sanitizeCityName(pending?.city);
+            const school = sanitizeSchoolName(pending?.school);
+            const gradeLevel = isValidGradeLevel(pending?.gradeLevel)
+              ? pending?.gradeLevel
+              : undefined;
+            const photoUrl = sanitizePhotoUrl(user.photoURL);
             const studentGroup =
-              resolveStudentGroup({ role, username, displayName, email }) ?? undefined;
+              role === 'student' && school
+                ? resolveStudentGroupFromSchool(school)
+                : role === 'student'
+                  ? undefined
+                  : undefined;
 
             try {
               await setDoc(userDocRef, {
@@ -386,7 +446,12 @@ export default function App() {
                 displayName,
                 role,
                 ...(studentGroup ? { studentGroup } : {}),
+                ...(region ? { region } : {}),
+                ...(city ? { city } : {}),
+                ...(school ? { school } : {}),
+                ...(gradeLevel ? { gradeLevel } : {}),
                 ...(email ? { email } : {}),
+                ...(photoUrl ? { photoUrl } : {}),
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
               });
@@ -402,6 +467,11 @@ export default function App() {
                 email,
                 role,
                 ...(studentGroup ? { studentGroup } : {}),
+                ...(region ? { region } : {}),
+                ...(city ? { city } : {}),
+                ...(school ? { school } : {}),
+                ...(gradeLevel ? { gradeLevel } : {}),
+                ...(photoUrl ? { photoUrl } : {}),
               });
             }
           } else {
@@ -424,10 +494,18 @@ export default function App() {
               data.displayName,
               data.username || 'Student'
             );
+            const resolvedRegion = sanitizeRegionName(data.region);
+            const resolvedCity = sanitizeCityName(data.city);
+            const resolvedSchool = sanitizeSchoolName(data.school);
+            const resolvedGradeLevel = isValidGradeLevel(data.gradeLevel)
+              ? data.gradeLevel
+              : undefined;
+            const resolvedPhotoUrl = sanitizePhotoUrl(data.photoUrl);
             const resolvedGroup =
               resolveStudentGroup({
                 role: resolvedRole,
                 studentGroup: data.studentGroup,
+                school: resolvedSchool || undefined,
                 username: resolvedUsername,
                 displayName: resolvedDisplayName,
                 email: resolvedEmail,
@@ -441,6 +519,11 @@ export default function App() {
               role: resolvedRole,
               ...(resolvedSubject ? { teacherSubject: resolvedSubject } : {}),
               ...(resolvedGroup ? { studentGroup: resolvedGroup } : {}),
+              ...(resolvedRegion ? { region: resolvedRegion } : {}),
+              ...(resolvedCity ? { city: resolvedCity } : {}),
+              ...(resolvedSchool ? { school: resolvedSchool } : {}),
+              ...(resolvedGradeLevel ? { gradeLevel: resolvedGradeLevel } : {}),
+              ...(resolvedPhotoUrl ? { photoUrl: resolvedPhotoUrl } : {}),
             };
 
             const needsRoleSync =
@@ -477,6 +560,10 @@ export default function App() {
               email,
               role: expectedRole,
               ...(fallbackStudentGroup ? { studentGroup: fallbackStudentGroup } : {}),
+              ...(fallbackRegion ? { region: fallbackRegion } : {}),
+              ...(fallbackCity ? { city: fallbackCity } : {}),
+              ...(fallbackSchool ? { school: fallbackSchool } : {}),
+              ...(fallbackGradeLevel ? { gradeLevel: fallbackGradeLevel } : {}),
             });
           }
           setAuthReady(true);
@@ -523,49 +610,84 @@ export default function App() {
     if (!authReady || !authUser || !userProfile) return;
 
     const attemptsCollection = collection(db, 'attempts');
-    const attemptsQuery =
-      teacherScope === 'all'
-        ? query(attemptsCollection, orderBy('createdAt', 'desc'))
-        : teacherScope !== 'none'
-          ? query(attemptsCollection, where('subjectId', '==', teacherScope))
-          : query(attemptsCollection, where('userId', '==', authUser.uid));
+    const teacherSchoolKey =
+      !isFullAdmin && teacherScope !== 'none'
+        ? makeSchoolKey(userProfile.region, userProfile.city, userProfile.school)
+        : '';
 
-    const unsubscribeAttempts = onSnapshot(
-      attemptsQuery,
-      (snapshot) => {
-        const rows: AttemptRecord[] = snapshot.docs.map((d) => {
-          const raw = d.data() as Partial<AttemptRecord>;
-          return {
-            id: raw.id || d.id,
-            userId: raw.userId,
-            username: raw.username,
-            studentName: raw.studentName,
-            subjectId: (raw.subjectId as SubjectId) || 'math',
-            difficulty: raw.difficulty,
-            variant: raw.variant || '1-variant',
-            mode: raw.mode === 'exam' ? 'exam' : 'practice',
-            score: typeof raw.score === 'number' ? raw.score : 0,
-            total: typeof raw.total === 'number' ? raw.total : 25,
-            percentage: typeof raw.percentage === 'number' ? raw.percentage : 0,
-            grade: (raw.grade as 2 | 3 | 4 | 5) || 3,
-            elapsedSeconds: typeof raw.elapsedSeconds === 'number' ? raw.elapsedSeconds : 0,
-            completedAt: raw.completedAt || new Date().toISOString(),
-            cheated: raw.cheated === true,
-            challengeMode: raw.challengeMode === true,
-          };
-        });
+    const attemptsQuery = isFullAdmin
+      ? query(attemptsCollection, orderBy('createdAt', 'desc'))
+      : teacherScope !== 'none'
+        ? teacherSchoolKey
+          ? teacherScope === 'all'
+            ? query(attemptsCollection, where('schoolKey', '==', teacherSchoolKey))
+            : query(
+                attemptsCollection,
+                where(
+                  'schoolSubjectKey',
+                  '==',
+                  makeSchoolSubjectKey(
+                    userProfile.region,
+                    userProfile.city,
+                    userProfile.school,
+                    teacherScope
+                  )
+                )
+              )
+          : null
+        : query(attemptsCollection, where('userId', '==', authUser.uid));
 
-        rows.sort(
-          (a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime()
-        );
-        setHistory(rows);
-        setAttemptsLoaded(true);
-      },
-      (err) => {
-        console.warn('Attempts listener error:', err);
-        setAttemptsLoaded(true);
-      }
-    );
+    let unsubscribeAttempts: () => void = () => {};
+    if (attemptsQuery) {
+      unsubscribeAttempts = onSnapshot(
+        attemptsQuery,
+        (snapshot) => {
+          const rows: AttemptRecord[] = snapshot.docs.map((d) => {
+            const raw = d.data() as Partial<AttemptRecord>;
+            return {
+              id: raw.id || d.id,
+              userId: raw.userId,
+              username: raw.username,
+              studentName: raw.studentName,
+              subjectId: (raw.subjectId as SubjectId) || 'math',
+              difficulty: raw.difficulty,
+              variant: raw.variant || '1-variant',
+              mode: raw.mode === 'exam' ? 'exam' : 'practice',
+              score: typeof raw.score === 'number' ? raw.score : 0,
+              total: typeof raw.total === 'number' ? raw.total : 25,
+              percentage: typeof raw.percentage === 'number' ? raw.percentage : 0,
+              grade: (raw.grade as 2 | 3 | 4 | 5) || 3,
+              elapsedSeconds: typeof raw.elapsedSeconds === 'number' ? raw.elapsedSeconds : 0,
+              completedAt: raw.completedAt || new Date().toISOString(),
+              cheated: raw.cheated === true,
+              challengeMode: raw.challengeMode === true,
+              ...(typeof raw.region === 'string' && raw.region ? { region: raw.region } : {}),
+              ...(typeof raw.city === 'string' && raw.city ? { city: raw.city } : {}),
+              ...(typeof raw.school === 'string' && raw.school ? { school: raw.school } : {}),
+              ...(typeof raw.schoolKey === 'string' && raw.schoolKey
+                ? { schoolKey: raw.schoolKey }
+                : {}),
+              ...(typeof raw.schoolSubjectKey === 'string' && raw.schoolSubjectKey
+                ? { schoolSubjectKey: raw.schoolSubjectKey }
+                : {}),
+            };
+          });
+
+          rows.sort(
+            (a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime()
+          );
+          setHistory(rows);
+          setAttemptsLoaded(true);
+        },
+        (err) => {
+          console.warn('Attempts listener error:', err);
+          setAttemptsLoaded(true);
+        }
+      );
+    } else {
+      setHistory([]);
+      setAttemptsLoaded(true);
+    }
 
     const unsubscribeUsers = onSnapshot(
       collection(db, 'users'),
@@ -574,7 +696,7 @@ export default function App() {
           const raw = d.data() as Partial<UserProfile>;
           const email = (raw.email || '').toLowerCase();
           const username = (raw.username || d.id).toLowerCase();
-          const isUserOwner = email === OWNER_EMAIL || username === 'thehonoredone';
+          const isUserOwner = email === OWNER_EMAIL;
           const isUserSubjectTeacher =
             email === COMPUTING_TEACHER_EMAIL ||
             email === MATH_TEACHER_EMAIL ||
@@ -602,10 +724,16 @@ export default function App() {
           const userDisplayName =
             raw.displayName || (isIbrohim ? 'Ibrohimbek Xujanazarov' : raw.username || 'Student');
           const resolvedUsername = raw.username || d.id;
+          const region = sanitizeRegionName(raw.region);
+          const city = sanitizeCityName(raw.city);
+          const school = sanitizeSchoolName(raw.school);
+          const gradeLevel = isValidGradeLevel(raw.gradeLevel) ? raw.gradeLevel : undefined;
+          const photoUrl = sanitizePhotoUrl(raw.photoUrl);
           const studentGroup =
             resolveStudentGroup({
               role,
               studentGroup: raw.studentGroup,
+              school: school || undefined,
               username: resolvedUsername,
               displayName: userDisplayName,
               email: userEmail,
@@ -619,6 +747,11 @@ export default function App() {
             role,
             ...(raw.teacherSubject ? { teacherSubject: raw.teacherSubject } : {}),
             ...(studentGroup ? { studentGroup } : {}),
+            ...(region ? { region } : {}),
+            ...(city ? { city } : {}),
+            ...(school ? { school } : {}),
+            ...(gradeLevel ? { gradeLevel } : {}),
+            ...(photoUrl ? { photoUrl } : {}),
           };
         });
 
@@ -796,8 +929,12 @@ export default function App() {
             ownedFrames: Array.isArray(raw.ownedFrames)
               ? raw.ownedFrames.filter((v): v is string => typeof v === 'string')
               : [],
+            ownedBanners: Array.isArray(raw.ownedBanners)
+              ? raw.ownedBanners.filter((v): v is string => typeof v === 'string')
+              : [],
             equippedTitle: typeof raw.equippedTitle === 'string' ? raw.equippedTitle : '',
             equippedFrame: typeof raw.equippedFrame === 'string' ? raw.equippedFrame : '',
+            equippedBanner: typeof raw.equippedBanner === 'string' ? raw.equippedBanner : '',
             spentXp: typeof raw.spentXp === 'number' && raw.spentXp >= 0 ? Math.round(raw.spentXp) : 0,
             totalXp: typeof raw.totalXp === 'number' && raw.totalXp >= 0 ? Math.round(raw.totalXp) : 0,
             subjectStats: sanitizeSubjectStats(raw.subjectStats),
@@ -848,6 +985,73 @@ export default function App() {
       }
     );
 
+    const feedbacksQuery = isFullAdmin
+      ? query(collection(db, 'feedbacks'), orderBy('createdAt', 'desc'))
+      : query(collection(db, 'feedbacks'), where('userId', '==', authUser.uid));
+
+    const unsubscribeFeedbacks = onSnapshot(
+      feedbacksQuery,
+      (snapshot) => {
+        const rows: FeedbackRecord[] = snapshot.docs.map((d) => {
+          const raw = d.data() as {
+            id?: string;
+            userId?: string;
+            username?: string;
+            userName?: string;
+            userRole?: 'student' | 'teacher' | 'owner';
+            school?: string;
+            category?: FeedbackCategory;
+            rating?: number;
+            title?: string;
+            message?: string;
+            status?: FeedbackStatus;
+            adminReply?: string;
+            createdAt?: { toMillis?: () => number };
+            updatedAt?: { toMillis?: () => number };
+          };
+          const createdAtMs =
+            typeof raw.createdAt?.toMillis === 'function' ? raw.createdAt.toMillis() : Date.now();
+          const updatedAtMs =
+            typeof raw.updatedAt?.toMillis === 'function' ? raw.updatedAt.toMillis() : createdAtMs;
+          const cat: FeedbackCategory =
+            raw.category === 'bug' ||
+            raw.category === 'suggestion' ||
+            raw.category === 'content' ||
+            raw.category === 'other'
+              ? raw.category
+              : 'other';
+          const status: FeedbackStatus =
+            raw.status === 'reviewed' || raw.status === 'resolved' ? raw.status : 'new';
+          const role: 'student' | 'teacher' | 'owner' =
+            raw.userRole === 'owner' || raw.userRole === 'teacher' ? raw.userRole : 'student';
+          return {
+            id: raw.id || d.id,
+            userId: raw.userId || '',
+            username: raw.username || 'user',
+            userName: raw.userName || raw.username || 'User',
+            userRole: role,
+            ...(typeof raw.school === 'string' && raw.school ? { school: raw.school } : {}),
+            category: cat,
+            rating:
+              typeof raw.rating === 'number' ? Math.min(5, Math.max(1, Math.round(raw.rating))) : 5,
+            title: typeof raw.title === 'string' ? raw.title : '',
+            message: typeof raw.message === 'string' ? raw.message : '',
+            status,
+            ...(typeof raw.adminReply === 'string' && raw.adminReply
+              ? { adminReply: raw.adminReply }
+              : {}),
+            createdAtMs,
+            updatedAtMs,
+          };
+        });
+        rows.sort((a, b) => b.createdAtMs - a.createdAtMs);
+        setFeedbacks(rows);
+      },
+      (err) => {
+        console.warn('feedbacks listener error:', err);
+      }
+    );
+
     return () => {
       unsubscribeAttempts();
       unsubscribeUsers();
@@ -856,6 +1060,8 @@ export default function App() {
       unsubscribeRetakeCodes?.();
       unsubscribeCosmetics();
       unsubscribeConversations();
+      unsubscribeFeedbacks();
+      setFeedbacks([]);
       setAttemptsLoaded(false);
       setCosmeticsLoaded(false);
     };
@@ -918,15 +1124,18 @@ export default function App() {
     const items: AppNotification[] = [];
     const uz = lang === 'uz';
 
+    const isNonOwnerTeacher = !isFullAdmin && teacherScope !== 'none';
+
     // 0. Pending 2nd-attempt unlock codes for teachers/owner
     if (teacherScope !== 'none') {
       liveRetakeCodes.forEach((rc) => {
         if (rc.status !== 'pending' || !rc.code) return;
+        const st = usersList.find((u) => u.uid === rc.studentUid);
+        if (isNonOwnerTeacher && !isSameSchoolIdentity(st, userProfile)) return;
         const sub = SUBJECT_MAP[rc.subjectId];
         const subLabel = sub ? pickText(sub.shortLabel, lang) : rc.subjectId;
         const diffLabel = getDifficultyLabel(rc.difficulty, lang);
         const varLabel = getVariantLabel(rc.variant, lang);
-        const st = usersList.find((u) => u.uid === rc.studentUid);
         const studentLabel = st ? st.displayName : rc.studentName || rc.studentUid;
 
         items.push({
@@ -974,6 +1183,7 @@ export default function App() {
         });
       } else {
         const st = usersList.find((u) => u.uid === asg.studentUid);
+        if (isNonOwnerTeacher && !isSameSchoolIdentity(st, userProfile)) return;
         const studentLabel = st
           ? st.displayName
           : asg.studentUid === 'student_ibrohimbek_profile'
@@ -1084,9 +1294,64 @@ export default function App() {
       }
     });
 
+    // 4. Feedback notifications (all submissions for platform owner, replies/status updates for submitters)
+    if (isFullAdmin) {
+      feedbacks.slice(0, 20).forEach((fb) => {
+        const catLabel =
+          fb.category === 'bug'
+            ? uz
+              ? 'Xatolik'
+              : 'Bug'
+            : fb.category === 'content'
+              ? uz
+                ? 'Test savoli'
+                : 'Content'
+              : fb.category === 'suggestion'
+                ? uz
+                  ? 'Taklif'
+                  : 'Suggestion'
+                : uz
+                  ? 'Boshqa'
+                  : 'Other';
+        const preview = fb.message.length > 90 ? `${fb.message.slice(0, 87)}...` : fb.message;
+        items.push({
+          id: `feedback:${fb.id}`,
+          kind: 'feedback',
+          title: uz
+            ? `💬 Yangi fikr: ${fb.userName} (@${fb.username})`
+            : `💬 New feedback from ${fb.userName} (@${fb.username})`,
+          description: `[${catLabel} · ★${fb.rating}/5] ${fb.title}${preview ? ` — ${preview}` : ''}`,
+          timestampMs: fb.createdAtMs,
+          onClick: () => requestSectionLeave(() => setActiveView('feedback')),
+        });
+      });
+    } else {
+      feedbacks.slice(0, 10).forEach((fb) => {
+        if (!fb.adminReply && fb.status === 'new') return;
+        items.push({
+          id: `feedback_update:${fb.id}:${fb.status}:${fb.adminReply ?? ''}`,
+          kind: 'feedback',
+          title: uz
+            ? `💬 Fikringizga javob: ${fb.title}`
+            : `💬 Update on your feedback: ${fb.title}`,
+          description: fb.adminReply
+            ? fb.adminReply
+            : fb.status === 'resolved'
+              ? uz
+                ? 'Murojaatingiz hal qilindi deb belgilandi.'
+                : 'Your feedback was marked as resolved.'
+              : uz
+                ? 'Murojaatingiz platforma egasi tomonidan ko‘rib chiqildi.'
+                : 'Your feedback was reviewed by the platform owner.',
+          timestampMs: fb.updatedAtMs,
+          onClick: () => requestSectionLeave(() => setActiveView('feedback')),
+        });
+      });
+    }
+
     items.sort((a, b) => b.timestampMs - a.timestampMs);
     return items.slice(0, 30);
-  }, [userProfile, lang, liveRetakeCodes, liveAssignments, subjectPermissions, history, teacherScope, usersList]);
+  }, [userProfile, lang, liveRetakeCodes, liveAssignments, subjectPermissions, history, feedbacks, teacherScope, usersList, isFullAdmin]);
 
   const handleMarkAllNotificationsRead = () => {
     setReadNotificationIds((prev) => {
@@ -1166,6 +1431,94 @@ export default function App() {
     });
   };
 
+  const studentLockedGrade: GradeLevel | null =
+    userProfile?.role === 'student' && isValidGradeLevel(userProfile.gradeLevel)
+      ? userProfile.gradeLevel
+      : null;
+
+  useEffect(() => {
+    if (studentLockedGrade) {
+      setPendingGrade(studentLockedGrade);
+    }
+  }, [studentLockedGrade]);
+
+  const needsStudentOnboarding =
+    Boolean(authReady && authUser && userProfile) &&
+    userProfile?.role === 'student' &&
+    (!userProfile.region || !userProfile.city || !userProfile.school || !userProfile.gradeLevel);
+
+  useEffect(() => {
+    if (!needsStudentOnboarding || !userProfile) return;
+    if (userProfile.region && userProfile.city && userProfile.school) {
+      setOnboardingRegion((prev) => prev || userProfile.region || '');
+      setOnboardingCity((prev) => prev || userProfile.city || '');
+      setOnboardingSchool((prev) => prev || userProfile.school || '');
+    } else if (userProfile.school === 'NavPS') {
+      setOnboardingRegion((prev) => prev || 'Navoiy viloyati');
+      setOnboardingCity((prev) => prev || 'Navoiy shahri');
+      setOnboardingSchool((prev) => prev || 'NavPS');
+    }
+    setOnboardingGrade((prev) => prev || userProfile.gradeLevel || '');
+    setOnboardingError(null);
+  }, [needsStudentOnboarding, userProfile]);
+
+  const handleSaveStudentOnboarding = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!authUser || !userProfile || savingOnboarding) return;
+    setOnboardingError(null);
+    const cleanRegion = sanitizeRegionName(onboardingRegion);
+    const cleanCity = sanitizeCityName(onboardingCity);
+    const cleanSchool = sanitizeSchoolName(onboardingSchool);
+    if (!isValidSchoolSelection(cleanRegion, cleanCity, cleanSchool)) {
+      setOnboardingError(
+        lang === 'uz'
+          ? 'Viloyat, tuman/shahar va maktabingizni ro‘yxatdan tanlang.'
+          : 'Please select your region, city/district, and school from the list.'
+      );
+      return;
+    }
+    if (!isValidGradeLevel(onboardingGrade)) {
+      setOnboardingError(
+        lang === 'uz'
+          ? 'Sinfingizni tanlang (5, 6 yoki 7-sinf).'
+          : 'Please select your grade (5, 6, or 7).'
+      );
+      return;
+    }
+
+    setSavingOnboarding(true);
+    try {
+      await updateDoc(doc(db, 'users', authUser.uid), {
+        region: cleanRegion,
+        city: cleanCity,
+        school: cleanSchool,
+        gradeLevel: onboardingGrade,
+        updatedAt: serverTimestamp(),
+      });
+      setUserProfile((prev) =>
+        prev
+          ? {
+              ...prev,
+              region: cleanRegion,
+              city: cleanCity,
+              school: cleanSchool,
+              gradeLevel: onboardingGrade,
+            }
+          : prev
+      );
+      setPendingGrade(onboardingGrade);
+    } catch (err) {
+      console.error('Failed to save onboarding details:', err);
+      setOnboardingError(
+        lang === 'uz'
+          ? 'Ma’lumotlarni saqlab bo‘lmadi. Qayta urinib ko‘ring.'
+          : 'Could not save details. Please try again.'
+      );
+    } finally {
+      setSavingOnboarding(false);
+    }
+  };
+
   const handleStartSubjectQuiz = (
     id: SubjectId,
     kind: QuizSectionKind = 'test',
@@ -1176,7 +1529,7 @@ export default function App() {
     setActiveSubjectId(id);
     setPendingTopicDrill(null);
     setPendingDifficulty(difficulty);
-    setPendingGrade(grade);
+    setPendingGrade(studentLockedGrade ?? grade);
     setActiveView(kind);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -1233,6 +1586,13 @@ export default function App() {
     const safeId = record.id.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 128);
     const safeTotal = Math.max(5, Math.min(25, Math.round(record.total || 25)));
     const attemptPath = `attempts/${safeId}`;
+    const region = sanitizeRegionName(userProfile.region);
+    const city = sanitizeCityName(userProfile.city);
+    const school = sanitizeSchoolName(userProfile.school);
+    const schoolKey = makeSchoolKey(region, city, school);
+    const schoolSubjectKey = schoolKey
+      ? makeSchoolSubjectKey(region, city, school, record.subjectId)
+      : '';
     const payload = {
       id: safeId,
       userId: authUser.uid,
@@ -1250,6 +1610,15 @@ export default function App() {
       completedAt: record.completedAt.slice(0, 40),
       cheated: Boolean(record.cheated),
       challengeMode: Boolean(record.challengeMode),
+      ...(schoolKey && schoolSubjectKey
+        ? {
+            region,
+            city,
+            school,
+            schoolKey,
+            schoolSubjectKey,
+          }
+        : {}),
       createdAt: serverTimestamp(),
     };
 
@@ -1351,8 +1720,10 @@ export default function App() {
             uid,
             ownedTitles: [],
             ownedFrames: [],
+            ownedBanners: [],
             equippedTitle: '',
             equippedFrame: '',
+            equippedBanner: '',
             spentXp: 0,
             totalXp: nextTotalXp,
             ...(hasSubjectStats ? { subjectStats: earnedSubjectStats } : {}),
@@ -1382,8 +1753,10 @@ export default function App() {
     patch: {
       ownedTitles?: string[];
       ownedFrames?: string[];
+      ownedBanners?: string[];
       equippedTitle?: string;
       equippedFrame?: string;
+      equippedBanner?: string;
       spentXp?: number;
     }
   ): Promise<boolean> => {
@@ -1405,8 +1778,10 @@ export default function App() {
           uid,
           ownedTitles: patch.ownedTitles ?? currentCosmetics.ownedTitles,
           ownedFrames: patch.ownedFrames ?? currentCosmetics.ownedFrames,
+          ownedBanners: patch.ownedBanners ?? currentCosmetics.ownedBanners,
           equippedTitle: patch.equippedTitle ?? currentCosmetics.equippedTitle,
           equippedFrame: patch.equippedFrame ?? currentCosmetics.equippedFrame,
+          equippedBanner: patch.equippedBanner ?? currentCosmetics.equippedBanner,
           spentXp: Math.max(0, Math.min(1000000, Math.round(patch.spentXp ?? currentCosmetics.spentXp))),
           totalXp: syncedTotalXp,
           ...(Object.keys(earnedSubjectStats).length > 0 ? { subjectStats: earnedSubjectStats } : {}),
@@ -1471,6 +1846,21 @@ export default function App() {
     });
   };
 
+  const handleBuyBanner = async (item: StoreBannerItem): Promise<boolean> => {
+    if (!authUser || !(item.id in STORE_BANNER_MAP)) return false;
+    if (currentCosmetics.ownedBanners.includes(item.id) || currentCosmetics.ownedBanners.length >= 30) {
+      return false;
+    }
+    if (availableXp < item.price) return false;
+    const nextOwnedBanners = [...currentCosmetics.ownedBanners, item.id];
+    const nextSpentXp = currentCosmetics.spentXp + item.price;
+    return persistCosmeticsMutation(item.id, {
+      ownedBanners: nextOwnedBanners,
+      equippedBanner: item.id,
+      spentXp: nextSpentXp,
+    });
+  };
+
   const handleEquipTitle = async (titleId: string): Promise<boolean> => {
     if (!authUser) return false;
     if (titleId !== '' && !currentCosmetics.ownedTitles.includes(titleId)) return false;
@@ -1484,6 +1874,15 @@ export default function App() {
     if (frameId !== '' && !currentCosmetics.ownedFrames.includes(frameId)) return false;
     return persistCosmeticsMutation(frameId || 'unequip-frame', {
       equippedFrame: frameId,
+    });
+  };
+
+  const handleEquipBanner = async (bannerId: string): Promise<boolean> => {
+    if (!authUser) return false;
+    if (bannerId !== '' && !currentCosmetics.ownedBanners.includes(bannerId)) return false;
+    return persistCosmeticsMutation(bannerId || 'unequip-banner', {
+      ownedBanners: currentCosmetics.ownedBanners,
+      equippedBanner: bannerId,
     });
   };
 
@@ -1525,8 +1924,11 @@ export default function App() {
         <AuthGate
           lang={lang}
           onChangeLang={setLang}
-          onPrepareSignup={(username, displayName) => {
-            pendingSignupRef.current = { username, displayName };
+          onPrepareSignup={(username, displayName, region, city, school, gradeLevel) => {
+            pendingSignupRef.current = { username, displayName, region, city, school, gradeLevel };
+          }}
+          onClearSignup={() => {
+            pendingSignupRef.current = null;
           }}
         />
       </Suspense>
@@ -1592,6 +1994,9 @@ export default function App() {
             equippedTitle={currentCosmetics.equippedTitle}
             equippedFrame={currentCosmetics.equippedFrame}
             unreadMessagesCount={unreadMessagesCount}
+            newFeedbackCount={
+              isFullAdmin ? feedbacks.filter((item) => item.status === 'new').length : 0
+            }
             onRequestDeleteOwnAccount={() => {
               setDeleteSelfError(null);
               setConfirmDeleteSelfOpen(true);
@@ -1756,8 +2161,13 @@ export default function App() {
               lang={lang}
               userProfile={userProfile}
               teacherScope={teacherScope}
+              isFullAdmin={isFullAdmin}
               history={history}
-              usersList={usersList}
+              usersList={
+                !isFullAdmin && teacherScope !== 'none'
+                  ? usersList.filter((u) => isSameSchoolIdentity(u, userProfile))
+                  : usersList
+              }
               cosmeticsMap={cosmeticsMap}
               prohibitedSubjects={prohibitedSubjects}
               blitzBest={blitzBest}
@@ -1780,6 +2190,7 @@ export default function App() {
               usersList={usersList}
               cosmeticsMap={cosmeticsMap}
               prohibitedSubjects={prohibitedSubjects}
+              lockedGrade={studentLockedGrade}
               onStartSubjectQuiz={handleStartSubjectQuiz}
               onOpenSubjectGuide={handleOpenSubjectGuide}
             />
@@ -1791,7 +2202,7 @@ export default function App() {
               sectionKind={activeView === 'exam' ? 'exam' : 'test'}
               initialTopicDrill={pendingTopicDrill}
               initialDifficulty={pendingDifficulty}
-              initialGrade={pendingGrade}
+              initialGrade={studentLockedGrade ?? pendingGrade}
               lang={lang}
               userProfile={userProfile}
               history={history}
@@ -1813,7 +2224,12 @@ export default function App() {
           )}
 
           {activeView === 'assign' && teacherScope !== 'none' && (
-            <AssignView lang={lang} userProfile={userProfile} teacherScope={teacherScope} />
+            <AssignView
+              lang={lang}
+              userProfile={userProfile}
+              teacherScope={teacherScope}
+              isFullAdmin={isFullAdmin}
+            />
           )}
 
           {activeView === 'guide' && (
@@ -1821,6 +2237,7 @@ export default function App() {
               subject={activeSubject}
               lang={lang}
               isProhibited={prohibitedSubjects.has(activeSubjectId)}
+              lockedGrade={studentLockedGrade}
               onStartQuiz={(kind = 'test') => handleStartSubjectQuiz(activeSubjectId, kind)}
               onStartTopicVariant={handleStartTopicVariant}
             />
@@ -1831,6 +2248,8 @@ export default function App() {
               lang={lang}
               history={history}
               teacherScope={teacherScope}
+              isFullAdmin={isFullAdmin}
+              currentUser={userProfile}
               usersList={usersList}
               cosmeticsMap={cosmeticsMap}
               onDeleteAttempt={handleDeleteAttempt}
@@ -1885,9 +2304,51 @@ export default function App() {
               storeError={storeError}
               onBuyTitle={handleBuyTitle}
               onBuyFrame={handleBuyFrame}
+              onBuyBanner={handleBuyBanner}
               onEquipTitle={handleEquipTitle}
               onEquipFrame={handleEquipFrame}
+              onEquipBanner={handleEquipBanner}
               onNavigate={handleSelectView}
+            />
+          )}
+
+          {activeView === 'profile' && (
+            <ProfileView
+              lang={lang}
+              userProfile={userProfile}
+              usersList={usersList}
+              googlePhotoUrl={sanitizePhotoUrl(authUser?.photoURL)}
+              teacherScope={teacherScope}
+              personalHistory={personalHistory}
+              cosmetics={currentCosmetics}
+              availableXp={availableXp}
+              earnedXp={effectiveTotalXp}
+              blitzBest={blitzBest}
+              onProfileUpdated={(nextProfile) => {
+                setUserProfile(nextProfile);
+                if (nextProfile.role === 'student' && isValidGradeLevel(nextProfile.gradeLevel)) {
+                  setPendingGrade(nextProfile.gradeLevel);
+                }
+              }}
+              onNavigate={handleSelectView}
+              onSignOut={handleSignOut}
+              onRequestDeleteOwnAccount={
+                userProfile.role !== 'owner'
+                  ? () => {
+                      setDeleteSelfError(null);
+                      setConfirmDeleteSelfOpen(true);
+                    }
+                  : undefined
+              }
+            />
+          )}
+
+          {activeView === 'feedback' && (
+            <FeedbackView
+              lang={lang}
+              userProfile={userProfile}
+              isFullAdmin={isFullAdmin}
+              feedbacks={feedbacks}
             />
           )}
 
@@ -2041,6 +2502,108 @@ export default function App() {
               </button>
             </div>
           </div>
+        </div>
+      )}
+      {needsStudentOnboarding && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-900/70 p-4 backdrop-blur-xs"
+        >
+          <form
+            onSubmit={(e) => void handleSaveStudentOnboarding(e)}
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-100 text-teal-800 dark:bg-teal-950/60 dark:text-teal-300">
+                <GraduationCap className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div>
+                <h2 className="font-display text-lg font-extrabold text-slate-900 dark:text-slate-100">
+                  {lang === 'uz'
+                    ? 'Maktab va sinfingizni kiriting'
+                    : 'Enter Your School & Grade'}
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                  {lang === 'uz'
+                    ? 'Testlar va qo‘llanmalar sizning sinfingizga moslab ko‘rsatiladi.'
+                    : 'Tests and study guides will be tailored to your grade level.'}
+                </p>
+              </div>
+            </div>
+
+            {onboardingError && (
+              <div
+                role="alert"
+                className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700"
+              >
+                {onboardingError}
+              </div>
+            )}
+
+            <div className="mt-4 space-y-4">
+              <div>
+                <span className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  {lang === 'uz'
+                    ? 'Hudud va maktabingizni tanlang'
+                    : 'Region, City & School'}
+                </span>
+                <SchoolPicker
+                  lang={lang}
+                  variant="modal"
+                  idPrefix="onboarding"
+                  region={onboardingRegion}
+                  city={onboardingCity}
+                  school={onboardingSchool}
+                  disabled={savingOnboarding}
+                  onChange={({ region, city, school }) => {
+                    setOnboardingRegion(region);
+                    setOnboardingCity(city);
+                    setOnboardingSchool(school);
+                  }}
+                />
+              </div>
+
+              <div>
+                <span className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  {lang === 'uz' ? 'Sinfingiz' : 'Grade Level'}
+                </span>
+                <div className="grid grid-cols-3 gap-2">
+                  {GRADE_LEVELS.map((g) => {
+                    const active = onboardingGrade === g;
+                    return (
+                      <button
+                        key={g}
+                        type="button"
+                        onClick={() => setOnboardingGrade(g)}
+                        className={`min-h-[40px] rounded-xl border text-xs font-bold transition-colors ${
+                          active
+                            ? 'border-teal-700 bg-teal-700 text-white shadow-xs'
+                            : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-teal-600 hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                        }`}
+                      >
+                        {getGradeLabel(g, lang)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={savingOnboarding}
+              className="mt-5 flex min-h-[42px] w-full items-center justify-center rounded-xl bg-teal-700 px-4 text-sm font-bold text-white transition-colors hover:bg-teal-800 disabled:opacity-60"
+            >
+              {savingOnboarding
+                ? lang === 'uz'
+                  ? 'Saqlanmoqda...'
+                  : 'Saving...'
+                : lang === 'uz'
+                  ? 'Saqlash va davom etish'
+                  : 'Save & Continue'}
+            </button>
+          </form>
         </div>
       )}
     </div>

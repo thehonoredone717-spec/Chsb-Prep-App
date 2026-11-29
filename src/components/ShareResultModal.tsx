@@ -424,6 +424,7 @@ export function ShareResultModal({
                           name={u.displayName}
                           isTeacher={u.role !== 'student'}
                           frameId={cosmeticsMap[u.uid]?.equippedFrame || ''}
+                          photoUrl={u.photoUrl}
                           size="xs"
                         />
                         <div className="min-w-0">

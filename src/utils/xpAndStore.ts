@@ -28,6 +28,18 @@ export interface StoreFrameItem {
   isAnimated?: boolean;
 }
 
+export interface StoreBannerItem {
+  id: string;
+  category: 'banner';
+  tier: StoreTier;
+  price: number;
+  label: { uz: string; en: string };
+  description: { uz: string; en: string };
+  bgClass: string;
+  accentGlowClass?: string;
+  patternKind?: 'grid' | 'waves' | 'stars' | 'mosaic' | 'horizon';
+}
+
 export interface SubjectLeaderboardStat {
   xp: number;
   bestPct: number;
@@ -40,8 +52,10 @@ export interface UserCosmetics {
   uid: string;
   ownedTitles: string[];
   ownedFrames: string[];
+  ownedBanners: string[];
   equippedTitle: string;
   equippedFrame: string;
+  equippedBanner: string;
   spentXp: number;
   totalXp?: number;
   subjectStats?: Partial<Record<SubjectId, SubjectLeaderboardStat>>;
@@ -51,8 +65,10 @@ export const EMPTY_USER_COSMETICS: UserCosmetics = {
   uid: '',
   ownedTitles: [],
   ownedFrames: [],
+  ownedBanners: [],
   equippedTitle: '',
   equippedFrame: '',
+  equippedBanner: '',
   spentXp: 0,
   totalXp: 0,
   subjectStats: {},
@@ -984,12 +1000,187 @@ export const STORE_FRAMES: StoreFrameItem[] = [
   },
 ];
 
+export const STORE_BANNERS: StoreBannerItem[] = [
+  {
+    id: 'banner_mint_breeze',
+    category: 'banner',
+    tier: 'common',
+    price: 1500,
+    label: { uz: 'Yalpiz Shabadasi', en: 'Mint Breeze' },
+    description: {
+      uz: 'Musaffo zumrad va yalpiz tusli yengil profil muqovasi.',
+      en: 'Fresh mint and teal coastal gradient cover for your profile.',
+    },
+    bgClass: 'bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500',
+    accentGlowClass: 'from-white/25 via-transparent to-emerald-950/20',
+    patternKind: 'waves',
+  },
+  {
+    id: 'banner_sky_horizon',
+    category: 'banner',
+    tier: 'common',
+    price: 2000,
+    label: { uz: 'Moviy Ufq', en: 'Sky Horizon' },
+    description: {
+      uz: 'Ochiq osmon va toza ufq chizig‘i ko‘rinishidagi profil banneri.',
+      en: 'Clean cerulean sky gradient with a soft horizon glow.',
+    },
+    bgClass: 'bg-gradient-to-r from-sky-500 via-blue-500 to-indigo-500',
+    accentGlowClass: 'from-sky-200/20 via-transparent to-indigo-950/25',
+    patternKind: 'horizon',
+  },
+  {
+    id: 'banner_amber_dusk',
+    category: 'banner',
+    tier: 'rare',
+    price: 4500,
+    label: { uz: 'Qahrabo Shafaq', en: 'Amber Dusk' },
+    description: {
+      uz: 'Kechki quyosh botishi va iliq qahrabo nurlari aks etgan banner.',
+      en: 'Warm sunset gradients blending amber gold into deep terracotta.',
+    },
+    bgClass: 'bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500',
+    accentGlowClass: 'from-yellow-200/25 via-transparent to-rose-950/30',
+    patternKind: 'horizon',
+  },
+  {
+    id: 'banner_midnight_grid',
+    category: 'banner',
+    tier: 'rare',
+    price: 6000,
+    label: { uz: 'Tun Chizmasi', en: 'Midnight Grid' },
+    description: {
+      uz: 'Qorong‘u tungi osmon va aniq geometrik koordinata to‘ri.',
+      en: 'Deep slate night sky overlaid with an architectural blueprint grid.',
+    },
+    bgClass: 'bg-gradient-to-r from-slate-900 via-slate-800 to-cyan-900',
+    accentGlowClass: 'from-cyan-400/20 via-transparent to-slate-950/40',
+    patternKind: 'grid',
+  },
+  {
+    id: 'banner_emerald_circuit',
+    category: 'banner',
+    tier: 'epic',
+    price: 9500,
+    label: { uz: 'Zumrad Zanjir', en: 'Emerald Circuit' },
+    description: {
+      uz: 'Informatika va algoritmlar ruhidagi texnologik zumrad banner.',
+      en: 'Precision tech-inspired emerald matrix with glowing circuit lines.',
+    },
+    bgClass: 'bg-gradient-to-r from-emerald-950 via-teal-800 to-emerald-600',
+    accentGlowClass: 'from-emerald-300/20 via-transparent to-slate-950/35',
+    patternKind: 'grid',
+  },
+  {
+    id: 'banner_violet_aurora',
+    category: 'banner',
+    tier: 'epic',
+    price: 13500,
+    label: { uz: 'Binafsha Yog‘du', en: 'Violet Aurora' },
+    description: {
+      uz: 'Shimol yog‘dusi ranglarida tovlanuvchi chuqur binafsha muqova.',
+      en: 'Luminous northern lights swirling across deep indigo and violet.',
+    },
+    bgClass: 'bg-gradient-to-r from-indigo-900 via-violet-700 to-fuchsia-600',
+    accentGlowClass: 'from-fuchsia-300/20 via-transparent to-indigo-950/35',
+    patternKind: 'waves',
+  },
+  {
+    id: 'banner_samarkand_tile',
+    category: 'banner',
+    tier: 'epic',
+    price: 16000,
+    label: { uz: 'Samarqand Koshini', en: 'Samarkand Tilework' },
+    description: {
+      uz: 'Registon gumbazlari ilhomida yaratilgan lojuvard va oltin naqshli banner.',
+      en: 'Registan-inspired turquoise, cobalt, and warm gold geometric mosaic.',
+    },
+    bgClass: 'bg-gradient-to-r from-cyan-800 via-sky-700 to-amber-600',
+    accentGlowClass: 'from-amber-200/25 via-transparent to-cyan-950/35',
+    patternKind: 'mosaic',
+  },
+  {
+    id: 'banner_crimson_valor',
+    category: 'banner',
+    tier: 'legendary',
+    price: 22000,
+    label: { uz: 'Yoqut Jasorat', en: 'Crimson Valor' },
+    description: {
+      uz: 'G‘oliblar uchun qizil yoqut va shohona olov rangidagi afsonaviy banner.',
+      en: 'Bold ruby-crimson and obsidian cover crafted for top competitors.',
+    },
+    bgClass: 'bg-gradient-to-r from-rose-950 via-red-700 to-amber-600',
+    accentGlowClass: 'from-amber-300/25 via-transparent to-rose-950/45',
+    patternKind: 'mosaic',
+  },
+  {
+    id: 'banner_golden_dynasty',
+    category: 'banner',
+    tier: 'legendary',
+    price: 30000,
+    label: { uz: 'Oltin Sulola', en: 'Golden Dynasty' },
+    description: {
+      uz: 'Sof oltin va bronza jilosiga ega muhtasham shohona banner.',
+      en: 'Imperial 24k gold and bronze metallic sheen with radiant highlights.',
+    },
+    bgClass: 'bg-gradient-to-r from-stone-900 via-amber-600 to-yellow-500',
+    accentGlowClass: 'from-yellow-100/30 via-transparent to-stone-950/40',
+    patternKind: 'horizon',
+  },
+  {
+    id: 'banner_nebula_odyssey',
+    category: 'banner',
+    tier: 'mythic',
+    price: 48000,
+    label: { uz: 'Tumanlik Sayohati', en: 'Nebula Odyssey' },
+    description: {
+      uz: 'Chuqur koinot yulduzlari va tumanlik nurlaridan to‘qilgan mifik banner.',
+      en: 'Deep-space cosmic nebula filled with distant starlight.',
+    },
+    bgClass: 'bg-gradient-to-r from-slate-950 via-purple-800 to-cyan-600',
+    accentGlowClass: 'from-purple-300/25 via-transparent to-slate-950/45',
+    patternKind: 'stars',
+  },
+  {
+    id: 'banner_solar_eclipse',
+    category: 'banner',
+    tier: 'mythic',
+    price: 65000,
+    label: { uz: 'Quyosh Tutilishi', en: 'Solar Eclipse' },
+    description: {
+      uz: 'Qora tutilish markazi atrofida chaqnayotgan quyosh toji nuri.',
+      en: 'Dramatic obsidian eclipse rimmed with blazing solar corona.',
+    },
+    bgClass: 'bg-gradient-to-r from-zinc-950 via-orange-700 to-amber-500',
+    accentGlowClass: 'from-amber-200/30 via-transparent to-zinc-950/50',
+    patternKind: 'stars',
+  },
+  {
+    id: 'banner_celestial_crown',
+    category: 'banner',
+    tier: 'mythic',
+    price: 85000,
+    label: { uz: 'Samoviy Toj', en: 'Celestial Crown' },
+    description: {
+      uz: 'Eng yuksak bilim cho‘qqisi egalari uchun prizmatik mifik muqova.',
+      en: 'The pinnacle mythic cover uniting royal amethyst, rose gold, and starlight.',
+    },
+    bgClass: 'bg-gradient-to-r from-rose-700 via-amber-500 via-45% to-indigo-800',
+    accentGlowClass: 'from-white/30 via-transparent to-indigo-950/45',
+    patternKind: 'stars',
+  },
+];
+
 export const STORE_TITLE_MAP: Record<string, StoreTitleItem> = Object.fromEntries(
   STORE_TITLES.map((item) => [item.id, item])
 );
 
 export const STORE_FRAME_MAP: Record<string, StoreFrameItem> = Object.fromEntries(
   STORE_FRAMES.map((item) => [item.id, item])
+);
+
+export const STORE_BANNER_MAP: Record<string, StoreBannerItem> = Object.fromEntries(
+  STORE_BANNERS.map((item) => [item.id, item])
 );
 
 export function getSpotlightSubject(dateStr: string = new Date().toISOString().slice(0, 10)): SubjectId {

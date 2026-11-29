@@ -39,10 +39,38 @@
           "enum": ["navps", "external"],
           "description": "Student group classification: navps for NavPS students or external for non-NavPS students (e.g. Gulasal)"
         },
+        "region": {
+          "type": "string",
+          "description": "Selected Uzbekistan region (viloyat / city / republic)",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "city": {
+          "type": "string",
+          "description": "Selected city or district within the region",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "school": {
+          "type": "string",
+          "description": "School selected from region/city list or assigned by owner to teachers/students",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "gradeLevel": {
+          "type": "string",
+          "enum": ["5", "6", "7"],
+          "description": "Student grade level (5, 6, or 7)"
+        },
         "email": {
           "type": "string",
           "description": "User email address",
           "maxLength": 128
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional user profile picture (compressed data URL or HTTPS image URL)",
+          "maxLength": 60000
         },
         "createdAt": {
           "type": "string",
@@ -131,6 +159,31 @@
         "challengeMode": {
           "type": "boolean",
           "description": "True when Challenge Mode is active (10-minute timer for 25 questions with 2x XP multiplier)"
+        },
+        "region": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "school": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "schoolKey": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "schoolSubjectKey": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 220
         },
         "createdAt": {
           "type": "string",
@@ -302,11 +355,19 @@
           "type": "array",
           "description": "List of unlocked Store frame IDs"
         },
+        "ownedBanners": {
+          "type": "array",
+          "description": "List of unlocked Store profile banner IDs"
+        },
         "equippedTitle": {
           "type": "string",
           "maxLength": 40
         },
         "equippedFrame": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "equippedBanner": {
           "type": "string",
           "maxLength": 40
         },
@@ -550,6 +611,92 @@
         }
       },
       "required": ["uid", "targets", "createdAt", "updatedAt"]
+    },
+    "Feedback": {
+      "title": "Feedback",
+      "description": "User feedback, bug report, or suggestion sent to the platform owner",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32,
+          "pattern": "^[a-z0-9_.]{3,32}$"
+        },
+        "userName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "userRole": {
+          "type": "string",
+          "enum": ["student", "teacher", "owner"]
+        },
+        "school": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "enum": ["bug", "suggestion", "content", "other"]
+        },
+        "rating": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "reviewed", "resolved"]
+        },
+        "adminReply": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "username",
+        "userName",
+        "userRole",
+        "category",
+        "rating",
+        "title",
+        "message",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -592,6 +739,10 @@
     "/weeklyGoals/{userId}": {
       "schema": { "$ref": "#/entities/WeeklyGoals" },
       "description": "Per-user weekly quiz targets for each subject"
+    },
+    "/feedbacks/{feedbackId}": {
+      "schema": { "$ref": "#/entities/Feedback" },
+      "description": "User feedback, bug reports, and suggestions sent to the platform owner"
     }
   }
 }

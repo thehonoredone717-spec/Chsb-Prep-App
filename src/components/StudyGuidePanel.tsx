@@ -7,14 +7,15 @@ import {
   Copy,
   FlaskConical,
   FlipHorizontal,
+  Lock,
   Printer,
   Search,
   X,
 } from 'lucide-react';
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { UI_COPY, pickText } from '../data/subjects';
-import { QuizSectionKind, SubjectConfig, UILanguage } from '../types/quiz';
-import { GradeFilter, getTopicGrade, getTopicVariantCount } from '../utils/quizEngine';
+import { GradeLevel, QuizSectionKind, SubjectConfig, UILanguage } from '../types/quiz';
+import { GradeFilter, getGradeLabel, getTopicGrade, getTopicVariantCount } from '../utils/quizEngine';
 import { SUBJECT_THEMES } from '../utils/subjectTheme';
 import { FormattedMathText } from './FormattedMathText';
 
@@ -29,6 +30,7 @@ interface StudyGuidePanelProps {
   subject: SubjectConfig;
   lang: UILanguage;
   isProhibited?: boolean;
+  lockedGrade?: GradeLevel | null;
   onStartQuiz: (kind?: QuizSectionKind) => void;
   onStartTopicVariant?: (topic: string, variant: number) => void;
 }
@@ -39,6 +41,7 @@ export function StudyGuidePanel({
   subject,
   lang,
   isProhibited = false,
+  lockedGrade = null,
   onStartQuiz,
   onStartTopicVariant,
 }: StudyGuidePanelProps) {
@@ -49,9 +52,16 @@ export function StudyGuidePanel({
     subject.id === 'math' || subject.id === 'science' || subject.id === 'computing';
 
   const [activeTab, setActiveTab] = useState<GuideTab>('guide');
-  const [gradeFilter, setGradeFilter] = useState<GradeFilter>('all');
+  const [gradeFilter, setGradeFilter] = useState<GradeFilter>(lockedGrade ?? 'all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [copiedPoint, setCopiedPoint] = useState<string | null>(null);
+  const effectiveGradeFilter: GradeFilter = lockedGrade ?? gradeFilter;
+
+  useEffect(() => {
+    if (lockedGrade) {
+      setGradeFilter(lockedGrade);
+    }
+  }, [lockedGrade]);
 
   useEffect(() => {
     if (!hasInteractiveLab && activeTab === 'lab') {
@@ -75,7 +85,7 @@ export function StudyGuidePanel({
   const filteredStudyGuide = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return subject.studyGuide
-      .filter((section) => gradeFilter === 'all' || getTopicGrade(section.title) === gradeFilter)
+      .filter((section) => effectiveGradeFilter === 'all' || getTopicGrade(section.title) === effectiveGradeFilter)
       .map((section) => {
         if (!q) return section;
         const matchesTitle = section.title.toLowerCase().includes(q);
@@ -92,16 +102,16 @@ export function StudyGuidePanel({
         return null;
       })
       .filter((s): s is { title: string; points: string[] } => s !== null);
-  }, [subject.studyGuide, searchQuery, gradeFilter]);
+  }, [subject.studyGuide, searchQuery, effectiveGradeFilter]);
 
   const filteredTopics = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return subject.topics.filter((t) => {
-      if (gradeFilter !== 'all' && getTopicGrade(t) !== gradeFilter) return false;
+      if (effectiveGradeFilter !== 'all' && getTopicGrade(t) !== effectiveGradeFilter) return false;
       if (!q) return true;
       return t.toLowerCase().includes(q);
     });
-  }, [subject.topics, searchQuery, gradeFilter]);
+  }, [subject.topics, searchQuery, effectiveGradeFilter]);
 
   return (
     <section className="space-y-6">
@@ -251,36 +261,45 @@ export function StudyGuidePanel({
         <>
           {/* Grade Filter + Interactive Search Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900 print:hidden">
-            <div
-              role="group"
-              aria-label={uz ? 'Sinf bo‘yicha filtrlash' : 'Filter by grade'}
-              className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800"
-            >
-              {(
-                [
-                  { id: 'all', uz: 'Barchasi', en: 'All Grades' },
-                  { id: '5', uz: '5-sinf', en: 'Grade 5' },
-                  { id: '6', uz: '6-sinf', en: 'Grade 6' },
-                  { id: '7', uz: '7-sinf', en: 'Grade 7' },
-                ] as const
-              ).map((g) => {
-                const active = gradeFilter === g.id;
-                return (
-                  <button
-                    key={g.id}
-                    type="button"
-                    onClick={() => setGradeFilter(g.id)}
-                    className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                      active
-                        ? 'bg-teal-700 text-white shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
-                    }`}
-                  >
-                    {uz ? g.uz : g.en}
-                  </button>
-                );
-              })}
-            </div>
+            {lockedGrade ? (
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800 dark:border-teal-800 dark:bg-teal-950/60 dark:text-teal-200">
+                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>
+                  {getGradeLabel(lockedGrade, lang)} {uz ? 'dasturi' : 'Curriculum'}
+                </span>
+              </span>
+            ) : (
+              <div
+                role="group"
+                aria-label={uz ? 'Sinf bo‘yicha filtrlash' : 'Filter by grade'}
+                className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800"
+              >
+                {(
+                  [
+                    { id: 'all', uz: 'Barchasi', en: 'All Grades' },
+                    { id: '5', uz: '5-sinf', en: 'Grade 5' },
+                    { id: '6', uz: '6-sinf', en: 'Grade 6' },
+                    { id: '7', uz: '7-sinf', en: 'Grade 7' },
+                  ] as const
+                ).map((g) => {
+                  const active = effectiveGradeFilter === g.id;
+                  return (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() => setGradeFilter(g.id)}
+                      className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                        active
+                          ? 'bg-teal-700 text-white shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                      }`}
+                    >
+                      {uz ? g.uz : g.en}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             <div className="relative min-w-[240px] flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -306,7 +325,7 @@ export function StudyGuidePanel({
               )}
             </div>
 
-            {(searchQuery || gradeFilter !== 'all') && (
+            {(searchQuery || effectiveGradeFilter !== 'all') && (
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                 {filteredStudyGuide.length} {uz ? 'ta bo‘lim' : 'sections'}
               </span>

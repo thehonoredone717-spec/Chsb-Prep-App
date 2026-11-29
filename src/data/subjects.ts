@@ -59,6 +59,11 @@ export interface AttemptRecord {
   completedAt: string;
   cheated?: boolean;
   challengeMode?: boolean;
+  region?: string;
+  city?: string;
+  school?: string;
+  schoolKey?: string;
+  schoolSubjectKey?: string;
 }
 
 export interface SubjectPermission {
@@ -187,6 +192,8 @@ export const UI_COPY: Record<
     navResults: string;
     navMessenger: string;
     navStore: string;
+    navProfile: string;
+    navFeedback: string;
     navPermission: string;
     navAssign: string;
     navPreview: string;
@@ -283,6 +290,8 @@ export const UI_COPY: Record<
     navResults: 'Natijalar',
     navMessenger: 'Messenger',
     navStore: "Do'kon",
+    navProfile: 'Profil',
+    navFeedback: 'Fikr-mulohaza',
     navPermission: 'Permission',
     navAssign: 'Assign Variant',
     navPreview: 'Preview Questions',
@@ -379,6 +388,8 @@ export const UI_COPY: Record<
     navResults: 'Results',
     navMessenger: 'Messenger',
     navStore: 'Store',
+    navProfile: 'Profile',
+    navFeedback: 'Feedback',
     navPermission: 'Permission',
     navAssign: 'Assign Variant',
     navPreview: 'Preview Questions',

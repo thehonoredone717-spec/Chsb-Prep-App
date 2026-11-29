@@ -13,12 +13,15 @@ import {
   Landmark,
   Languages,
   LayoutDashboard,
+  Lock,
+  School,
   ShieldAlert,
   ShieldCheck,
   ShoppingBag,
   TrendingUp,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { formatSchoolLocation } from '../data/schools';
 import {
   AttemptRecord,
   SUBJECTS,
@@ -47,6 +50,7 @@ interface DashboardSectionProps {
   lang: UILanguage;
   userProfile: UserProfile;
   teacherScope: TeacherScope;
+  isFullAdmin?: boolean;
   history: AttemptRecord[];
   usersList?: UserProfile[];
   cosmeticsMap?: Record<string, UserCosmetics>;
@@ -79,6 +83,7 @@ export function DashboardSection({
   lang,
   userProfile,
   teacherScope,
+  isFullAdmin = false,
   history,
   usersList = [],
   cosmeticsMap = {},
@@ -94,6 +99,10 @@ export function DashboardSection({
 }: DashboardSectionProps) {
   const uz = lang === 'uz';
   const copy = UI_COPY[lang];
+  const needsTeacherSchoolNotice =
+    !isFullAdmin &&
+    teacherScope !== 'none' &&
+    (!userProfile.region || !userProfile.city || !userProfile.school);
 
   const openSubjectsCount = SUBJECTS.filter((s) => !prohibitedSubjects.has(s.id)).length;
   const avgPct =
@@ -109,9 +118,23 @@ export function DashboardSection({
   ).length;
   const recentAttempts = history.slice(0, 5);
 
+  const lockedGrade: GradeLevel | null =
+    teacherScope === 'none' &&
+    (userProfile.gradeLevel === '5' ||
+      userProfile.gradeLevel === '6' ||
+      userProfile.gradeLevel === '7')
+      ? userProfile.gradeLevel
+      : null;
+
   const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyLevel>('easy');
-  const [selectedGrade, setSelectedGrade] = useState<GradeLevel>('7');
+  const [selectedGrade, setSelectedGrade] = useState<GradeLevel>(lockedGrade ?? '7');
   const [todayKey, setTodayKey] = useState(() => toLocalDateKey(new Date()));
+
+  useEffect(() => {
+    if (lockedGrade) {
+      setSelectedGrade(lockedGrade);
+    }
+  }, [lockedGrade]);
 
   useEffect(() => {
     const syncDay = () => {
@@ -171,6 +194,7 @@ export function DashboardSection({
               name={userProfile.displayName}
               isTeacher={teacherScope !== 'none'}
               frameId={equippedFrame}
+              photoUrl={userProfile.photoUrl}
               size="lg"
             />
             <div className="min-w-0">
@@ -192,6 +216,33 @@ export function DashboardSection({
                   <UserTitleLabel titleId={equippedTitle} lang={lang} className="text-sm" />
                 )}
               </div>
+
+              {(userProfile.school || lockedGrade) && (
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-semibold">
+                  {userProfile.school && (
+                    <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                      <School className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400" aria-hidden="true" />
+                      <span>{formatSchoolLocation(userProfile, lang)}</span>
+                    </span>
+                  )}
+                  {lockedGrade && (
+                    <span className="inline-flex items-center gap-1.5 rounded-md border border-teal-200 bg-teal-50 px-2.5 py-1 text-teal-800 dark:border-teal-800 dark:bg-teal-950/60 dark:text-teal-200">
+                      <span>{getGradeLabel(lockedGrade, lang)}</span>
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {needsTeacherSchoolNotice && (
+                <div className="mt-2.5 inline-flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900">
+                  <ShieldAlert className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+                  <span>
+                    {uz
+                      ? 'Maktabingiz natijalarini ko‘rish uchun Owner sizga viloyat, tuman/shahar va maktab biriktirishi kerak.'
+                      : 'An Owner must assign your Region, City/District, and School before you can view school results.'}
+                  </span>
+                </div>
+              )}
 
               <p className="mt-2 text-sm leading-relaxed text-slate-600 sm:text-base">
                 {uz
@@ -535,34 +586,41 @@ export function DashboardSection({
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              {/* Visual Grade Selector */}
+              {/* Visual Grade Selector (Locked to student's grade if assigned) */}
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                   {uz ? 'Sinf:' : 'Grade:'}
                 </span>
-                <div
-                  role="group"
-                  aria-label={uz ? 'Sinfni tanlash' : 'Select Grade Level'}
-                  className="inline-flex rounded-lg bg-slate-100 p-0.5"
-                >
-                  {GRADE_LEVELS.map((g) => {
-                    const active = selectedGrade === g;
-                    return (
-                      <button
-                        key={g}
-                        type="button"
-                        onClick={() => setSelectedGrade(g)}
-                        className={`min-h-[32px] rounded-md px-2.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 ${
-                          active
-                            ? 'bg-teal-700 text-white shadow-xs'
-                            : 'text-slate-600 hover:text-slate-900'
-                        }`}
-                      >
-                        {getGradeLabel(g, lang)}
-                      </button>
-                    );
-                  })}
-                </div>
+                {lockedGrade ? (
+                  <span className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-3 text-xs font-bold text-teal-800 dark:border-teal-800 dark:bg-teal-950/60 dark:text-teal-200">
+                    <Lock className="h-3 w-3" aria-hidden="true" />
+                    <span>{getGradeLabel(lockedGrade, lang)}</span>
+                  </span>
+                ) : (
+                  <div
+                    role="group"
+                    aria-label={uz ? 'Sinfni tanlash' : 'Select Grade Level'}
+                    className="inline-flex rounded-lg bg-slate-100 p-0.5"
+                  >
+                    {GRADE_LEVELS.map((g) => {
+                      const active = selectedGrade === g;
+                      return (
+                        <button
+                          key={g}
+                          type="button"
+                          onClick={() => setSelectedGrade(g)}
+                          className={`min-h-[32px] rounded-md px-2.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 ${
+                            active
+                              ? 'bg-teal-700 text-white shadow-xs'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          {getGradeLabel(g, lang)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               {/* Visual Difficulty Selector */}

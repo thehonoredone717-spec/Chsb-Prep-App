@@ -435,6 +435,7 @@ export function MessengerView({
                       name={peer.displayName}
                       isTeacher={peer.role !== 'student'}
                       frameId={peerCosmetics?.equippedFrame || ''}
+                      photoUrl={peer.photoUrl}
                       size="sm"
                     />
                     <div className="min-w-0 flex-1">
@@ -513,6 +514,7 @@ export function MessengerView({
                     name={activeDmPartner.displayName}
                     isTeacher={activeDmPartner.role !== 'student'}
                     frameId={cosmeticsMap[activeDmPartner.uid]?.equippedFrame || ''}
+                    photoUrl={activeDmPartner.photoUrl}
                     size="sm"
                   />
                   <div className="min-w-0">
@@ -602,6 +604,7 @@ export function MessengerView({
                         name={msg.senderName}
                         isTeacher={msg.senderRole !== 'student'}
                         frameId={senderCosmetics?.equippedFrame || ''}
+                        photoUrl={userMap[msg.senderUid]?.photoUrl}
                         size="xs"
                       />
                     )}

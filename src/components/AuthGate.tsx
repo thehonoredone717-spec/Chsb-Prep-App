@@ -1,30 +1,57 @@
 import {
   createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
   updateProfile,
 } from 'firebase/auth';
-import { Eye, EyeOff, GraduationCap, Lock, LogIn, User, UserPlus } from 'lucide-react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  GraduationCap,
+  KeyRound,
+  Lock,
+  LogIn,
+  Mail,
+  User,
+  UserPlus,
+} from 'lucide-react';
 import { FormEvent, PointerEvent as ReactPointerEvent, useMemo, useRef, useState } from 'react';
+import { isValidSchoolSelection } from '../data/schools';
 import {
   DISPLAY_NAME_MAX_LEN,
   auth,
   googleProvider,
+  isValidGradeLevel,
   isValidUsername,
   normalizeUsername,
   sanitizeDisplayName,
   toAuthEmail,
 } from '../firebase';
-import { UILanguage } from '../types/quiz';
+import { GradeLevel, UILanguage } from '../types/quiz';
+import { GRADE_LEVELS, getGradeLabel } from '../utils/quizEngine';
 import { playSound } from '../utils/sound';
+import { SchoolPicker } from './SchoolPicker';
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 interface AuthGateProps {
   lang: UILanguage;
   onChangeLang: (lang: UILanguage) => void;
-  onPrepareSignup: (username: string, displayName: string) => void;
+  onPrepareSignup: (
+    username: string,
+    displayName: string,
+    region: string,
+    city: string,
+    school: string,
+    gradeLevel: GradeLevel
+  ) => void;
+  onClearSignup?: () => void;
 }
 
-type AuthTab = 'login' | 'register';
+type AuthTab = 'login' | 'register' | 'forgot';
 
 interface FireflySpec {
   id: number;
@@ -77,20 +104,21 @@ function mapAuthError(code: string | undefined, lang: UILanguage): string {
         ? "Foydalanuvchi nomi (yoki email) yoxud parol noto'g'ri."
         : 'Invalid username (or email) or password.';
     case 'auth/invalid-email':
+    case 'auth/missing-email':
       return uz
-        ? "Email yoki foydalanuvchi nomi formati noto'g'ri."
-        : 'Invalid email or username format.';
+        ? "Elektron pochta manzili noto'g'ri."
+        : 'Invalid email address format.';
     case 'auth/email-already-in-use':
       return uz
-        ? 'Bu foydalanuvchi nomi allaqachon band. Boshqasini tanlang yoki tizimga kiring.'
-        : 'This username is already taken. Choose another one or sign in.';
+        ? 'Bu elektron pochta allaqachon ro‘yxatdan o‘tgan. Tizimga kiring yoki parolni tiklang.'
+        : 'This email is already registered. Sign in or reset your password.';
     case 'auth/weak-password':
       return uz
         ? "Parol kamida 6 ta belgidan iborat bo'lishi kerak."
         : 'Password must be at least 6 characters long.';
     case 'auth/operation-not-allowed':
       return uz
-        ? "Username + parol orqali kirish uchun Firebase Console'da Email/Password usulini yoqish kerak. Hozircha Google orqali kirishingiz mumkin."
+        ? "Email/parol orqali kirish uchun Firebase Console'da Email/Password usulini yoqish kerak. Hozircha Google orqali kirishingiz mumkin."
         : 'Email/Password sign-in is not yet enabled in Firebase Console. You can sign in with Google right now.';
     case 'auth/unauthorized-domain':
       return uz
@@ -120,7 +148,7 @@ function mapAuthError(code: string | undefined, lang: UILanguage): string {
   }
 }
 
-export function AuthGate({ lang, onChangeLang, onPrepareSignup }: AuthGateProps) {
+export function AuthGate({ lang, onChangeLang, onPrepareSignup, onClearSignup }: AuthGateProps) {
   const uz = lang === 'uz';
 
   // Lamp interactive state
@@ -133,11 +161,18 @@ export function AuthGate({ lang, onChangeLang, onPrepareSignup }: AuthGateProps)
   // Auth form state
   const [tab, setTab] = useState<AuthTab>('login');
   const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
+  const [resetEmail, setResetEmail] = useState('');
   const [displayName, setDisplayName] = useState('');
+  const [region, setRegion] = useState('');
+  const [city, setCity] = useState('');
+  const [school, setSchool] = useState('');
+  const [gradeLevel, setGradeLevel] = useState<GradeLevel | ''>('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const toggleLamp = () => {
     setLampOn((prev) => !prev);
@@ -174,20 +209,78 @@ export function AuthGate({ lang, onChangeLang, onPrepareSignup }: AuthGateProps)
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+    setSuccessMsg(null);
 
-    const rawLogin = username.trim();
-    if (!rawLogin) {
-      setErrorMsg(uz ? 'Foydalanuvchi nomini kiriting.' : 'Please enter your username.');
+    if (tab === 'forgot') {
+      const cleanResetEmail = resetEmail.trim().toLowerCase();
+      if (!cleanResetEmail || !EMAIL_REGEX.test(cleanResetEmail) || cleanResetEmail.length > 120) {
+        setErrorMsg(
+          uz
+            ? 'Haqiqiy elektron pochta manzilini kiriting.'
+            : 'Please enter a valid email address.'
+        );
+        return;
+      }
+      if (cleanResetEmail.endsWith('@chsb7.local')) {
+        setErrorMsg(
+          uz
+            ? "Faqat haqiqiy elektron pochta manziliga tiklash havolasi yuboriladi."
+            : 'Password reset links can only be sent to a real email address.'
+        );
+        return;
+      }
+
+      setBusy(true);
+      try {
+        await sendPasswordResetEmail(auth, cleanResetEmail);
+        setSuccessMsg(
+          uz
+            ? `Parolni tiklash havolasi ${cleanResetEmail} manziliga yuborildi. Pochta va Spam jildini tekshiring.`
+            : `Password reset link sent to ${cleanResetEmail}. Please check your inbox and spam folder.`
+        );
+      } catch (err: unknown) {
+        const code = (err as { code?: string })?.code;
+        if (code === 'auth/user-not-found') {
+          setErrorMsg(
+            uz
+              ? 'Bu elektron pochta bilan ro‘yxatdan o‘tgan hisob topilmadi.'
+              : 'No account found with that email address.'
+          );
+        } else {
+          setErrorMsg(mapAuthError(code, lang));
+        }
+      } finally {
+        setBusy(false);
+      }
       return;
     }
 
+    const rawLogin = username.trim();
+
     if (tab === 'register') {
       const normalized = normalizeUsername(rawLogin);
-      if (!isValidUsername(normalized)) {
+      if (!rawLogin || !isValidUsername(normalized)) {
         setErrorMsg(
           uz
             ? "Username 3–32 belgi bo'lishi va faqat kichik harf, raqam, '_' yoki '.' dan iborat bo'lishi kerak."
             : 'Username must be 3–32 characters using lowercase letters, numbers, underscores, or dots.'
+        );
+        return;
+      }
+      const cleanEmail = email.trim().toLowerCase();
+      if (!cleanEmail || !EMAIL_REGEX.test(cleanEmail) || cleanEmail.length > 120) {
+        setErrorMsg(
+          uz
+            ? 'Haqiqiy elektron pochta manzilini kiriting.'
+            : 'Please enter a valid email address.'
+        );
+        return;
+      }
+      if (cleanEmail.endsWith('@chsb7.local')) {
+        setErrorMsg(
+          uz
+            ? 'Iltimos, shaxsiy haqiqiy elektron pochtangizni kiriting.'
+            : 'Please enter your real personal email address.'
         );
         return;
       }
@@ -196,26 +289,56 @@ export function AuthGate({ lang, onChangeLang, onPrepareSignup }: AuthGateProps)
         setErrorMsg(uz ? 'Ism va familiyangizni kiriting.' : 'Please enter your full name.');
         return;
       }
-      if (password.length < 6) {
+      if (!region) {
+        setErrorMsg(uz ? 'Viloyatingizni tanlang.' : 'Please select your region.');
+        return;
+      }
+      if (!city) {
+        setErrorMsg(uz ? 'Tuman yoki shahringizni tanlang.' : 'Please select your city or district.');
+        return;
+      }
+      if (!isValidSchoolSelection(region, city, school)) {
+        setErrorMsg(uz ? 'Ro‘yxatdan maktabingizni tanlang.' : 'Please select your school from the list.');
+        return;
+      }
+      if (!isValidGradeLevel(gradeLevel)) {
+        setErrorMsg(
+          uz
+            ? 'Sinfingizni tanlang (5, 6 yoki 7-sinf).'
+            : 'Please select your grade (5, 6, or 7).'
+        );
+        return;
+      }
+      if (password.length < 6 || password.length > 128) {
         setErrorMsg(
           uz
             ? "Parol kamida 6 ta belgidan iborat bo'lishi kerak."
-            : 'Password must be at least 6 characters.'
+            : 'Password must be between 6 and 128 characters.'
         );
         return;
       }
 
       setBusy(true);
       try {
-        onPrepareSignup(normalized, cleanName);
-        const cred = await createUserWithEmailAndPassword(auth, toAuthEmail(normalized), password);
+        onPrepareSignup(normalized, cleanName, region, city, school, gradeLevel);
+        const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
         await updateProfile(cred.user, { displayName: cleanName });
       } catch (err: unknown) {
+        onClearSignup?.();
         const code = (err as { code?: string })?.code;
         setErrorMsg(mapAuthError(code, lang));
       } finally {
         setBusy(false);
       }
+      return;
+    }
+
+    if (!rawLogin) {
+      setErrorMsg(
+        uz
+          ? 'Email yoki foydalanuvchi nomini kiriting.'
+          : 'Please enter your email or username.'
+      );
       return;
     }
 
@@ -237,6 +360,8 @@ export function AuthGate({ lang, onChangeLang, onPrepareSignup }: AuthGateProps)
 
   const handleGoogleSignIn = async () => {
     setErrorMsg(null);
+    setSuccessMsg(null);
+    onClearSignup?.();
     setBusy(true);
     try {
       await signInWithPopup(auth, googleProvider);
@@ -391,57 +516,72 @@ export function AuthGate({ lang, onChangeLang, onPrepareSignup }: AuthGateProps)
 
           <div className="text-center">
             <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm ring-4 ring-teal-50">
-              <GraduationCap className="h-6 w-6" aria-hidden="true" />
+              {tab === 'forgot' ? (
+                <KeyRound className="h-6 w-6" aria-hidden="true" />
+              ) : (
+                <GraduationCap className="h-6 w-6" aria-hidden="true" />
+              )}
             </div>
             <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
               {tab === 'login'
                 ? uz
                   ? 'ChSB Prep Platformasi'
                   : 'ChSB Prep Portal'
-                : uz
-                  ? "Ro'yxatdan O'tish"
-                  : 'Create Account'}
+                : tab === 'register'
+                  ? uz
+                    ? "Ro'yxatdan O'tish"
+                    : 'Create Account'
+                  : uz
+                    ? 'Parolni Tiklash'
+                    : 'Reset Password'}
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              {uz
-                ? 'Hisobingizga kirish uchun ma’lumotlaringizni kiriting'
-                : 'Enter your details to access your account'}
+              {tab === 'forgot'
+                ? uz
+                  ? 'Elektron pochtangizni kiriting — parolni tiklash havolasini yuboramiz'
+                  : 'Enter your email address and we will send a password reset link'
+                : uz
+                  ? 'Hisobingizga kirish uchun ma’lumotlaringizni kiriting'
+                  : 'Enter your details to access your account'}
             </p>
           </div>
 
-          {/* Login / Register Toggle */}
-          <div className="grid grid-cols-2 rounded-lg bg-slate-100 p-1">
-            <button
-              type="button"
-              onClick={() => {
-                setTab('login');
-                setErrorMsg(null);
-              }}
-              className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-md text-xs font-semibold transition-colors sm:text-sm ${
-                tab === 'login'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <LogIn className="h-4 w-4" aria-hidden="true" />
-              <span>{uz ? 'Kirish' : 'Sign In'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setTab('register');
-                setErrorMsg(null);
-              }}
-              className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-md text-xs font-semibold transition-colors sm:text-sm ${
-                tab === 'register'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <UserPlus className="h-4 w-4" aria-hidden="true" />
-              <span>{uz ? "Ro'yxatdan o'tish" : 'Register'}</span>
-            </button>
-          </div>
+          {tab !== 'forgot' && (
+            <div className="grid grid-cols-2 rounded-lg bg-slate-100 p-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setTab('login');
+                  setErrorMsg(null);
+                  setSuccessMsg(null);
+                }}
+                className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-md text-xs font-semibold transition-colors sm:text-sm ${
+                  tab === 'login'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <LogIn className="h-4 w-4" aria-hidden="true" />
+                <span>{uz ? 'Kirish' : 'Sign In'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setTab('register');
+                  setErrorMsg(null);
+                  setSuccessMsg(null);
+                }}
+                className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-md text-xs font-semibold transition-colors sm:text-sm ${
+                  tab === 'register'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <UserPlus className="h-4 w-4" aria-hidden="true" />
+                <span>{uz ? "Ro'yxatdan o'tish" : 'Register'}</span>
+              </button>
+            </div>
+          )}
 
           {errorMsg && (
             <div
@@ -452,72 +592,230 @@ export function AuthGate({ lang, onChangeLang, onPrepareSignup }: AuthGateProps)
             </div>
           )}
 
+          {successMsg && (
+            <div
+              role="status"
+              className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium leading-relaxed text-emerald-800"
+            >
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+              <span>{successMsg}</span>
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
-            {tab === 'register' && (
-              <label className="relative block">
-                <User
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-                  aria-hidden="true"
-                />
-                <input
-                  type="text"
-                  maxLength={DISPLAY_NAME_MAX_LEN}
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder={uz ? 'Ism va familiya (masalan: Ali Valiyev)' : 'Full Name'}
-                  className="lamp-input"
-                />
-              </label>
+            {tab === 'forgot' ? (
+              <>
+                <label className="relative block">
+                  <Mail
+                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="email"
+                    autoComplete="email"
+                    maxLength={120}
+                    value={resetEmail}
+                    onChange={(e) => setResetEmail(e.target.value)}
+                    placeholder={uz ? 'Elektron pochta (Email)' : 'Email address'}
+                    className="lamp-input"
+                  />
+                </label>
+
+                <button type="submit" disabled={busy} className="lamp-sign-in mt-1 disabled:opacity-60">
+                  {busy
+                    ? uz
+                      ? 'Yuborilmoqda...'
+                      : 'Sending...'
+                    : uz
+                      ? 'Tiklash havolasini yuborish'
+                      : 'Send Reset Link'}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setTab('login');
+                    setErrorMsg(null);
+                    setSuccessMsg(null);
+                  }}
+                  className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{uz ? 'Kirish oynasiga qaytish' : 'Back to Sign In'}</span>
+                </button>
+              </>
+            ) : (
+              <>
+                {tab === 'register' && (
+                  <>
+                    <label className="relative block">
+                      <User
+                        className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                        aria-hidden="true"
+                      />
+                      <input
+                        type="text"
+                        maxLength={DISPLAY_NAME_MAX_LEN}
+                        value={displayName}
+                        onChange={(e) => setDisplayName(e.target.value)}
+                        placeholder={uz ? 'Ism va familiya (masalan: Ali Valiyev)' : 'Full Name'}
+                        className="lamp-input"
+                      />
+                    </label>
+
+                    <div className="space-y-1.5">
+                      <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        {uz ? 'Hudud va maktabni tanlang' : 'Select Region, City & School'}
+                      </span>
+                      <SchoolPicker
+                        lang={lang}
+                        region={region}
+                        city={city}
+                        school={school}
+                        onChange={({ region: r, city: c, school: s }) => {
+                          setRegion(r);
+                          setCity(c);
+                          setSchool(s);
+                        }}
+                        variant="auth"
+                        idPrefix="auth_school"
+                      />
+                    </div>
+
+                    <div>
+                      <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        {uz ? 'Sinfingizni tanlang' : 'Select your grade'}
+                      </span>
+                      <div
+                        role="group"
+                        aria-label={uz ? 'Sinfingizni tanlang' : 'Select your grade'}
+                        className="grid grid-cols-3 gap-2"
+                      >
+                        {GRADE_LEVELS.map((g) => {
+                          const active = gradeLevel === g;
+                          return (
+                            <button
+                              key={g}
+                              type="button"
+                              onClick={() => setGradeLevel(g)}
+                              className={`min-h-[38px] rounded-xl border text-xs font-bold transition-colors ${
+                                active
+                                  ? 'border-teal-700 bg-teal-700 text-white shadow-xs'
+                                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-teal-600 hover:bg-white'
+                              }`}
+                            >
+                              {getGradeLabel(g, lang)}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <label className="relative block">
+                      <Mail
+                        className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                        aria-hidden="true"
+                      />
+                      <input
+                        type="email"
+                        autoComplete="email"
+                        maxLength={120}
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder={uz ? 'Elektron pochta (Email)' : 'Email Address'}
+                        className="lamp-input"
+                      />
+                    </label>
+                  </>
+                )}
+
+                <label className="relative block">
+                  {tab === 'login' ? (
+                    <Mail
+                      className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <User
+                      className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <input
+                    type="text"
+                    autoComplete={tab === 'login' ? 'email' : 'username'}
+                    maxLength={120}
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder={
+                      tab === 'login'
+                        ? uz
+                          ? 'Email yoki foydalanuvchi nomi'
+                          : 'Email or Username'
+                        : uz
+                          ? 'Foydalanuvchi nomi (Username)'
+                          : 'Username'
+                    }
+                    className="lamp-input"
+                  />
+                </label>
+
+                <label className="relative block">
+                  <Lock
+                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete={tab === 'login' ? 'current-password' : 'new-password'}
+                    maxLength={128}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={uz ? 'Parol' : 'Password'}
+                    className="lamp-input !pr-11"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </label>
+
+                {tab === 'login' && (
+                  <div className="-mt-1 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const candidate = username.trim();
+                        if (candidate.includes('@') && !candidate.endsWith('@chsb7.local')) {
+                          setResetEmail(candidate);
+                        }
+                        setTab('forgot');
+                        setErrorMsg(null);
+                        setSuccessMsg(null);
+                      }}
+                      className="text-xs font-semibold text-teal-700 hover:text-teal-800 hover:underline"
+                    >
+                      {uz ? 'Parolni unutdingizmi?' : 'Forgot password?'}
+                    </button>
+                  </div>
+                )}
+
+                <button type="submit" disabled={busy} className="lamp-sign-in mt-1 disabled:opacity-60">
+                  {tab === 'login'
+                    ? uz
+                      ? 'Kirish'
+                      : 'Sign In'
+                    : uz
+                      ? 'Hisob yaratish'
+                      : 'Create Account'}
+                </button>
+              </>
             )}
-
-            <label className="relative block">
-              <User
-                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-                aria-hidden="true"
-              />
-              <input
-                type="text"
-                autoComplete="username"
-                maxLength={64}
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder={uz ? 'Foydalanuvchi nomi (Username)' : 'Username'}
-                className="lamp-input"
-              />
-            </label>
-
-            <label className="relative block">
-              <Lock
-                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-                aria-hidden="true"
-              />
-              <input
-                type={showPassword ? 'text' : 'password'}
-                autoComplete={tab === 'login' ? 'current-password' : 'new-password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={uz ? 'Parol' : 'Password'}
-                className="lamp-input !pr-11"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700"
-              >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </label>
-
-            <button type="submit" disabled={busy} className="lamp-sign-in mt-1 disabled:opacity-60">
-              {tab === 'login'
-                ? uz
-                  ? 'Kirish'
-                  : 'Sign In'
-                : uz
-                  ? 'Hisob yaratish'
-                  : 'Create Account'}
-            </button>
           </form>
 
           <div className="my-1 flex items-center gap-3">

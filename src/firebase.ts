@@ -2,6 +2,7 @@ import { initializeApp } from 'firebase/app';
 import { GoogleAuthProvider, User, getAuth } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
+import { GradeLevel } from './types/quiz';
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
@@ -21,7 +22,11 @@ export const UZBEK_TEACHER_EMAIL = 'qsurayyo1973@gmail.com';
 export const STUDENT_EMAIL = 'ibrohimbekxujanazarov@gmail.com';
 export const USERNAME_REGEX = /^[a-z0-9_.]{3,32}$/;
 export const DISPLAY_NAME_MAX_LEN = 60;
+export const REGION_MAX_LEN = 60;
+export const CITY_MAX_LEN = 60;
+export const SCHOOL_MAX_LEN = 80;
 export const VARIANT_MAX_LEN = 24;
+export const PHOTO_URL_MAX_LEN = 60000;
 
 export type TeacherSubjectScope =
   | 'all'
@@ -42,6 +47,11 @@ export interface UserProfile {
   role: 'student' | 'teacher' | 'owner';
   teacherSubject?: TeacherSubjectScope;
   studentGroup?: StudentGroup;
+  region?: string;
+  city?: string;
+  school?: string;
+  gradeLevel?: GradeLevel;
+  photoUrl?: string;
 }
 
 export enum OperationType {
@@ -194,6 +204,46 @@ export function sanitizeDisplayName(raw: string | null | undefined, fallback: st
   return fallback.slice(0, DISPLAY_NAME_MAX_LEN) || 'Student';
 }
 
+export function sanitizeRegionName(raw: string | null | undefined): string {
+  return (raw ?? '').trim().replace(/\s+/g, ' ').slice(0, REGION_MAX_LEN);
+}
+
+export function sanitizeCityName(raw: string | null | undefined): string {
+  return (raw ?? '').trim().replace(/\s+/g, ' ').slice(0, CITY_MAX_LEN);
+}
+
+export function sanitizeSchoolName(raw: string | null | undefined): string {
+  return (raw ?? '').trim().replace(/\s+/g, ' ').slice(0, SCHOOL_MAX_LEN);
+}
+
+const DATA_IMAGE_REGEX = /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+const HTTPS_IMAGE_REGEX = /^https:\/\/[^\s]+$/;
+
+export function sanitizePhotoUrl(raw: string | null | undefined): string {
+  const trimmed = (raw ?? '').trim();
+  if (!trimmed || trimmed.length > PHOTO_URL_MAX_LEN) return '';
+  if (DATA_IMAGE_REGEX.test(trimmed) || HTTPS_IMAGE_REGEX.test(trimmed)) {
+    return trimmed;
+  }
+  return '';
+}
+
+export function isValidGradeLevel(value: unknown): value is GradeLevel {
+  return value === '5' || value === '6' || value === '7';
+}
+
+export function resolveStudentGroupFromSchool(school: string): StudentGroup {
+  const lower = school.trim().toLowerCase();
+  if (
+    lower.includes('navps') ||
+    lower.includes('navoiy prezident') ||
+    lower.includes('navoi ps')
+  ) {
+    return 'navps';
+  }
+  return 'external';
+}
+
 export function isGulasalStudent(
   profile: Partial<Pick<UserProfile, 'displayName' | 'username' | 'email'>> | null | undefined
 ): boolean {
@@ -205,18 +255,27 @@ export function isGulasalStudent(
 }
 
 export function resolveStudentGroup(
-  profile: Partial<Pick<UserProfile, 'role' | 'studentGroup' | 'displayName' | 'username' | 'email'>> | null | undefined
+  profile:
+    | Partial<Pick<UserProfile, 'role' | 'studentGroup' | 'school' | 'displayName' | 'username' | 'email'>>
+    | null
+    | undefined
 ): StudentGroup | null {
   if (!profile) return null;
   if (profile.role === 'teacher' || profile.role === 'owner') return null;
   if (profile.studentGroup === 'navps' || profile.studentGroup === 'external') {
     return profile.studentGroup;
   }
+  if (typeof profile.school === 'string' && profile.school.trim().length > 0) {
+    return resolveStudentGroupFromSchool(profile.school);
+  }
   return isGulasalStudent(profile) ? 'external' : 'navps';
 }
 
 export function isNavPsStudent(
-  profile: Partial<Pick<UserProfile, 'role' | 'studentGroup' | 'displayName' | 'username' | 'email'>> | null | undefined
+  profile:
+    | Partial<Pick<UserProfile, 'role' | 'studentGroup' | 'school' | 'displayName' | 'username' | 'email'>>
+    | null
+    | undefined
 ): boolean {
   return resolveStudentGroup(profile) === 'navps';
 }

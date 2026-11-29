@@ -251,15 +251,31 @@ export function QuizSection({
   const warningsPausedRef = useRef<boolean>(warningsPaused);
   warningsPausedRef.current = warningsPaused;
 
-  const [grade, setGrade] = useState<GradeLevel>(initialGrade ?? '7');
+  const isStudent = userProfile?.role !== 'teacher' && userProfile?.role !== 'owner';
+  const lockedStudentGrade: GradeLevel | null =
+    isStudent &&
+    (userProfile?.gradeLevel === '5' ||
+      userProfile?.gradeLevel === '6' ||
+      userProfile?.gradeLevel === '7')
+      ? userProfile.gradeLevel
+      : null;
+
+  const [grade, setGrade] = useState<GradeLevel>(lockedStudentGrade ?? initialGrade ?? '7');
   const [difficulty, setDifficulty] = useState<DifficultyLevel>(initialDifficulty ?? 'easy');
 
-  const isStudent = userProfile?.role !== 'teacher' && userProfile?.role !== 'owner';
   const enforceAssignment = isExamSection && isStudent && grade === '7';
 
+  const availableTopics = useMemo(() => {
+    if (!lockedStudentGrade) return subject.topics;
+    const matched = subject.topics.filter((t) => getTopicGrade(t) === lockedStudentGrade);
+    return matched.length > 0 ? matched : subject.topics;
+  }, [subject.topics, lockedStudentGrade]);
+
   const [testScope, setTestScope] = useState<'variants' | 'topics'>('variants');
-  const [topicGradeFilter, setTopicGradeFilter] = useState<GradeFilter>('all');
-  const [selectedTopic, setSelectedTopic] = useState<string>(() => subject.topics[0] ?? '');
+  const [topicGradeFilter, setTopicGradeFilter] = useState<GradeFilter>(
+    lockedStudentGrade ?? (initialGrade && initialGrade !== '7' ? initialGrade : 'all')
+  );
+  const [selectedTopic, setSelectedTopic] = useState<string>(() => availableTopics[0] ?? '');
   const [topicVariant, setTopicVariant] = useState<number>(1);
   const lastHandledDrillNonceRef = useRef<number>(0);
 
@@ -270,11 +286,12 @@ export function QuizSection({
   }, [initialDifficulty]);
 
   useEffect(() => {
-    if (initialGrade) {
-      setGrade(initialGrade);
-      setTopicGradeFilter(initialGrade === '7' ? 'all' : initialGrade);
+    const targetGrade = lockedStudentGrade ?? initialGrade;
+    if (targetGrade) {
+      setGrade(targetGrade);
+      setTopicGradeFilter(lockedStudentGrade ?? (targetGrade === '7' ? 'all' : targetGrade));
     }
-  }, [initialGrade]);
+  }, [initialGrade, lockedStudentGrade]);
 
   const [variant, setVariant] = useState<VariantSelection>(1);
   const [subjectAssignments, setSubjectAssignments] = useState<
@@ -531,7 +548,7 @@ export function QuizSection({
       sectionKind,
       1,
       [],
-      initialGrade ?? '7',
+      lockedStudentGrade ?? initialGrade ?? '7',
       initialDifficulty ?? 'easy'
     )
   );
@@ -755,12 +772,34 @@ export function QuizSection({
     }
   }, []);
 
+  // Sync questions if student's locked grade updates (e.g. after onboarding)
+  useEffect(() => {
+    if (!lockedStudentGrade) return;
+    setGrade(lockedStudentGrade);
+    setTopicGradeFilter(lockedStudentGrade);
+    if (!started && !submitted) {
+      const firstTopic = availableTopics[0] ?? subject.topics[0] ?? '';
+      setSelectedTopic(firstTopic);
+      const willEnforce = isExamSection && isStudent && lockedStudentGrade === '7';
+      if (!willEnforce) {
+        setVariant(1);
+        setQuestions(
+          buildVariantQuestions(subject, sectionKind, 1, [], lockedStudentGrade, difficulty)
+        );
+        setAnswers({});
+        setCurrentIndex(0);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lockedStudentGrade]);
+
   // Reset quiz state whenever user switches subject or Test/Exam section
   useEffect(() => {
-    const firstTopic = subject.topics[0] ?? '';
+    const firstTopic = availableTopics[0] ?? subject.topics[0] ?? '';
     setSelectedTopic(firstTopic);
     setTopicVariant(1);
     setTestScope('variants');
+    const activeGrade = lockedStudentGrade ?? grade;
 
     if (enforceAssignment) {
       setAnswers({});
@@ -775,7 +814,7 @@ export function QuizSection({
       return;
     }
 
-    const fresh = buildVariantQuestions(subject, sectionKind, 1, [], grade, difficulty);
+    const fresh = buildVariantQuestions(subject, sectionKind, 1, [], activeGrade, difficulty);
     setVariant(1);
     setQuestions(fresh);
     setAnswers({});
@@ -1006,6 +1045,7 @@ export function QuizSection({
   };
 
   const handleSelectGrade = (chosenGrade: GradeLevel) => {
+    if (lockedStudentGrade) return;
     if (chosenGrade === grade && !submitted) return;
     guardSwitch(() => {
       const willEnforce = isExamSection && isStudent && chosenGrade === '7';
@@ -1906,35 +1946,45 @@ export function QuizSection({
             </div>
           </div>
 
-          {/* Grade Level Selector (Grades 5, 6, 7) */}
+          {/* Grade Level Selector (Locked to student's grade when student, selectable for teachers/owner) */}
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                 {lang === 'uz' ? 'Sinf:' : 'Grade:'}
               </span>
-              <div
-                role="group"
-                aria-label={lang === 'uz' ? 'Sinfni tanlash' : 'Select Grade'}
-                className="inline-flex flex-wrap rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800"
-              >
-                {GRADE_LEVELS.map((g) => {
-                  const active = grade === g;
-                  return (
-                    <button
-                      key={g}
-                      type="button"
-                      onClick={() => handleSelectGrade(g)}
-                      className={`min-h-[34px] rounded-md px-3 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 sm:text-sm ${
-                        active
-                          ? 'bg-teal-700 text-white shadow-xs'
-                          : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
-                      }`}
-                    >
-                      {getGradeLabel(g, lang)}
-                    </button>
-                  );
-                })}
-              </div>
+              {lockedStudentGrade ? (
+                <div className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-900 dark:border-teal-800 dark:bg-teal-950/60 dark:text-teal-200">
+                  <Lock className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400" aria-hidden="true" />
+                  <span>
+                    {getGradeLabel(lockedStudentGrade, lang)}
+                    {userProfile?.school ? ` · ${userProfile.school}` : ''}
+                  </span>
+                </div>
+              ) : (
+                <div
+                  role="group"
+                  aria-label={lang === 'uz' ? 'Sinfni tanlash' : 'Select Grade'}
+                  className="inline-flex flex-wrap rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800"
+                >
+                  {GRADE_LEVELS.map((g) => {
+                    const active = grade === g;
+                    return (
+                      <button
+                        key={g}
+                        type="button"
+                        onClick={() => handleSelectGrade(g)}
+                        className={`min-h-[34px] rounded-md px-3 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 sm:text-sm ${
+                          active
+                            ? 'bg-teal-700 text-white shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                        }`}
+                      >
+                        {getGradeLabel(g, lang)}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
             {grade !== '7' && (
               <span className="text-xs font-semibold text-teal-700 dark:text-teal-400">
@@ -2106,7 +2156,14 @@ export function QuizSection({
                     role="tab"
                     aria-selected={testScope === 'topics'}
                     onClick={() =>
-                      guardSwitch(() => startTopicSession(selectedTopic || subject.topics[0], 1))
+                      guardSwitch(() =>
+                        startTopicSession(
+                          availableTopics.includes(selectedTopic)
+                            ? selectedTopic
+                            : (availableTopics[0] ?? subject.topics[0]),
+                          1
+                        )
+                      )
                     }
                     className={`min-h-[36px] rounded-md px-3.5 text-xs font-semibold transition-colors sm:text-sm ${
                       testScope === 'topics'
@@ -2115,8 +2172,8 @@ export function QuizSection({
                     }`}
                   >
                     {lang === 'uz'
-                      ? `Mavzu testlari (${subject.topics.length} mavzu)`
-                      : `Topic Drills (${subject.topics.length} topics)`}
+                      ? `Mavzu testlari (${availableTopics.length} mavzu)`
+                      : `Topic Drills (${availableTopics.length} topics)`}
                   </button>
                 </div>
 
@@ -2190,37 +2247,40 @@ export function QuizSection({
                 </div>
               ) : (
                 <div className="mt-3 space-y-3 border-t border-slate-100 pt-3 dark:border-slate-800">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {(
-                      [
-                        { id: 'all', uz: 'Barchasi', en: 'All Grades' },
-                        { id: '5', uz: '5-sinf', en: 'Grade 5' },
-                        { id: '6', uz: '6-sinf', en: 'Grade 6' },
-                        { id: '7', uz: '7-sinf', en: 'Grade 7' },
-                      ] as const
-                    ).map((g) => {
-                      const active = topicGradeFilter === g.id;
-                      return (
-                        <button
-                          key={g.id}
-                          type="button"
-                          onClick={() => setTopicGradeFilter(g.id)}
-                          className={`min-h-[30px] rounded-lg px-3 text-xs font-semibold transition-colors ${
-                            active
-                              ? 'bg-slate-900 text-white dark:bg-teal-600'
-                              : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-                          }`}
-                        >
-                          {lang === 'uz' ? g.uz : g.en}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  {!lockedStudentGrade && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {(
+                        [
+                          { id: 'all', uz: 'Barchasi', en: 'All Grades' },
+                          { id: '5', uz: '5-sinf', en: 'Grade 5' },
+                          { id: '6', uz: '6-sinf', en: 'Grade 6' },
+                          { id: '7', uz: '7-sinf', en: 'Grade 7' },
+                        ] as const
+                      ).map((g) => {
+                        const active = topicGradeFilter === g.id;
+                        return (
+                          <button
+                            key={g.id}
+                            type="button"
+                            onClick={() => setTopicGradeFilter(g.id)}
+                            className={`min-h-[30px] rounded-lg px-3 text-xs font-semibold transition-colors ${
+                              active
+                                ? 'bg-slate-900 text-white dark:bg-teal-600'
+                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                            }`}
+                          >
+                            {lang === 'uz' ? g.uz : g.en}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                    {subject.topics
+                    {availableTopics
                       .filter(
                         (topicName) =>
+                          Boolean(lockedStudentGrade) ||
                           topicGradeFilter === 'all' ||
                           getTopicGrade(topicName) === topicGradeFilter
                       )

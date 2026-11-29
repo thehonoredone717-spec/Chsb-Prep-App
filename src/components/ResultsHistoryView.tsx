@@ -1,18 +1,20 @@
 import {
+  AlertTriangle,
   Award,
   BarChart3,
   Download,
   Printer,
+  School,
   Share2,
-  Sparkles,
   Trash2,
   Trophy,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { formatSchoolLocation, getSchoolDisplayLabel, isSameSchoolIdentity } from '../data/schools';
 import { AttemptRecord, SUBJECTS, SUBJECT_MAP, UI_COPY, pickText } from '../data/subjects';
 import { UserProfile, isGulasalStudent, isNavPsStudent } from '../firebase';
 import { QuizSectionKind, SubjectId, UILanguage } from '../types/quiz';
-import { formatTime, getDifficultyLabel } from '../utils/quizEngine';
+import { formatTime, getDifficultyLabel, getGradeLabel } from '../utils/quizEngine';
 import { UserCosmetics } from '../utils/xpAndStore';
 import { CertificateModal } from './CertificateModal';
 import { SubjectGradeChart } from './SubjectGradeChart';
@@ -23,6 +25,8 @@ interface ResultsHistoryViewProps {
   lang: UILanguage;
   history: AttemptRecord[];
   teacherScope: TeacherScope;
+  isFullAdmin?: boolean;
+  currentUser?: UserProfile;
   usersList: UserProfile[];
   cosmeticsMap?: Record<string, UserCosmetics>;
   onDeleteAttempt: (attemptId: string) => void;
@@ -35,6 +39,8 @@ export function ResultsHistoryView({
   lang,
   history,
   teacherScope,
+  isFullAdmin = false,
+  currentUser,
   usersList,
   cosmeticsMap = {},
   onDeleteAttempt,
@@ -44,7 +50,11 @@ export function ResultsHistoryView({
 }: ResultsHistoryViewProps) {
   const copy = UI_COPY[lang];
   const isAnyTeacher = teacherScope !== 'none';
-  const canManage = teacherScope === 'all';
+  const isSchoolScopedTeacher = isAnyTeacher && !isFullAdmin;
+  const teacherHasAssignedSchool = Boolean(
+    currentUser?.region && currentUser?.city && currentUser?.school
+  );
+  const canManage = isFullAdmin;
   const [studentFilter, setStudentFilter] = useState<string>('all');
   const [groupFilter, setGroupFilter] = useState<'all' | 'navps' | 'external'>('all');
   const [subjectFilter, setSubjectFilter] = useState<string>('all');
@@ -71,18 +81,29 @@ export function ResultsHistoryView({
   };
 
   const studentOptions = useMemo(() => {
+    if (isSchoolScopedTeacher && !teacherHasAssignedSchool) return [];
     const map = new Map<string, { userId: string; label: string; isNavPs: boolean }>();
     usersList.forEach((u) => {
       if (u.role !== 'student') return;
+      if (isSchoolScopedTeacher && !isSameSchoolIdentity(u, currentUser)) return;
       const navps = isNavPsStudent(u);
+      const gradeTag = u.gradeLevel ? ` · ${getGradeLabel(u.gradeLevel, lang)}` : '';
+      const schoolTag = u.school ? ` · ${getSchoolDisplayLabel(u.school, lang)}` : '';
       map.set(u.uid, {
         userId: u.uid,
-        label: `${u.displayName} [${navps ? 'NavPS' : uz ? 'Tashqi' : 'Non-NavPS'}] (@${u.username})`,
+        label: `${u.displayName} [${navps ? 'NavPS' : uz ? 'Tashqi' : 'Non-NavPS'}${gradeTag}${schoolTag}] (@${u.username})`,
         isNavPs: navps,
       });
     });
     history.forEach((item) => {
       if (item.userId && !map.has(item.userId)) {
+        const profile = userByUid.get(item.userId);
+        if (
+          isSchoolScopedTeacher &&
+          !isSameSchoolIdentity(profile || item, currentUser)
+        ) {
+          return;
+        }
         const navps = !isGulasalStudent({
           displayName: item.studentName,
           username: item.username,
@@ -101,10 +122,29 @@ export function ResultsHistoryView({
         return true;
       })
       .sort((a, b) => a.label.localeCompare(b.label));
-  }, [history, usersList, groupFilter, uz]);
+  }, [
+    history,
+    usersList,
+    groupFilter,
+    lang,
+    uz,
+    isSchoolScopedTeacher,
+    teacherHasAssignedSchool,
+    currentUser,
+    userByUid,
+  ]);
 
   const filteredHistory = useMemo(() => {
+    if (isSchoolScopedTeacher && !teacherHasAssignedSchool) return [];
     return history.filter((item) => {
+      if (isSchoolScopedTeacher) {
+        const studentProfile = item.userId ? userByUid.get(item.userId) : undefined;
+        const matchesItem = isSameSchoolIdentity(item, currentUser);
+        const matchesProfile = isSameSchoolIdentity(studentProfile, currentUser);
+        if (!matchesItem && !matchesProfile) {
+          return false;
+        }
+      }
       if (teacherScope === 'computing' && item.subjectId !== 'computing') {
         return false;
       }
@@ -145,7 +185,18 @@ export function ResultsHistoryView({
       }
       return true;
     });
-  }, [history, teacherScope, isAnyTeacher, groupFilter, studentFilter, subjectFilter, userByUid]);
+  }, [
+    history,
+    teacherScope,
+    isAnyTeacher,
+    isSchoolScopedTeacher,
+    teacherHasAssignedSchool,
+    currentUser,
+    groupFilter,
+    studentFilter,
+    subjectFilter,
+    userByUid,
+  ]);
 
   const teacherStats = useMemo(() => {
     const total = filteredHistory.length;
@@ -183,6 +234,10 @@ export function ResultsHistoryView({
       'No',
       uz ? "O'quvchi ismi" : 'Student Name',
       'Username',
+      uz ? 'Viloyat' : 'Region',
+      uz ? 'Tuman / Shahar' : 'City / District',
+      uz ? 'Maktab' : 'School',
+      uz ? 'Sinf' : 'Class / Grade',
       uz ? 'Fan' : 'Subject',
       uz ? 'Daraja' : 'Difficulty',
       'Variant',
@@ -199,10 +254,18 @@ export function ResultsHistoryView({
     const rows = filteredHistory.map((item, idx) => {
       const subject = SUBJECT_MAP[item.subjectId];
       const subjectName = subject ? pickText(subject.shortLabel, lang) : item.subjectId;
+      const profile = item.userId ? userByUid.get(item.userId) : undefined;
+      const rowRegion = profile?.region || item.region || '';
+      const rowCity = profile?.city || item.city || '';
+      const rowSchool = profile?.school || item.school || '';
       return [
         idx + 1,
         `"${(item.studentName || item.username || 'Student').replace(/"/g, '""')}"`,
         `"${(item.username || '').replace(/"/g, '""')}"`,
+        `"${rowRegion.replace(/"/g, '""')}"`,
+        `"${rowCity.replace(/"/g, '""')}"`,
+        `"${getSchoolDisplayLabel(rowSchool, lang).replace(/"/g, '""')}"`,
+        `"${profile?.gradeLevel ? getGradeLabel(profile.gradeLevel, lang) : ''}"`,
         `"${subjectName.replace(/"/g, '""')}"`,
         `"${item.difficulty || ''}"`,
         `"${item.variant || ''}"`,
@@ -260,6 +323,12 @@ export function ResultsHistoryView({
           </h1>
           <p className="mt-1 text-sm text-slate-600">{copy.gradingScaleNote}</p>
           <p className="mt-0.5 text-xs text-slate-500">{copy.resultsSyncNote}</p>
+          {isSchoolScopedTeacher && teacherHasAssignedSchool && (
+            <div className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1 text-xs font-bold text-teal-800">
+              <School className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{formatSchoolLocation(currentUser, lang)}</span>
+            </div>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 print:hidden">
@@ -299,6 +368,27 @@ export function ResultsHistoryView({
           )}
         </div>
       </div>
+
+      {isSchoolScopedTeacher && !teacherHasAssignedSchool && (
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm font-semibold text-amber-900"
+        >
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />
+          <div>
+            <p className="font-bold">
+              {uz
+                ? 'Sizga hali hudud va maktab biriktirilmagan'
+                : 'Your school has not been assigned yet'}
+            </p>
+            <p className="mt-0.5 text-xs font-medium text-amber-800">
+              {uz
+                ? 'Natijalarni ko‘rish uchun Owner foydalanuvchilar bo‘limidan sizning viloyat, tuman/shahar va maktabingizni belgilashi kerak.'
+                : 'An Owner must assign your Region, City/District, and School in Users Management before you can view your school results.'}
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Summary Stats Cards */}
       <div className="space-y-4">
@@ -410,7 +500,10 @@ export function ResultsHistoryView({
                     const medals = ['🥇', '🥈', '🥉'];
                     const subject = SUBJECT_MAP[top.subjectId];
                     const scholarCosmetics = top.userId ? cosmeticsMap[top.userId] : undefined;
-                    const scholarName = top.studentName || top.username || 'Student';
+                    const scholarProfile = top.userId
+                      ? usersList.find((u) => u.uid === top.userId)
+                      : undefined;
+                    const scholarName = scholarProfile?.displayName || top.studentName || top.username || 'Student';
                     return (
                       <div
                         key={top.id}
@@ -421,6 +514,7 @@ export function ResultsHistoryView({
                           <UserAvatarFrame
                             name={scholarName}
                             frameId={scholarCosmetics?.equippedFrame}
+                            photoUrl={scholarProfile?.photoUrl}
                             size="sm"
                           />
                           <div className="min-w-0">
@@ -582,32 +676,47 @@ export function ResultsHistoryView({
                       <td className="px-4 py-3 font-mono text-xs text-slate-400">
                         {idx + 1}
                       </td>
-                      {isAnyTeacher && (
-                        <td className="px-4 py-3">
-                          <div className="flex flex-wrap items-center gap-1.5 font-semibold text-slate-900">
-                            <span>{item.studentName || item.username || 'Student'}</span>
-                            {isAttemptNavPs(item) ? (
-                              <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
-                                NavPS
-                              </span>
-                            ) : (
-                              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
-                                {uz ? 'Tashqi' : 'Non-NavPS'}
-                              </span>
+                      {isAnyTeacher && (() => {
+                        const studentProfile = item.userId ? userByUid.get(item.userId) : undefined;
+                        const locationText = formatSchoolLocation(studentProfile || item, lang);
+                        return (
+                          <td className="px-4 py-3">
+                            <div className="flex flex-wrap items-center gap-1.5 font-semibold text-slate-900">
+                              <span>{item.studentName || item.username || 'Student'}</span>
+                              {isAttemptNavPs(item) ? (
+                                <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                                  NavPS
+                                </span>
+                              ) : (
+                                <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                                  {uz ? 'Tashqi' : 'Non-NavPS'}
+                                </span>
+                              )}
+                              {studentProfile?.gradeLevel && (
+                                <span className="rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-bold text-teal-800">
+                                  {getGradeLabel(studentProfile.gradeLevel, lang)}
+                                </span>
+                              )}
+                              {locationText && (
+                                <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700">
+                                  <School className="h-2.5 w-2.5" aria-hidden="true" />
+                                  <span>{locationText}</span>
+                                </span>
+                              )}
+                            </div>
+                            {item.userId && cosmeticsMap[item.userId]?.equippedTitle && (
+                              <UserTitleLabel
+                                titleId={cosmeticsMap[item.userId].equippedTitle}
+                                lang={lang}
+                                className="text-[11px]"
+                              />
                             )}
-                          </div>
-                          {item.userId && cosmeticsMap[item.userId]?.equippedTitle && (
-                            <UserTitleLabel
-                              titleId={cosmeticsMap[item.userId].equippedTitle}
-                              lang={lang}
-                              className="text-[11px]"
-                            />
-                          )}
-                          {item.username && (
-                            <div className="text-xs text-slate-500">@{item.username}</div>
-                          )}
-                        </td>
-                      )}
+                            {item.username && (
+                              <div className="text-xs text-slate-500">@{item.username}</div>
+                            )}
+                          </td>
+                        );
+                      })()}
                       <td className="px-4 py-3 font-semibold text-slate-900">
                         <button
                           type="button"

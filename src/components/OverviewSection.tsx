@@ -11,6 +11,7 @@ import {
   Globe2,
   Landmark,
   Languages,
+  Lock,
   Trophy,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -30,6 +31,7 @@ interface OverviewSectionProps {
   usersList?: UserProfile[];
   cosmeticsMap?: Record<string, UserCosmetics>;
   prohibitedSubjects?: ReadonlySet<SubjectId>;
+  lockedGrade?: GradeLevel | null;
   onStartSubjectQuiz: (
     id: SubjectId,
     kind?: QuizSectionKind,
@@ -58,6 +60,7 @@ export function OverviewSection({
   usersList = [],
   cosmeticsMap = {},
   prohibitedSubjects,
+  lockedGrade = null,
   onStartSubjectQuiz,
   onOpenSubjectGuide,
 }: OverviewSectionProps) {
@@ -65,6 +68,7 @@ export function OverviewSection({
   const copy = UI_COPY[lang];
   const [leaderboardSubjectId, setLeaderboardSubjectId] = useState<SubjectId | null>(null);
   const [selectedGrade, setSelectedGrade] = useState<GradeLevel>('7');
+  const effectiveGrade = lockedGrade ?? selectedGrade;
   const activeSubject = SUBJECT_MAP[activeSubjectId];
 
   return (
@@ -83,27 +87,34 @@ export function OverviewSection({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div
-            role="group"
-            aria-label={uz ? 'Sinfni tanlash' : 'Select Grade'}
-            className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5"
-          >
-            {GRADE_LEVELS.map((g) => {
-              const active = selectedGrade === g;
-              return (
-                <button
-                  key={g}
-                  type="button"
-                  onClick={() => setSelectedGrade(g)}
-                  className={`min-h-[36px] rounded-md px-3 text-xs font-bold transition-colors ${
-                    active ? 'bg-teal-700 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {getGradeLabel(g, lang)}
-                </button>
-              );
-            })}
-          </div>
+          {lockedGrade ? (
+            <span className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-3.5 text-xs font-bold text-teal-800 dark:border-teal-800 dark:bg-teal-950/60 dark:text-teal-200">
+              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{getGradeLabel(lockedGrade, lang)}</span>
+            </span>
+          ) : (
+            <div
+              role="group"
+              aria-label={uz ? 'Sinfni tanlash' : 'Select Grade'}
+              className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5"
+            >
+              {GRADE_LEVELS.map((g) => {
+                const active = effectiveGrade === g;
+                return (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => setSelectedGrade(g)}
+                    className={`min-h-[36px] rounded-md px-3 text-xs font-bold transition-colors ${
+                      active ? 'bg-teal-700 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {getGradeLabel(g, lang)}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           <button
             type="button"
@@ -182,9 +193,9 @@ export function OverviewSection({
                       ? uz
                         ? 'Taqiqlangan (Prohibited)'
                         : 'Prohibited'
-                      : selectedGrade === '7'
+                      : effectiveGrade === '7'
                         ? `${subject.questions.length} ${uz ? 'savol' : 'questions'} · 20 Test + 20 ${uz ? 'Imtihon' : 'Exam'}`
-                        : `${getGradeLabel(selectedGrade, lang)} · ${uz ? '3 daraja × 5 variant (25 savol)' : '3 tiers × 5 variants (25 Qs)'}`}
+                        : `${getGradeLabel(effectiveGrade, lang)} · ${uz ? '3 daraja × 5 variant (25 savol)' : '3 tiers × 5 variants (25 Qs)'}`}
                   </span>
                 </div>
 
@@ -287,7 +298,7 @@ export function OverviewSection({
                   {isProhibited ? (
                     <button
                       type="button"
-                      onClick={() => onStartSubjectQuiz(subject.id, 'exam', 'easy', selectedGrade)}
+                      onClick={() => onStartSubjectQuiz(subject.id, 'exam', 'easy', effectiveGrade)}
                       className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-lg bg-rose-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-rose-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-700 focus-visible:ring-offset-2"
                     >
                       <span>{lang === 'uz' ? 'Yopiq (Prohibited)' : 'Prohibited'}</span>
@@ -297,7 +308,7 @@ export function OverviewSection({
                     <>
                       <button
                         type="button"
-                        onClick={() => onStartSubjectQuiz(subject.id, 'test', 'easy', selectedGrade)}
+                        onClick={() => onStartSubjectQuiz(subject.id, 'test', 'easy', effectiveGrade)}
                         className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-teal-700 px-3 text-sm font-semibold text-white transition-colors hover:bg-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2"
                       >
                         <span>{copy.navTest}</span>
@@ -305,7 +316,7 @@ export function OverviewSection({
                       </button>
                       <button
                         type="button"
-                        onClick={() => onStartSubjectQuiz(subject.id, 'exam', 'easy', selectedGrade)}
+                        onClick={() => onStartSubjectQuiz(subject.id, 'exam', 'easy', effectiveGrade)}
                         className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 text-sm font-semibold text-white transition-colors hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
                       >
                         <span>{copy.navExam}</span>

@@ -9,16 +9,19 @@ import {
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
+  School,
   Sun,
 } from 'lucide-react';
+import { getSchoolDisplayLabel } from '../data/schools';
 import { UI_COPY } from '../data/subjects';
 import { UserProfile, resolveStudentGroup } from '../firebase';
 import { UILanguage } from '../types/quiz';
+import { getGradeLabel } from '../utils/quizEngine';
 import { UITheme } from '../utils/theme';
 import { AppNotification, NotificationBell } from './NotificationBell';
 import { UserAvatarFrame, UserTitleLabel } from './UserAvatarFrame';
 
-export type AppView = 'dashboard' | 'subjects' | 'test' | 'exam' | 'guide' | 'results' | 'messenger' | 'store' | 'permission' | 'assign' | 'preview' | 'users' | 'privacy';
+export type AppView = 'dashboard' | 'subjects' | 'test' | 'exam' | 'guide' | 'results' | 'messenger' | 'store' | 'profile' | 'feedback' | 'permission' | 'assign' | 'preview' | 'users' | 'privacy';
 export type TeacherScope = 'none' | 'computing' | 'math' | 'science' | 'english' | 'history' | 'uzbek' | 'all';
 
 interface TopBarProps {
@@ -158,14 +161,15 @@ export function TopBar({
 
           <button
             type="button"
-            onClick={() => onSelectView('store')}
-            title={lang === 'uz' ? 'Profil bezaklari (Store)' : 'Customize profile in Store'}
+            onClick={() => onSelectView('profile')}
+            title={lang === 'uz' ? 'Profilni ochish' : 'Open Profile'}
             className="hidden items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-left transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 sm:flex"
           >
             <UserAvatarFrame
               name={userProfile.displayName}
               isTeacher={isAnyTeacher}
               frameId={equippedFrame}
+              photoUrl={userProfile.photoUrl}
               size="xs"
             />
             <div className="min-w-0">
@@ -174,6 +178,11 @@ export function TopBar({
                   {userProfile.displayName}
                 </span>
                 <span className="text-[11px] font-medium text-teal-700">{badgeText}</span>
+                {!isAnyTeacher && userProfile.gradeLevel && (
+                  <span className="rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-bold text-teal-800">
+                    {getGradeLabel(userProfile.gradeLevel, lang)}
+                  </span>
+                )}
                 {studentGroup === 'navps' && (
                   <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
                     NavPS
@@ -185,8 +194,18 @@ export function TopBar({
                   </span>
                 )}
               </div>
-              {equippedTitle && (
-                <UserTitleLabel titleId={equippedTitle} lang={lang} className="text-[11px]" />
+              {(equippedTitle || userProfile.school) && (
+                <div className="flex items-center gap-1.5">
+                  {equippedTitle && (
+                    <UserTitleLabel titleId={equippedTitle} lang={lang} className="text-[11px]" />
+                  )}
+                  {userProfile.school && (
+                    <span className="inline-flex max-w-[160px] items-center gap-1 truncate text-[10px] font-semibold text-slate-500">
+                      <School className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{getSchoolDisplayLabel(userProfile.school, lang)}</span>
+                    </span>
+                  )}
+                </div>
               )}
             </div>
           </button>
