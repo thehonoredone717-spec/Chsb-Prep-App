@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   ClipboardList,
   Code2,
+  Flame,
   FlaskConical,
   Globe2,
   Landmark,
@@ -17,6 +18,7 @@ import {
   ShoppingBag,
   TrendingUp,
 } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AttemptRecord,
   SUBJECTS,
@@ -26,18 +28,26 @@ import {
   pickText,
 } from '../data/subjects';
 import { UserProfile } from '../firebase';
-import { QuizSectionKind, SubjectId, UILanguage } from '../types/quiz';
+import { DifficultyLevel, QuizSectionKind, SubjectId, UILanguage } from '../types/quiz';
+import { calculateDailyStreak, toLocalDateKey } from '../utils/streak';
 import { SUBJECT_THEMES } from '../utils/subjectTheme';
+import { UserCosmetics } from '../utils/xpAndStore';
+import { AchievementBadgesSection } from './AchievementBadgesSection';
 import { AchievementsStrip } from './AchievementsStrip';
 import { DailyWarmupCard } from './DailyWarmupCard';
+import { TopPerformersCard } from './TopPerformersCard';
 import { AppView, TeacherScope } from './TopBar';
 import { UserAvatarFrame, UserTitleLabel } from './UserAvatarFrame';
+import { WeeklyGoalsCard } from './WeeklyGoalsCard';
+import { SubjectSpotlightCard } from './SubjectSpotlightCard';
 
 interface DashboardSectionProps {
   lang: UILanguage;
   userProfile: UserProfile;
   teacherScope: TeacherScope;
   history: AttemptRecord[];
+  usersList?: UserProfile[];
+  cosmeticsMap?: Record<string, UserCosmetics>;
   prohibitedSubjects: ReadonlySet<SubjectId>;
   blitzBest: number;
   onBlitzBestChange: (newBest: number) => void;
@@ -45,7 +55,7 @@ interface DashboardSectionProps {
   equippedTitle?: string;
   equippedFrame?: string;
   onNavigate: (view: AppView) => void;
-  onStartSubjectQuiz: (id: SubjectId, kind?: QuizSectionKind) => void;
+  onStartSubjectQuiz: (id: SubjectId, kind?: QuizSectionKind, difficulty?: DifficultyLevel) => void;
   onOpenSubjectGuide: (id: SubjectId) => void;
 }
 
@@ -63,6 +73,8 @@ export function DashboardSection({
   userProfile,
   teacherScope,
   history,
+  usersList = [],
+  cosmeticsMap = {},
   prohibitedSubjects,
   blitzBest,
   onBlitzBestChange,
@@ -89,6 +101,30 @@ export function DashboardSection({
     history.some((h) => h.subjectId === s.id && h.percentage >= 86)
   ).length;
   const recentAttempts = history.slice(0, 5);
+
+  const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyLevel>('easy');
+  const [todayKey, setTodayKey] = useState(() => toLocalDateKey(new Date()));
+
+  useEffect(() => {
+    const syncDay = () => {
+      const next = toLocalDateKey(new Date());
+      setTodayKey((prev) => (prev === next ? prev : next));
+    };
+    const intervalId = window.setInterval(syncDay, 60_000);
+    window.addEventListener('focus', syncDay);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', syncDay);
+    };
+  }, []);
+
+  const streak = useMemo(() => {
+    const [y, m, d] = todayKey.split('-').map(Number);
+    const refDate = new Date(y, (m || 1) - 1, d || 1, 12, 0, 0, 0);
+    return calculateDailyStreak(history, lang, userProfile.uid, refDate);
+  }, [history, lang, userProfile.uid, todayKey]);
+
+  const firstOpenSubject = SUBJECTS.find((s) => !prohibitedSubjects.has(s.id));
 
   const roleLabel =
     teacherScope === 'all'
@@ -202,6 +238,132 @@ export function DashboardSection({
         </div>
       </div>
 
+      {/* Daily Quiz Streak Spotlight */}
+      <div
+        className={`rounded-xl border p-5 sm:p-6 ${
+          streak.currentStreak > 0
+            ? 'border-amber-200 bg-gradient-to-r from-amber-50/90 via-white to-orange-50/60'
+            : 'border-slate-200 bg-white'
+        }`}
+      >
+        <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+          <div className="flex items-start gap-4 sm:items-center">
+            <div
+              className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-xl shadow-xs ${
+                streak.completedToday
+                  ? 'bg-gradient-to-br from-amber-500 to-orange-600 text-white'
+                  : streak.currentStreak > 0
+                    ? 'border border-amber-300 bg-amber-100 text-amber-700'
+                    : 'bg-slate-100 text-slate-400'
+              }`}
+            >
+              <Flame className="h-7 w-7" aria-hidden="true" />
+            </div>
+
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  {uz ? 'Kunlik test seriyasi' : 'Daily Quiz Streak'}
+                </span>
+                <span
+                  className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-bold ${
+                    streak.completedToday
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : streak.isAtRisk
+                        ? 'bg-amber-100 text-amber-800'
+                        : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  {streak.completedToday
+                    ? uz
+                      ? `Bugun bajarildi (${streak.todayQuizCount} ta test)`
+                      : `Completed today (${streak.todayQuizCount} ${streak.todayQuizCount === 1 ? 'quiz' : 'quizzes'})`
+                    : streak.isAtRisk
+                      ? uz
+                        ? 'Seriyani saqlab qoling!'
+                        : 'Keep streak alive today!'
+                      : uz
+                        ? 'Bugun boshlang'
+                        : 'Start today'}
+                </span>
+              </div>
+
+              <div className="mt-1 flex flex-wrap items-baseline gap-2">
+                <span className="font-mono-num text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+                  {streak.currentStreak}
+                </span>
+                <span className="font-display text-lg font-bold text-slate-700">
+                  {uz
+                    ? 'kun ketma-ket'
+                    : streak.currentStreak === 1
+                      ? 'consecutive day'
+                      : 'consecutive days'}
+                </span>
+              </div>
+
+              <p className="mt-1 text-xs text-slate-600 sm:text-sm">
+                {streak.completedToday
+                  ? uz
+                    ? `Ajoyib davomiylik! Eng uzun seriya: ${streak.longestStreak} kun · Jami faol kunlar: ${streak.totalActiveDays}`
+                    : `Great consistency! Longest streak: ${streak.longestStreak} ${streak.longestStreak === 1 ? 'day' : 'days'} · Total active days: ${streak.totalActiveDays}`
+                  : streak.isAtRisk
+                    ? uz
+                      ? `${streak.currentStreak} kunlik seriyani uzmaslik uchun bugun kamida 1 ta test topshiring.`
+                      : `Complete at least 1 quiz today to extend your ${streak.currentStreak}-day streak.`
+                    : uz
+                      ? `Har kuni kamida 1 ta test yakunlab kunlik seriyangizni oshiring.${streak.longestStreak > 0 ? ` Eng uzun seriya: ${streak.longestStreak} kun.` : ''}`
+                      : `Complete at least 1 quiz each day to build your streak.${streak.longestStreak > 0 ? ` Personal best: ${streak.longestStreak} ${streak.longestStreak === 1 ? 'day' : 'days'}.` : ''}`}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center lg:shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              {streak.last7Days.map((day) => (
+                <div key={day.dateKey} className="flex flex-col items-center gap-1">
+                  <span
+                    className={`text-[10px] font-semibold uppercase ${
+                      day.isToday ? 'text-amber-700' : 'text-slate-400'
+                    }`}
+                  >
+                    {day.label}
+                  </span>
+                  <div
+                    title={day.dateKey}
+                    className={`flex h-9 w-9 items-center justify-center rounded-lg border text-xs font-bold transition-colors ${
+                      day.completed
+                        ? 'border-amber-300 bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-xs'
+                        : day.isToday
+                          ? 'border-dashed border-amber-400 bg-amber-50/70 text-amber-700'
+                          : 'border-slate-200 bg-slate-50 text-slate-300'
+                    }`}
+                  >
+                    {day.completed ? (
+                      <Flame className="h-4 w-4" aria-hidden="true" />
+                    ) : day.isToday ? (
+                      <span className="h-2 w-2 rounded-full bg-amber-500" />
+                    ) : (
+                      <span className="h-1.5 w-1.5 rounded-full bg-slate-300" />
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {!streak.completedToday && firstOpenSubject && (
+              <button
+                type="button"
+                onClick={() => onStartSubjectQuiz(firstOpenSubject.id, 'test', selectedDifficulty)}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-amber-600 px-3.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-amber-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600"
+              >
+                <span>{uz ? 'Test ishlash' : 'Take a Quiz'}</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
       {/* KPI Summary Cards */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div className="rounded-xl border border-slate-200 bg-white p-5">
@@ -269,6 +431,33 @@ export function DashboardSection({
         </div>
       </div>
 
+      {/* Top Performers Leaderboard (Top 5 Students by Cumulative XP) */}
+      <TopPerformersCard
+        lang={lang}
+        currentUserUid={userProfile.uid}
+        usersList={usersList}
+        cosmeticsMap={cosmeticsMap}
+        history={history}
+        blitzBest={blitzBest}
+        onNavigateStore={() => onNavigate('store')}
+      />
+
+      {/* Weekly Subject Quiz Goals with Circular Progress */}
+      <WeeklyGoalsCard
+        lang={lang}
+        userUid={userProfile.uid}
+        history={history}
+        prohibitedSubjects={prohibitedSubjects}
+        onStartSubjectQuiz={onStartSubjectQuiz}
+      />
+
+      {/* Daily Subject Spotlight Widget (1.5x XP Bonus) */}
+      <SubjectSpotlightCard
+        lang={lang}
+        onStartSubjectQuiz={(id, kind) => onStartSubjectQuiz(id, kind, selectedDifficulty)}
+        onOpenSubjectGuide={onOpenSubjectGuide}
+      />
+
       {/* Interactive 60s Blitz & 5-Question Sprint */}
       <DailyWarmupCard
         lang={lang}
@@ -277,6 +466,13 @@ export function DashboardSection({
         blitzBest={blitzBest}
         onBlitzBestChange={onBlitzBestChange}
         onOpenSubjectGuide={onOpenSubjectGuide}
+      />
+
+      {/* Programmatic History-Based Visual Achievement Badges */}
+      <AchievementBadgesSection
+        lang={lang}
+        history={history}
+        currentUserUid={userProfile.uid}
       />
 
       {/* Academic Rank, Badges & Smart Next-Step Recommendation */}
@@ -295,24 +491,53 @@ export function DashboardSection({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Subject Mastery & Quick Access */}
         <div className="rounded-xl border border-slate-200 bg-white p-6 lg:col-span-7">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+          <div className="flex flex-col gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="font-display text-lg font-bold text-slate-900">
                 {uz ? 'Fanlar bo‘yicha o‘zlashtirish' : 'Subject Mastery & Quick Access'}
               </h2>
               <p className="mt-0.5 text-xs text-slate-500">
                 {uz
-                  ? 'Har bir fanning qo‘llanmasi, kartochkalari yoki testini oching'
-                  : 'Open any subject study guide, flashcards, or launch a test'}
+                  ? 'Darajani tanlang va istalgan fan testini yoki imtihonini boshlang'
+                  : 'Choose difficulty and launch any subject test or exam'}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('subjects')}
-              className="text-xs font-semibold text-teal-700 hover:text-teal-800"
-            >
-              {uz ? 'Barchasi →' : 'View all →'}
-            </button>
+
+            {/* Visual Difficulty Selector */}
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                {uz ? 'Daraja:' : 'Level:'}
+              </span>
+              <div
+                role="group"
+                aria-label={uz ? 'Quiz darajasini tanlash' : 'Quiz Difficulty Level'}
+                className="inline-flex rounded-lg bg-slate-100 p-0.5"
+              >
+                {(['easy', 'medium', 'hard'] as const).map((lvl) => {
+                  const active = selectedDifficulty === lvl;
+                  const activeColor =
+                    lvl === 'easy'
+                      ? 'bg-emerald-700 text-white shadow-xs'
+                      : lvl === 'medium'
+                        ? 'bg-amber-600 text-white shadow-xs'
+                        : 'bg-rose-700 text-white shadow-xs';
+                  const labelUz = lvl === 'easy' ? 'Oson' : lvl === 'medium' ? "O'rta" : 'Qiyin';
+                  const labelEn = lvl === 'easy' ? 'Easy' : lvl === 'medium' ? 'Medium' : 'Hard';
+                  return (
+                    <button
+                      key={lvl}
+                      type="button"
+                      onClick={() => setSelectedDifficulty(lvl)}
+                      className={`min-h-[32px] rounded-md px-3 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 ${
+                        active ? activeColor : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {uz ? labelUz : labelEn}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
           <div className="mt-4 divide-y divide-slate-100">
@@ -393,7 +618,7 @@ export function DashboardSection({
                     {isProhibited ? (
                       <button
                         type="button"
-                        onClick={() => onStartSubjectQuiz(subject.id, 'exam')}
+                        onClick={() => onStartSubjectQuiz(subject.id, 'exam', selectedDifficulty)}
                         className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-rose-700 px-3 text-xs font-semibold text-white transition-colors hover:bg-rose-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-700"
                       >
                         <span>{uz ? 'Yopiq' : 'Locked'}</span>
@@ -403,7 +628,7 @@ export function DashboardSection({
                       <>
                         <button
                           type="button"
-                          onClick={() => onStartSubjectQuiz(subject.id, 'test')}
+                          onClick={() => onStartSubjectQuiz(subject.id, 'test', selectedDifficulty)}
                           className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-teal-700 px-3 text-xs font-semibold text-white transition-colors hover:bg-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
                         >
                           <span>{copy.navTest}</span>
@@ -411,7 +636,7 @@ export function DashboardSection({
                         </button>
                         <button
                           type="button"
-                          onClick={() => onStartSubjectQuiz(subject.id, 'exam')}
+                          onClick={() => onStartSubjectQuiz(subject.id, 'exam', selectedDifficulty)}
                           className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white transition-colors hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
                         >
                           <span>{copy.navExam}</span>

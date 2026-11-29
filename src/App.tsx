@@ -125,8 +125,12 @@ import {
   StoreTitleItem,
   UserCosmetics,
   computeEarnedXp,
+  computeSubjectStats,
   readLocalBlitzBest,
+  sanitizeSubjectStats,
+  serializeSubjectStats,
 } from './utils/xpAndStore';
+import { UITheme, applyTheme, loadTheme, saveTheme } from './utils/theme';
 
 const LANG_STORAGE_KEY = 'g7_chsb_lang_v1';
 
@@ -142,6 +146,7 @@ function loadLang(): UILanguage {
 export default function App() {
   const warningsPaused = useWarningsPaused();
   const [lang, setLang] = useState<UILanguage>(() => loadLang());
+  const [theme, setTheme] = useState<UITheme>(() => loadTheme());
   const [activeView, setActiveView] = useState<AppView>(() => {
     if (typeof window !== 'undefined') {
       const path = window.location.pathname.toLowerCase();
@@ -162,6 +167,7 @@ export default function App() {
   const [isQuizRunning, setIsQuizRunning] = useState<boolean>(false);
   const [pendingNavAction, setPendingNavAction] = useState<(() => void) | null>(null);
   const [pendingTopicDrill, setPendingTopicDrill] = useState<TopicDrillRequest | null>(null);
+  const [pendingDifficulty, setPendingDifficulty] = useState<DifficultyLevel>('easy');
   const [isFullscreen, setIsFullscreen] = useState<boolean>(() => isFullscreenActive());
   const [subjectPermissions, setSubjectPermissions] = useState<
     Partial<Record<SubjectId, SubjectPermission>>
@@ -197,6 +203,8 @@ export default function App() {
   const [readNotificationIds, setReadNotificationIds] = useState<Set<string>>(() => new Set());
   const [blitzBest, setBlitzBest] = useState<number>(0);
   const [cosmeticsMap, setCosmeticsMap] = useState<Record<string, UserCosmetics>>({});
+  const [attemptsLoaded, setAttemptsLoaded] = useState(false);
+  const [cosmeticsLoaded, setCosmeticsLoaded] = useState(false);
   const [savingStoreItemId, setSavingStoreItemId] = useState<string | null>(null);
   const [storeError, setStoreError] = useState<string | null>(null);
   const [conversations, setConversations] = useState<ConversationDoc[]>([]);
@@ -212,6 +220,7 @@ export default function App() {
   const pendingSignupRef = useRef<{ username: string; displayName: string } | null>(null);
   const finishQuizRef = useRef<(() => void) | null>(null);
   const hasManualSubjectSelectionRef = useRef<boolean>(false);
+  const lastSyncedXpKeyRef = useRef<string>('');
 
   const handleRegisterFinishQuiz = useCallback((fn: (() => void) | null) => {
     finishQuizRef.current = fn;
@@ -228,6 +237,11 @@ export default function App() {
       // Ignore storage quota / privacy mode errors
     }
   }, [lang]);
+
+  useEffect(() => {
+    applyTheme(theme);
+    saveTheme(theme);
+  }, [theme]);
 
   // Keep fullscreen state synced and block right-click context menu (fullscreen starts when quiz Start is clicked)
   useEffect(() => {
@@ -499,6 +513,7 @@ export default function App() {
             elapsedSeconds: typeof raw.elapsedSeconds === 'number' ? raw.elapsedSeconds : 0,
             completedAt: raw.completedAt || new Date().toISOString(),
             cheated: raw.cheated === true,
+            challengeMode: raw.challengeMode === true,
           };
         });
 
@@ -506,9 +521,11 @@ export default function App() {
           (a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime()
         );
         setHistory(rows);
+        setAttemptsLoaded(true);
       },
       (err) => {
         console.warn('Attempts listener error:', err);
+        setAttemptsLoaded(true);
       }
     );
 
@@ -730,12 +747,16 @@ export default function App() {
             equippedTitle: typeof raw.equippedTitle === 'string' ? raw.equippedTitle : '',
             equippedFrame: typeof raw.equippedFrame === 'string' ? raw.equippedFrame : '',
             spentXp: typeof raw.spentXp === 'number' && raw.spentXp >= 0 ? Math.round(raw.spentXp) : 0,
+            totalXp: typeof raw.totalXp === 'number' && raw.totalXp >= 0 ? Math.round(raw.totalXp) : 0,
+            subjectStats: sanitizeSubjectStats(raw.subjectStats),
           };
         });
         setCosmeticsMap(nextMap);
+        setCosmeticsLoaded(true);
       },
       (err) => {
         console.warn('userCosmetics listener error:', err);
+        setCosmeticsLoaded(true);
       }
     );
 
@@ -783,6 +804,8 @@ export default function App() {
       unsubscribeRetakeCodes?.();
       unsubscribeCosmetics();
       unsubscribeConversations();
+      setAttemptsLoaded(false);
+      setCosmeticsLoaded(false);
     };
   }, [
     authReady,
@@ -1091,10 +1114,15 @@ export default function App() {
     });
   };
 
-  const handleStartSubjectQuiz = (id: SubjectId, kind: QuizSectionKind = 'test') => {
+  const handleStartSubjectQuiz = (
+    id: SubjectId,
+    kind: QuizSectionKind = 'test',
+    difficulty: DifficultyLevel = 'easy'
+  ) => {
     hasManualSubjectSelectionRef.current = true;
     setActiveSubjectId(id);
     setPendingTopicDrill(null);
+    setPendingDifficulty(difficulty);
     setActiveView(kind);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -1167,6 +1195,7 @@ export default function App() {
       elapsedSeconds: Math.max(0, Math.min(86400, Math.round(record.elapsedSeconds))),
       completedAt: record.completedAt.slice(0, 40),
       cheated: Boolean(record.cheated),
+      challengeMode: Boolean(record.challengeMode),
       createdAt: serverTimestamp(),
     };
 
@@ -1226,8 +1255,68 @@ export default function App() {
     return cosmeticsMap[authUser.uid] ?? { ...EMPTY_USER_COSMETICS, uid: authUser.uid };
   }, [authUser, cosmeticsMap]);
 
-  const earnedXp = useMemo(() => computeEarnedXp(history, blitzBest), [history, blitzBest]);
-  const availableXp = Math.max(0, earnedXp - currentCosmetics.spentXp);
+  const personalHistory = useMemo(() => {
+    if (!authUser) return [];
+    return history.filter((h) => !h.userId || h.userId === authUser.uid);
+  }, [history, authUser]);
+
+  const earnedXp = useMemo(
+    () => computeEarnedXp(personalHistory, blitzBest),
+    [personalHistory, blitzBest]
+  );
+  const earnedSubjectStats = useMemo(
+    () => computeSubjectStats(personalHistory),
+    [personalHistory]
+  );
+  const effectiveTotalXp = Math.max(earnedXp, currentCosmetics.totalXp ?? 0, currentCosmetics.spentXp);
+  const availableXp = Math.max(0, effectiveTotalXp - currentCosmetics.spentXp);
+
+  useEffect(() => {
+    if (!authReady || !authUser || !userProfile || !attemptsLoaded || !cosmeticsLoaded) return;
+    const uid = authUser.uid;
+    const existingDoc = cosmeticsMap[uid];
+    const localEarned = Math.max(0, Math.min(5000000, Math.round(earnedXp)));
+    const nextTotalXp = Math.max(existingDoc?.totalXp ?? 0, existingDoc?.spentXp ?? 0, localEarned);
+    const hasSubjectStats = Object.keys(earnedSubjectStats).length > 0;
+    const nextStatsKey = serializeSubjectStats(earnedSubjectStats);
+    const existingStatsKey = serializeSubjectStats(existingDoc?.subjectStats);
+    const needsTotalXpSync = existingDoc ? existingDoc.totalXp !== nextTotalXp : nextTotalXp > 0;
+    const needsStatsSync = hasSubjectStats && nextStatsKey !== existingStatsKey;
+
+    if (!needsTotalXpSync && !needsStatsSync) return;
+
+    const syncKey = `${uid}:${nextTotalXp}:${nextStatsKey}:${existingDoc ? 'u' : 'c'}`;
+    if (lastSyncedXpKeyRef.current === syncKey) return;
+    lastSyncedXpKeyRef.current = syncKey;
+
+    const cosmeticsRef = doc(db, 'userCosmetics', uid);
+    void (async () => {
+      try {
+        if (!existingDoc) {
+          await setDoc(cosmeticsRef, {
+            uid,
+            ownedTitles: [],
+            ownedFrames: [],
+            equippedTitle: '',
+            equippedFrame: '',
+            spentXp: 0,
+            totalXp: nextTotalXp,
+            ...(hasSubjectStats ? { subjectStats: earnedSubjectStats } : {}),
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        } else {
+          await updateDoc(cosmeticsRef, {
+            totalXp: nextTotalXp,
+            ...(hasSubjectStats ? { subjectStats: earnedSubjectStats } : {}),
+            updatedAt: serverTimestamp(),
+          });
+        }
+      } catch (err) {
+        console.warn('Could not sync totalXp/subjectStats to userCosmetics:', err);
+      }
+    })();
+  }, [authReady, authUser, userProfile, attemptsLoaded, cosmeticsLoaded, cosmeticsMap, earnedXp, earnedSubjectStats]);
 
   const unreadMessagesCount = useMemo(() => {
     if (!authUser) return 0;
@@ -1249,6 +1338,10 @@ export default function App() {
     const cosmeticsRef = doc(db, 'userCosmetics', uid);
     const cosmeticsPath = `userCosmetics/${uid}`;
     const hasDoc = uid in cosmeticsMap;
+    const syncedTotalXp = Math.max(
+      0,
+      Math.min(5000000, Math.round(Math.max(effectiveTotalXp, patch.spentXp ?? 0)))
+    );
 
     setSavingStoreItemId(itemId);
     setStoreError(null);
@@ -1261,6 +1354,8 @@ export default function App() {
           equippedTitle: patch.equippedTitle ?? currentCosmetics.equippedTitle,
           equippedFrame: patch.equippedFrame ?? currentCosmetics.equippedFrame,
           spentXp: Math.max(0, Math.min(1000000, Math.round(patch.spentXp ?? currentCosmetics.spentXp))),
+          totalXp: syncedTotalXp,
+          ...(Object.keys(earnedSubjectStats).length > 0 ? { subjectStats: earnedSubjectStats } : {}),
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
@@ -1270,6 +1365,7 @@ export default function App() {
           ...(patch.spentXp !== undefined
             ? { spentXp: Math.max(0, Math.min(1000000, Math.round(patch.spentXp))) }
             : {}),
+          totalXp: syncedTotalXp,
           updatedAt: serverTimestamp(),
         });
       }
@@ -1384,7 +1480,7 @@ export default function App() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-slate-900">
+    <div className="app-shell flex min-h-screen flex-col bg-[#F8FAFC] text-slate-900 dark:bg-[#090e1a] dark:text-slate-100">
       {!isQuizRunning && !warningsPaused && (
         <div
           role="alert"
@@ -1422,6 +1518,8 @@ export default function App() {
           equippedTitle={currentCosmetics.equippedTitle}
           equippedFrame={currentCosmetics.equippedFrame}
           unreadMessagesCount={unreadMessagesCount}
+          theme={theme}
+          onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
         />
       )}
 
@@ -1605,6 +1703,8 @@ export default function App() {
               userProfile={userProfile}
               teacherScope={teacherScope}
               history={history}
+              usersList={usersList}
+              cosmeticsMap={cosmeticsMap}
               prohibitedSubjects={prohibitedSubjects}
               blitzBest={blitzBest}
               onBlitzBestChange={setBlitzBest}
@@ -1622,6 +1722,9 @@ export default function App() {
               lang={lang}
               activeSubjectId={activeSubjectId}
               history={history}
+              currentUserUid={authUser.uid}
+              usersList={usersList}
+              cosmeticsMap={cosmeticsMap}
               prohibitedSubjects={prohibitedSubjects}
               onStartSubjectQuiz={handleStartSubjectQuiz}
               onOpenSubjectGuide={handleOpenSubjectGuide}
@@ -1633,6 +1736,7 @@ export default function App() {
               subject={activeSubject}
               sectionKind={activeView === 'exam' ? 'exam' : 'test'}
               initialTopicDrill={pendingTopicDrill}
+              initialDifficulty={pendingDifficulty}
               lang={lang}
               userProfile={userProfile}
               history={history}
@@ -1720,7 +1824,7 @@ export default function App() {
               lang={lang}
               userProfile={userProfile}
               isTeacher={teacherScope !== 'none'}
-              earnedXp={earnedXp}
+              earnedXp={effectiveTotalXp}
               cosmetics={currentCosmetics}
               savingItemId={savingStoreItemId}
               storeError={storeError}

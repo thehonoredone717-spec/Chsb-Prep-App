@@ -1,5 +1,5 @@
-import { AttemptRecord } from '../data/subjects';
-import { UILanguage } from '../types/quiz';
+import { AttemptRecord, SUBJECTS } from '../data/subjects';
+import { SubjectId, UILanguage } from '../types/quiz';
 
 export type StoreTier = 'common' | 'rare' | 'epic' | 'legendary' | 'mythic';
 
@@ -28,6 +28,14 @@ export interface StoreFrameItem {
   isAnimated?: boolean;
 }
 
+export interface SubjectLeaderboardStat {
+  xp: number;
+  bestPct: number;
+  avgPct: number;
+  testsCount: number;
+  gradeFiveCount: number;
+}
+
 export interface UserCosmetics {
   uid: string;
   ownedTitles: string[];
@@ -35,6 +43,8 @@ export interface UserCosmetics {
   equippedTitle: string;
   equippedFrame: string;
   spentXp: number;
+  totalXp?: number;
+  subjectStats?: Partial<Record<SubjectId, SubjectLeaderboardStat>>;
 }
 
 export const EMPTY_USER_COSMETICS: UserCosmetics = {
@@ -44,6 +54,8 @@ export const EMPTY_USER_COSMETICS: UserCosmetics = {
   equippedTitle: '',
   equippedFrame: '',
   spentXp: 0,
+  totalXp: 0,
+  subjectStats: {},
 };
 
 export const STORE_TIER_META: Record<
@@ -980,12 +992,117 @@ export const STORE_FRAME_MAP: Record<string, StoreFrameItem> = Object.fromEntrie
   STORE_FRAMES.map((item) => [item.id, item])
 );
 
+export function getSpotlightSubject(dateStr: string = new Date().toISOString().slice(0, 10)): SubjectId {
+  const d = new Date(dateStr);
+  const days = Math.floor(d.getTime() / (1000 * 60 * 60 * 24));
+  const index = Math.abs(days) % SUBJECTS.length;
+  return SUBJECTS[index].id;
+}
+
+export function computeAttemptXp(item: AttemptRecord): number {
+  if (item.cheated) return 0;
+  const base = item.score * 6 + (item.grade === 5 ? 40 : item.grade === 4 ? 15 : 0);
+  const challengeMultiplier = item.challengeMode ? 2 : 1;
+  const dateStr = item.completedAt
+    ? item.completedAt.slice(0, 10)
+    : new Date().toISOString().slice(0, 10);
+  const spotlightForDate = getSpotlightSubject(dateStr);
+  const isSpotlight = item.subjectId === spotlightForDate;
+  const spotlightMultiplier = isSpotlight ? 1.5 : 1;
+  return Math.round(base * challengeMultiplier * spotlightMultiplier);
+}
+
 export function computeEarnedXp(history: AttemptRecord[], blitzBest: number): number {
-  const attemptXp = history.reduce((sum, item) => {
-    if (item.cheated) return sum;
-    return sum + item.score * 6 + (item.grade === 5 ? 40 : item.grade === 4 ? 15 : 0);
-  }, 0);
+  const attemptXp = history.reduce((sum, item) => sum + computeAttemptXp(item), 0);
   return attemptXp + Math.max(0, blitzBest);
+}
+
+const VALID_SUBJECT_IDS: readonly SubjectId[] = [
+  'math',
+  'history',
+  'science',
+  'computing',
+  'english',
+  'uzbek',
+];
+
+export function computeSubjectStats(
+  history: AttemptRecord[]
+): Partial<Record<SubjectId, SubjectLeaderboardStat>> {
+  const acc: Partial<
+    Record<
+      SubjectId,
+      { xp: number; bestPct: number; sumPct: number; testsCount: number; gradeFiveCount: number }
+    >
+  > = {};
+
+  for (const item of history) {
+    if (item.cheated) continue;
+    if (!VALID_SUBJECT_IDS.includes(item.subjectId)) continue;
+    const current = acc[item.subjectId] ?? {
+      xp: 0,
+      bestPct: 0,
+      sumPct: 0,
+      testsCount: 0,
+      gradeFiveCount: 0,
+    };
+    const pct = Math.max(0, Math.min(100, Math.round(item.percentage)));
+    current.xp = Math.min(5000000, current.xp + computeAttemptXp(item));
+    current.bestPct = Math.max(current.bestPct, pct);
+    current.sumPct += pct;
+    current.testsCount = Math.min(10000, current.testsCount + 1);
+    if (item.grade === 5) {
+      current.gradeFiveCount = Math.min(10000, current.gradeFiveCount + 1);
+    }
+    acc[item.subjectId] = current;
+  }
+
+  const result: Partial<Record<SubjectId, SubjectLeaderboardStat>> = {};
+  for (const subjectId of VALID_SUBJECT_IDS) {
+    const entry = acc[subjectId];
+    if (!entry || entry.testsCount <= 0) continue;
+    result[subjectId] = {
+      xp: Math.max(0, Math.min(5000000, Math.round(entry.xp))),
+      bestPct: Math.max(0, Math.min(100, Math.round(entry.bestPct))),
+      avgPct: Math.max(0, Math.min(100, Math.round(entry.sumPct / entry.testsCount))),
+      testsCount: Math.max(0, Math.min(10000, Math.round(entry.testsCount))),
+      gradeFiveCount: Math.max(0, Math.min(10000, Math.round(entry.gradeFiveCount))),
+    };
+  }
+  return result;
+}
+
+export function sanitizeSubjectStats(
+  raw: unknown
+): Partial<Record<SubjectId, SubjectLeaderboardStat>> {
+  if (!raw || typeof raw !== 'object') return {};
+  const record = raw as Record<string, unknown>;
+  const out: Partial<Record<SubjectId, SubjectLeaderboardStat>> = {};
+  for (const subjectId of VALID_SUBJECT_IDS) {
+    const val = record[subjectId];
+    if (!val || typeof val !== 'object') continue;
+    const entry = val as Record<string, unknown>;
+    const xp = typeof entry.xp === 'number' && Number.isFinite(entry.xp) ? Math.max(0, Math.min(5000000, Math.round(entry.xp))) : 0;
+    const bestPct = typeof entry.bestPct === 'number' && Number.isFinite(entry.bestPct) ? Math.max(0, Math.min(100, Math.round(entry.bestPct))) : 0;
+    const avgPct = typeof entry.avgPct === 'number' && Number.isFinite(entry.avgPct) ? Math.max(0, Math.min(100, Math.round(entry.avgPct))) : 0;
+    const testsCount = typeof entry.testsCount === 'number' && Number.isFinite(entry.testsCount) ? Math.max(0, Math.min(10000, Math.round(entry.testsCount))) : 0;
+    const gradeFiveCount = typeof entry.gradeFiveCount === 'number' && Number.isFinite(entry.gradeFiveCount) ? Math.max(0, Math.min(10000, Math.round(entry.gradeFiveCount))) : 0;
+    if (testsCount > 0 || xp > 0) {
+      out[subjectId] = { xp, bestPct, avgPct, testsCount, gradeFiveCount };
+    }
+  }
+  return out;
+}
+
+export function serializeSubjectStats(
+  stats?: Partial<Record<SubjectId, SubjectLeaderboardStat>>
+): string {
+  if (!stats) return '';
+  return VALID_SUBJECT_IDS.map((subjectId) => {
+    const s = stats[subjectId];
+    if (!s) return `${subjectId}:-`;
+    return `${subjectId}:${s.xp},${s.bestPct},${s.avgPct},${s.testsCount},${s.gradeFiveCount}`;
+  }).join('|');
 }
 
 export function readLocalBlitzBest(uid: string): number {

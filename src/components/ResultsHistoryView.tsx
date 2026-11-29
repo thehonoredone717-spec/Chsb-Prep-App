@@ -15,6 +15,7 @@ import { QuizSectionKind, SubjectId, UILanguage } from '../types/quiz';
 import { formatTime, getDifficultyLabel } from '../utils/quizEngine';
 import { UserCosmetics } from '../utils/xpAndStore';
 import { CertificateModal } from './CertificateModal';
+import { SubjectGradeChart } from './SubjectGradeChart';
 import { TeacherScope } from './TopBar';
 import { UserAvatarFrame, UserTitleLabel } from './UserAvatarFrame';
 
@@ -288,6 +289,9 @@ export function ResultsHistoryView({
             </div>
           </div>
         )}
+
+        {/* D3 Subject Grade & Score Progression Chart */}
+        <SubjectGradeChart lang={lang} history={filteredHistory} />
 
         {/* Grade Distribution Bar & Top Scholars */}
         {teacherStats.total > 0 && (

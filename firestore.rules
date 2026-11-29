@@ -163,7 +163,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'id', 'userId', 'username', 'studentName', 'subjectId', 'difficulty',
           'variant', 'mode', 'score', 'total', 'percentage', 'grade',
-          'elapsedSeconds', 'completedAt', 'cheated', 'createdAt'
+          'elapsedSeconds', 'completedAt', 'cheated', 'challengeMode', 'createdAt'
         ])
         && data.id is string
         && data.id.size() >= 1
@@ -207,6 +207,7 @@ service cloud.firestore {
         && data.completedAt.size() >= 10
         && data.completedAt.size() <= 40
         && (!('cheated' in data) || data.cheated is bool)
+        && (!('challengeMode' in data) || data.challengeMode is bool)
         && data.createdAt is timestamp
         && data.createdAt == request.time;
     }
@@ -307,6 +308,28 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidSubjectStatEntry(entry) {
+      return entry is map
+        && entry.keys().hasAll(['xp', 'bestPct', 'avgPct', 'testsCount', 'gradeFiveCount'])
+        && entry.keys().hasOnly(['xp', 'bestPct', 'avgPct', 'testsCount', 'gradeFiveCount'])
+        && entry.xp is int && entry.xp >= 0 && entry.xp <= 5000000
+        && entry.bestPct is int && entry.bestPct >= 0 && entry.bestPct <= 100
+        && entry.avgPct is int && entry.avgPct >= 0 && entry.avgPct <= 100
+        && entry.testsCount is int && entry.testsCount >= 0 && entry.testsCount <= 10000
+        && entry.gradeFiveCount is int && entry.gradeFiveCount >= 0 && entry.gradeFiveCount <= 10000;
+    }
+
+    function isValidSubjectStatsMap(stats) {
+      return stats is map
+        && stats.keys().hasOnly(['math', 'history', 'science', 'computing', 'english', 'uzbek'])
+        && (!('math' in stats) || isValidSubjectStatEntry(stats.math))
+        && (!('history' in stats) || isValidSubjectStatEntry(stats.history))
+        && (!('science' in stats) || isValidSubjectStatEntry(stats.science))
+        && (!('computing' in stats) || isValidSubjectStatEntry(stats.computing))
+        && (!('english' in stats) || isValidSubjectStatEntry(stats.english))
+        && (!('uzbek' in stats) || isValidSubjectStatEntry(stats.uzbek));
+    }
+
     function isValidUserCosmetics(data, userId) {
       return data.keys().hasAll([
           'uid', 'ownedTitles', 'ownedFrames', 'equippedTitle', 'equippedFrame',
@@ -314,7 +337,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'uid', 'ownedTitles', 'ownedFrames', 'equippedTitle', 'equippedFrame',
-          'spentXp', 'createdAt', 'updatedAt'
+          'spentXp', 'totalXp', 'subjectStats', 'createdAt', 'updatedAt'
         ])
         && data.uid is string
         && data.uid.size() >= 1
@@ -358,6 +381,8 @@ service cloud.firestore {
         && data.spentXp is int
         && data.spentXp >= 0
         && data.spentXp <= 1000000
+        && (!('totalXp' in data) || (data.totalXp is int && data.totalXp >= 0 && data.totalXp <= 5000000))
+        && (!('subjectStats' in data) || isValidSubjectStatsMap(data.subjectStats))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -521,6 +546,26 @@ service cloud.firestore {
         && data.createdAt == request.time;
     }
 
+    function isValidWeeklyGoals(data, userId) {
+      return data.keys().hasAll(['uid', 'targets', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'targets', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid == userId
+        && data.targets is map
+        && data.targets.keys().hasAll(['math', 'history', 'science', 'computing', 'english', 'uzbek'])
+        && data.targets.keys().hasOnly(['math', 'history', 'science', 'computing', 'english', 'uzbek'])
+        && data.targets.math is int && data.targets.math >= 0 && data.targets.math <= 20
+        && data.targets.history is int && data.targets.history >= 0 && data.targets.history <= 20
+        && data.targets.science is int && data.targets.science >= 0 && data.targets.science <= 20
+        && data.targets.computing is int && data.targets.computing >= 0 && data.targets.computing <= 20
+        && data.targets.english is int && data.targets.english >= 0 && data.targets.english <= 20
+        && data.targets.uzbek is int && data.targets.uzbek >= 0 && data.targets.uzbek <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // 4. Collection Match Blocks
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin() || isSignedIn());
@@ -593,11 +638,11 @@ service cloud.firestore {
           (isOwner(userId)
             && incoming().spentXp >= existing().spentXp
             && incoming().diff(existing()).affectedKeys().hasOnly([
-              'ownedTitles', 'ownedFrames', 'equippedTitle', 'equippedFrame', 'spentXp', 'updatedAt'
+              'ownedTitles', 'ownedFrames', 'equippedTitle', 'equippedFrame', 'spentXp', 'totalXp', 'subjectStats', 'updatedAt'
             ]))
           || ((isAdmin() || isPromotedOwner())
             && incoming().diff(existing()).affectedKeys().hasOnly([
-              'ownedTitles', 'ownedFrames', 'equippedTitle', 'equippedFrame', 'spentXp', 'updatedAt'
+              'ownedTitles', 'ownedFrames', 'equippedTitle', 'equippedFrame', 'spentXp', 'totalXp', 'subjectStats', 'updatedAt'
             ]))
         );
 
@@ -908,7 +953,7 @@ service cloud.firestore {
 
     match /loungeMessages/{messageId} {
       allow get: if isSignedIn() && isValidId(messageId);
-      allow list: if isSignedIn() && resource.data.senderUid is string;
+      allow list: if isSignedIn();
 
       allow create: if isSignedIn()
         && isValidId(messageId)
@@ -920,6 +965,29 @@ service cloud.firestore {
       allow delete: if isSignedIn()
         && isValidId(messageId)
         && (existing().senderUid == request.auth.uid || isAdmin() || isPromotedOwner());
+    }
+
+    match /weeklyGoals/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin() || isPromotedOwner());
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidWeeklyGoals(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidWeeklyGoals(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['targets', 'updatedAt']);
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin() || isPromotedOwner());
     }
   }
 }

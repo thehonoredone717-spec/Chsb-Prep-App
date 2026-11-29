@@ -58,6 +58,7 @@ export interface AttemptRecord {
   elapsedSeconds: number;
   completedAt: string;
   cheated?: boolean;
+  challengeMode?: boolean;
 }
 
 export interface SubjectPermission {

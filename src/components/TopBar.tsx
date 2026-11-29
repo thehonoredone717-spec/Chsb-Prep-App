@@ -6,12 +6,15 @@ import {
   Menu,
   MessageCircle,
   Minimize2,
+  Moon,
   PanelLeftClose,
   PanelLeftOpen,
+  Sun,
 } from 'lucide-react';
 import { UI_COPY } from '../data/subjects';
 import { UserProfile } from '../firebase';
 import { UILanguage } from '../types/quiz';
+import { UITheme } from '../utils/theme';
 import { AppNotification, NotificationBell } from './NotificationBell';
 import { UserAvatarFrame, UserTitleLabel } from './UserAvatarFrame';
 
@@ -38,6 +41,8 @@ interface TopBarProps {
   equippedTitle?: string;
   equippedFrame?: string;
   unreadMessagesCount?: number;
+  theme: UITheme;
+  onToggleTheme: () => void;
 }
 
 export function TopBar({
@@ -60,6 +65,8 @@ export function TopBar({
   equippedTitle = '',
   equippedFrame = '',
   unreadMessagesCount = 0,
+  theme,
+  onToggleTheme,
 }: TopBarProps) {
   const copy = UI_COPY[lang];
   const isAnyTeacher = teacherScope !== 'none';
@@ -171,6 +178,37 @@ export function TopBar({
                 <UserTitleLabel titleId={equippedTitle} lang={lang} className="text-[11px]" />
               )}
             </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-pressed={theme === 'dark'}
+            title={
+              theme === 'dark'
+                ? lang === 'uz'
+                  ? 'Kunduzgi rejimga o‘tish'
+                  : 'Switch to light mode'
+                : lang === 'uz'
+                  ? 'Tungi rejimga o‘tish'
+                  : 'Switch to dark mode'
+            }
+            aria-label={
+              theme === 'dark'
+                ? lang === 'uz'
+                  ? 'Kunduzgi rejimga o‘tish'
+                  : 'Switch to light mode'
+                : lang === 'uz'
+                  ? 'Tungi rejimga o‘tish'
+                  : 'Switch to dark mode'
+            }
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:border-slate-700 dark:bg-slate-900 dark:text-amber-300 dark:hover:bg-slate-800"
+          >
+            {theme === 'dark' ? (
+              <Sun className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Moon className="h-4 w-4" aria-hidden="true" />
+            )}
           </button>
 
           <button

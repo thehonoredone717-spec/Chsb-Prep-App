@@ -20,12 +20,14 @@ import {
   ShieldAlert,
   ShieldCheck,
   XCircle,
+  Zap,
 } from 'lucide-react';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AttemptRecord, UI_COPY, pickText } from '../data/subjects';
 import { STUDENT_EMAIL, UserProfile, db, sanitizeDisplayName } from '../firebase';
 import { DeadlineTimer } from './DeadlineTimer';
 import { playSound } from '../utils/sound';
+import { triggerGradeFiveConfetti } from '../utils/confetti';
 import { FormattedMathText } from './FormattedMathText';
 import { MathShapeDiagram } from './MathShapeDiagram';
 
@@ -94,6 +96,7 @@ interface QuizSectionProps {
   subject: SubjectConfig;
   sectionKind: QuizSectionKind;
   initialTopicDrill?: TopicDrillRequest | null;
+  initialDifficulty?: DifficultyLevel;
   lang: UILanguage;
   userProfile?: UserProfile | null;
   history?: AttemptRecord[];
@@ -115,6 +118,81 @@ const SUBJECT_DURATION_MINUTES: Record<SubjectId, number> = {
   science: 35,
   computing: 40,
   uzbek: 30,
+};
+
+const SUBJECT_TIPS: Record<SubjectId, { uz: string[]; en: string[] }> = {
+  math: {
+    uz: [
+      'Masalalarni yechishda avval berilgan qiymatlarni aniqlab yozib oling.',
+      'Geometrik savollarda yuz va hajm formulalarini ikki marta tekshiring.',
+      'Tenglamalarni yechgandan so‘ng ildizni o‘rniga qo‘yib tekshirib ko‘ring.',
+    ],
+    en: [
+      'Identify and write down given values before starting calculations.',
+      'Double-check perimeter, area, and volume formulas in geometry problems.',
+      'Verify your solutions by substituting back into equations.',
+    ],
+  },
+  history: {
+    uz: [
+      'Muhim sanalar va asrlar ketma-ketligiga e’tibor bering.',
+      'Sarkardalar va tarixiy shaxslarning faoliyatini yodda saqlang.',
+      'Voqealar sabablari va ularning tarixiy natijalarini taqqoslang.',
+    ],
+    en: [
+      'Pay close attention to chronological order of key dates and epochs.',
+      'Remember major historical figures, rulers, and reformers.',
+      'Relate historical events to their underlying causes and consequences.',
+    ],
+  },
+  science: {
+    uz: [
+      'Tabiiy qonunlar va fizik formulalarni diqqat bilan o‘qing.',
+      'Laboratoriya tajribalari va shartli belgilarga e’tibor bering.',
+      'Biologik jarayonlar va ekologik zanjirlarni tahlil qiling.',
+    ],
+    en: [
+      'Read physical laws and scientific formulas carefully.',
+      'Focus on laboratory procedures, symbols, and units.',
+      'Analyze biological systems and ecosystem interactions step by step.',
+    ],
+  },
+  computing: {
+    uz: [
+      'Python dasturlash tilidagi sintaksis va shart operatorlariga e’tibor bering.',
+      'Algoritm qadamlarini qog‘ozda qoralama tarzda bajarib ko‘ring.',
+      'Mantiqiy amallar (AND, OR, NOT) natijasini diqqat bilan hisoblang.',
+    ],
+    en: [
+      'Review Python syntax rules, loops, and conditional statements.',
+      'Trace algorithm steps mentally or on scratch paper before answering.',
+      'Evaluate logical operations (AND, OR, NOT) with care.',
+    ],
+  },
+  english: {
+    uz: [
+      'Zamonaviy zamonlar (tenses) va fe’l shakllarini farqlang.',
+      'Matnni o‘qishda asosiy g‘oyani va kalit so‘zlarni toping.',
+      'Lug‘at boyligi va iboralar ma’nosiga diqqat qiling.',
+    ],
+    en: [
+      'Distinguish between verb tenses and grammatical structures.',
+      'Identify main ideas and keywords when reading passages.',
+      'Pay attention to vocabulary idioms and contextual meanings.',
+    ],
+  },
+  uzbek: {
+    uz: [
+      'Ona tili imlo qoidalari va tinish belgilariga amal qiling.',
+      'Mumtoz va zamonaviy adabiyot namoyandalarini yodda saqlang.',
+      'Hikmatli so‘zlar va she’riy parchalar tahliliga e’tibor bering.',
+    ],
+    en: [
+      'Follow spelling rules and punctuation guidelines in Uzbek grammar.',
+      'Remember classical and modern authors and their literary works.',
+      'Analyze poetic excerpts and metaphorical expressions carefully.',
+    ],
+  },
 };
 
 interface BatteryManagerLike extends EventTarget {
@@ -150,6 +228,7 @@ export function QuizSection({
   subject,
   sectionKind,
   initialTopicDrill = null,
+  initialDifficulty,
   lang,
   userProfile,
   history = [],
@@ -173,7 +252,14 @@ export function QuizSection({
   const [topicVariant, setTopicVariant] = useState<number>(1);
   const lastHandledDrillNonceRef = useRef<number>(0);
 
-  const [difficulty, setDifficulty] = useState<DifficultyLevel>('easy');
+  const [difficulty, setDifficulty] = useState<DifficultyLevel>(initialDifficulty ?? 'easy');
+
+  useEffect(() => {
+    if (initialDifficulty) {
+      setDifficulty(initialDifficulty);
+    }
+  }, [initialDifficulty]);
+
   const [variant, setVariant] = useState<VariantSelection>(1);
   const [subjectAssignments, setSubjectAssignments] = useState<
     Partial<Record<DifficultyLevel, AssignedSlot>>
@@ -436,6 +522,9 @@ export function QuizSection({
   const [reviewFilter, setReviewFilter] = useState<'all' | 'wrong'>('all');
   const [rotationCount, setRotationCount] = useState<number>(0);
   const [pendingSwitchAction, setPendingSwitchAction] = useState<(() => void) | null>(null);
+  const [challengeMode, setChallengeMode] = useState<boolean>(false);
+  const [quizTipsOpen, setQuizTipsOpen] = useState<boolean>(false);
+  const confettiFiredRef = useRef<boolean>(false);
 
   const sendRetakeCodeToTeacher = useCallback(
     async (slot: AssignedSlot, forceUsedCount: number) => {
@@ -713,9 +802,11 @@ export function QuizSection({
   }, [initialTopicDrill, subject.id, sectionKind]);
 
   const isTopicDrillActive = !isExamSection && testScope === 'topics';
-  const totalDurationSeconds = isTopicDrillActive
-    ? 15 * 60
-    : (SUBJECT_DURATION_MINUTES[subject.id] ?? 30) * 60;
+  const totalDurationSeconds = challengeMode
+    ? 10 * 60
+    : isTopicDrillActive
+      ? 15 * 60
+      : (SUBJECT_DURATION_MINUTES[subject.id] ?? 30) * 60;
   const remainingSeconds = Math.max(0, totalDurationSeconds - elapsedSeconds);
 
   const [batteryLevel, setBatteryLevel] = useState<number | null>(null);
@@ -1062,6 +1153,7 @@ export function QuizSection({
       grade,
       elapsedSeconds,
       completedAt: new Date().toISOString(),
+      ...(challengeMode ? { challengeMode: true } : {}),
     });
     playSound('complete');
     setSubmitted(true);
@@ -1103,6 +1195,7 @@ export function QuizSection({
       elapsedSeconds,
       completedAt: new Date().toISOString(),
       cheated: true,
+      ...(challengeMode ? { challengeMode: true } : {}),
     });
     setSubmitted(true);
   };
@@ -1575,6 +1668,19 @@ export function QuizSection({
 
     return { correct: finalCorrect, percentage, gradeInfo, topicRows };
   }, [submitted, questions, answers, forcedZero]);
+
+  useEffect(() => {
+    if (!submitted) {
+      confettiFiredRef.current = false;
+      return;
+    }
+    if (forcedZero || !resultsSummary || resultsSummary.gradeInfo.grade !== 5) {
+      return;
+    }
+    if (confettiFiredRef.current) return;
+    confettiFiredRef.current = true;
+    return triggerGradeFiveConfetti();
+  }, [submitted, forcedZero, resultsSummary]);
 
   return (
     <section className="space-y-5">
@@ -2438,6 +2544,87 @@ export function QuizSection({
                 {retakeError}
               </div>
             )}
+
+            {/* Challenge Mode Toggle Banner */}
+            <div className={`mx-auto mt-5 max-w-md rounded-xl border p-4 text-left transition-colors ${challengeMode ? 'border-amber-400 bg-amber-50/90 shadow-md' : 'border-slate-200 bg-slate-50/80'}`}>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-3">
+                  <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${challengeMode ? 'bg-amber-500 text-white' : 'bg-slate-200 text-slate-600'}`}>
+                    <Zap className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-display text-sm font-extrabold text-slate-900">
+                        {lang === 'uz' ? 'Challenge Mode (Sinov Rejimi)' : 'Challenge Mode (Speed Run)'}
+                      </h3>
+                      <span className="rounded bg-amber-200 px-2 py-0.5 text-[10px] font-extrabold text-amber-900">
+                        2x XP ⚡
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-xs text-slate-600">
+                      {lang === 'uz'
+                        ? 'Vaqt 10 daqiqaga qisqartiriladi va 2x XP beriladi!'
+                        : 'Timer reduced to 10 minutes with a 2x XP multiplier!'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setChallengeMode((prev) => !prev)}
+                  className={`inline-flex min-h-[38px] shrink-0 items-center justify-center gap-2 rounded-lg px-4 text-xs font-bold transition-colors ${
+                    challengeMode
+                      ? 'bg-amber-600 text-white shadow-md hover:bg-amber-700'
+                      : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  <Zap className={`h-3.5 w-3.5 ${challengeMode ? 'fill-current' : ''}`} aria-hidden="true" />
+                  <span>
+                    {challengeMode
+                      ? lang === 'uz' ? 'Faol (Active)' : 'Active'
+                      : lang === 'uz' ? 'Yoqish' : 'Enable'}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* Quiz Tips Collapsible Sidebar / Accordion */}
+            <div className="mx-auto mt-4 max-w-md rounded-xl border border-teal-200 bg-teal-50/60 text-left overflow-hidden transition-all">
+              <button
+                type="button"
+                onClick={() => setQuizTipsOpen((prev) => !prev)}
+                className="flex w-full items-center justify-between p-3.5 text-xs font-bold text-teal-900 transition-colors hover:bg-teal-100/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+              >
+                <div className="flex items-center gap-2">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-teal-600 text-white">
+                    <BookOpen className="h-4 w-4" aria-hidden="true" />
+                  </div>
+                  <span>
+                    {lang === 'uz'
+                      ? `💡 ${pickText(subject.shortLabel, lang)} Test Maslahatlari va Tavsiyalar`
+                      : `💡 ${pickText(subject.shortLabel, lang)} Quiz Tips & Strategies`}
+                  </span>
+                </div>
+                <span className="text-teal-700 font-semibold text-[11px]">
+                  {quizTipsOpen ? (lang === 'uz' ? 'Yopish ▲' : 'Hide ▲') : (lang === 'uz' ? 'Ochish ▼' : 'Show ▼')}
+                </span>
+              </button>
+
+              {quizTipsOpen && (
+                <div className="border-t border-teal-200/80 bg-white p-4 space-y-2.5">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-teal-800">
+                    {lang === 'uz' ? 'Muvaffaqiyatli topshirish uchun tavsiyalar:' : 'Quick study tips & strategies:'}
+                  </p>
+                  <ul className="space-y-2 text-xs leading-relaxed text-slate-700">
+                    {(SUBJECT_TIPS[subject.id]?.[lang] ?? SUBJECT_TIPS.math[lang]).map((tip, idx) => (
+                      <li key={idx} className="flex items-start gap-2">
+                        <span className="mt-0.5 font-bold text-teal-700">✓</span>
+                        <span>{tip}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
 
             {!warningsPaused && (
               <CameraProctor

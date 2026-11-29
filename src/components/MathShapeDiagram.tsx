@@ -264,7 +264,7 @@ export function MathShapeDiagram({
 
   return (
     <div
-      className={`my-3 flex items-center justify-center rounded-xl border border-teal-200/80 bg-teal-50/40 p-2.5 shadow-xs ${
+      className={`math-diagram-surface my-3 flex items-center justify-center rounded-xl border border-teal-200/80 bg-teal-50/40 p-2.5 shadow-xs ${
         compact ? 'max-w-[150px]' : 'max-w-[240px]'
       }`}
       style={{ height: svgSize }}

@@ -123,6 +123,10 @@
           "type": "boolean",
           "description": "True when test ended with 0 warnings left and a forced 0 score"
         },
+        "challengeMode": {
+          "type": "boolean",
+          "description": "True when Challenge Mode is active (10-minute timer for 25 questions with 2x XP multiplier)"
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"
@@ -304,6 +308,14 @@
         "spentXp": {
           "type": "integer",
           "description": "Cumulative XP spent in the Store"
+        },
+        "totalXp": {
+          "type": "integer",
+          "description": "Cumulative XP earned from completed quizzes and 60s Blitz"
+        },
+        "subjectStats": {
+          "type": "object",
+          "description": "Per-subject summary stats (xp, bestPct, avgPct, testsCount, gradeFiveCount) for Subject Leaderboards"
         },
         "createdAt": {
           "type": "string",
@@ -508,6 +520,31 @@
         "text",
         "createdAt"
       ]
+    },
+    "WeeklyGoals": {
+      "title": "WeeklyGoals",
+      "description": "Per-subject weekly quiz completion targets configured by a user",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "targets": {
+          "type": "object",
+          "description": "Map of SubjectId to weekly quiz target count (0-20)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "targets", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -546,6 +583,10 @@
     "/loungeMessages/{messageId}": {
       "schema": { "$ref": "#/entities/LoungeMessage" },
       "description": "Messages in the shared Grade 7 ChSB Study Lounge chat"
+    },
+    "/weeklyGoals/{userId}": {
+      "schema": { "$ref": "#/entities/WeeklyGoals" },
+      "description": "Per-user weekly quiz targets for each subject"
     }
   }
 }

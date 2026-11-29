@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   :root {
@@ -11,6 +12,12 @@
     font-family: var(--font-body);
     background-color: #f8fafc;
     color: #0f172a;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  html.dark body {
+    background-color: #090e1a;
+    color: #f1f5f9;
   }
 
   h1,
@@ -738,4 +745,220 @@ body.quiz-locked {
     color: #be123c;
     text-align: center;
   }
+}
+
+/* Global Dark Mode Theme Mapping (preserves .lamp-room auth room & solid colored buttons) */
+html.dark .app-shell {
+  background-color: #090e1a;
+  color: #f1f5f9;
+}
+
+html.dark :where(.bg-\[\#F8FAFC\], .bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/80, .bg-white\/60):not(.lamp-room):not(.lamp-room *) {
+  background-color: #0f172a;
+}
+
+html.dark :where(.bg-white\/95):not(.lamp-room):not(.lamp-room *) {
+  background-color: rgba(15, 23, 42, 0.94);
+}
+
+html.dark :where(.bg-white\/80, .bg-white\/60):not(.lamp-room):not(.lamp-room *) {
+  background-color: rgba(15, 23, 42, 0.85);
+}
+
+html.dark :where(.bg-slate-50, .bg-slate-50\/80, .bg-slate-50\/70, .bg-slate-50\/60, .bg-slate-50\/50):not(.lamp-room):not(.lamp-room *) {
+  background-color: #162033;
+}
+
+html.dark :where(.bg-slate-100, .bg-slate-100\/80, .bg-slate-100\/70):not(.lamp-room):not(.lamp-room *) {
+  background-color: #1e293b;
+}
+
+html.dark :where(.bg-slate-200, .bg-slate-200\/70):not(.lamp-room):not(.lamp-room *) {
+  background-color: #334155;
+}
+
+html.dark :where(.hover\:bg-slate-50):hover:not(.lamp-room):not(.lamp-room *),
+html.dark :where(.hover\:bg-slate-100):hover:not(.lamp-room):not(.lamp-room *),
+html.dark :where(.hover\:bg-slate-100\/80):hover:not(.lamp-room):not(.lamp-room *),
+html.dark :where(.hover\:bg-slate-100\/70):hover:not(.lamp-room):not(.lamp-room *) {
+  background-color: #1e293b;
+}
+
+html.dark :where(.hover\:bg-slate-200):hover:not(.lamp-room):not(.lamp-room *) {
+  background-color: #334155;
+}
+
+html.dark :where(.border-slate-100, .border-slate-200, .border-slate-200\/90, .border-slate-200\/80, .border-slate-300):not(.lamp-room):not(.lamp-room *) {
+  border-color: #243247;
+}
+
+html.dark :where(.ring-slate-200, .ring-slate-300):not(.lamp-room):not(.lamp-room *) {
+  --tw-ring-color: #2c3d55;
+}
+
+html.dark :where(.divide-slate-100, .divide-slate-200):not(.lamp-room):not(.lamp-room *) > :not(:last-child) {
+  border-color: #243247;
+}
+
+html.dark :where(.text-slate-900):not(.lamp-room):not(.lamp-room *) {
+  color: #f8fafc;
+}
+
+html.dark :where(.text-slate-800):not(.lamp-room):not(.lamp-room *) {
+  color: #f1f5f9;
+}
+
+html.dark :where(.text-slate-700):not(.lamp-room):not(.lamp-room *) {
+  color: #e2e8f0;
+}
+
+html.dark :where(.text-slate-600):not(.lamp-room):not(.lamp-room *) {
+  color: #cbd5e1;
+}
+
+html.dark :where(.text-slate-500):not(.lamp-room):not(.lamp-room *) {
+  color: #94a3b8;
+}
+
+html.dark :where(.text-slate-400):not(.lamp-room):not(.lamp-room *) {
+  color: #64748b;
+}
+
+html.dark :where(.hover\:text-slate-900):hover:not(.lamp-room):not(.lamp-room *),
+html.dark :where(.hover\:text-slate-800):hover:not(.lamp-room):not(.lamp-room *) {
+  color: #ffffff;
+}
+
+html.dark :where(.hover\:text-slate-700):hover:not(.lamp-room):not(.lamp-room *) {
+  color: #e2e8f0;
+}
+
+/* Soft tinted surfaces & accents in Dark Mode */
+html.dark :where(.bg-teal-50, .bg-teal-50\/60, .bg-teal-50\/50, .bg-teal-50\/40) {
+  background-color: rgba(20, 184, 166, 0.14);
+}
+html.dark :where(.bg-amber-50, .bg-amber-50\/90, .bg-amber-50\/80, .bg-amber-50\/70) {
+  background-color: rgba(245, 158, 11, 0.14);
+}
+html.dark :where(.bg-emerald-50, .bg-emerald-50\/80) {
+  background-color: rgba(16, 185, 129, 0.14);
+}
+html.dark :where(.bg-rose-50, .bg-rose-50\/80) {
+  background-color: rgba(244, 63, 94, 0.14);
+}
+html.dark :where(.bg-indigo-50, .bg-indigo-50\/50) {
+  background-color: rgba(99, 102, 241, 0.16);
+}
+html.dark :where(.bg-sky-50) {
+  background-color: rgba(14, 165, 233, 0.15);
+}
+
+html.dark :where(.bg-teal-100) {
+  background-color: rgba(20, 184, 166, 0.22);
+}
+html.dark :where(.bg-amber-100) {
+  background-color: rgba(245, 158, 11, 0.22);
+}
+html.dark :where(.bg-emerald-100) {
+  background-color: rgba(16, 185, 129, 0.22);
+}
+html.dark :where(.bg-rose-100) {
+  background-color: rgba(244, 63, 94, 0.22);
+}
+html.dark :where(.bg-indigo-100) {
+  background-color: rgba(99, 102, 241, 0.24);
+}
+
+html.dark :where(.border-teal-200, .border-teal-200\/80, .border-teal-300) {
+  border-color: rgba(45, 212, 191, 0.35);
+}
+html.dark :where(.border-amber-200, .border-amber-300, .border-amber-400) {
+  border-color: rgba(251, 191, 36, 0.35);
+}
+html.dark :where(.border-emerald-200, .border-emerald-300) {
+  border-color: rgba(52, 211, 153, 0.35);
+}
+html.dark :where(.border-rose-200, .border-rose-300) {
+  border-color: rgba(251, 113, 133, 0.35);
+}
+html.dark :where(.border-indigo-200, .border-indigo-300) {
+  border-color: rgba(129, 140, 248, 0.35);
+}
+
+html.dark :where(.ring-teal-200, .ring-teal-200\/80) {
+  --tw-ring-color: rgba(45, 212, 191, 0.35);
+}
+html.dark :where(.ring-rose-200) {
+  --tw-ring-color: rgba(251, 113, 133, 0.35);
+}
+
+html.dark :where(.text-teal-700, .text-teal-800, .text-teal-900) {
+  color: #5eead4;
+}
+html.dark :where(.text-amber-600, .text-amber-700, .text-amber-800, .text-amber-900) {
+  color: #fcd34d;
+}
+html.dark :where(.text-emerald-700, .text-emerald-800, .text-emerald-950) {
+  color: #6ee7b7;
+}
+html.dark :where(.text-rose-600, .text-rose-700, .text-rose-800, .text-rose-900, .text-rose-950) {
+  color: #fda4af;
+}
+html.dark :where(.text-indigo-700, .text-indigo-800, .text-indigo-900) {
+  color: #a5b4fc;
+}
+
+/* Gradient cards in Dark Mode (Streak, Subject Spotlight) */
+html.dark .from-amber-50,
+html.dark .from-amber-50\/90 {
+  --tw-gradient-from: rgba(245, 158, 11, 0.14);
+}
+html.dark .via-white {
+  --tw-gradient-via: #0f172a;
+}
+html.dark .to-teal-50 {
+  --tw-gradient-to: rgba(20, 184, 166, 0.14);
+}
+html.dark .to-orange-50\/60 {
+  --tw-gradient-to: rgba(249, 115, 22, 0.12);
+}
+
+/* Deadline Timer dark theme integration */
+html.dark .deadline-countdown-box {
+  color: #f1f5f9;
+}
+html.dark .deadline-mask-red {
+  background: #0f172a;
+  color: #fb7185;
+}
+html.dark .deadline-timer-svg rect[fill="#FFFFFF"] {
+  fill: #0f172a;
+}
+html.dark .deadline-timer-svg path[fill="#253041"],
+html.dark .deadline-timer-svg circle[fill="#253041"] {
+  fill: #cbd5e1;
+}
+html.dark .deadline-timer-svg path[fill="#DDE2E9"] {
+  fill: #334155;
+}
+
+/* D3 Chart readability in Dark Mode */
+html.dark svg .grid line {
+  stroke: #cbd5e1;
+}
+html.dark svg .domain,
+html.dark svg .tick line {
+  stroke: #475569;
+}
+html.dark svg .tick text {
+  fill: #94a3b8;
+}
+html.dark svg circle[fill="#ffffff"] {
+  fill: #0f172a;
+}
+
+/* Math Diagram container remains legible */
+html.dark .math-diagram-surface {
+  background-color: #f0fdfa;
+  border-color: #5eead4;
 }

@@ -120,6 +120,12 @@ export async function deleteStudentAccountAsAdmin(target: UserProfile): Promise<
   }
 
   try {
+    await deleteDoc(doc(db, 'weeklyGoals', targetUid));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `weeklyGoals/${targetUid}`);
+  }
+
+  try {
     await deleteDoc(doc(db, 'users', targetUid));
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, `users/${targetUid}`);
@@ -204,6 +210,12 @@ export async function deleteOwnAccount(authUser: User, profile: UserProfile): Pr
     await deleteDoc(doc(db, 'userCosmetics', uid));
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, `userCosmetics/${uid}`);
+  }
+
+  try {
+    await deleteDoc(doc(db, 'weeklyGoals', uid));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `weeklyGoals/${uid}`);
   }
 
   try {

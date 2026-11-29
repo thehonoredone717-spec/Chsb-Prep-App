@@ -35,8 +35,19 @@
       media="print"
       onload="this.media='all'"
     />
+    <script>
+      (function () {
+        try {
+          if (window.localStorage.getItem('g7_chsb_theme_v1') === 'dark') {
+            document.documentElement.classList.add('dark');
+            document.documentElement.dataset.theme = 'dark';
+            document.documentElement.style.colorScheme = 'dark';
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
-  <body class="bg-[#F8FAFC] text-slate-900 antialiased">
+  <body class="bg-[#F8FAFC] text-slate-900 dark:bg-[#090e1a] dark:text-slate-100 antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
