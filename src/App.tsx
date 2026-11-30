@@ -148,10 +148,11 @@ import {
   StoreBannerItem,
   StoreFrameItem,
   StoreTitleItem,
+  TELEGRAM_STARS_RECIPIENT,
   UserCosmetics,
-  XP_TOPUP_CARD_NUMBER,
   XpOrderRecord,
   XpOrderStatus,
+  computeAttemptXp,
   computeEarnedXp,
   computeSubjectStats,
   readLocalBlitzBest,
@@ -1087,11 +1088,14 @@ export default function App() {
             userName?: string;
             xpAmount?: number;
             priceSum?: number;
+            stars?: number;
             cardTarget?: string;
             payerName?: string;
+            telegramUsername?: string;
             cardLast4?: string;
             note?: string;
             receiptUrl?: string;
+            paymentMethod?: 'telegram_stars' | 'payme' | 'click';
             status?: XpOrderStatus;
             adminNote?: string;
             reviewedByUid?: string;
@@ -1111,12 +1115,26 @@ export default function App() {
             userName: raw.userName || raw.username || 'User',
             xpAmount: typeof raw.xpAmount === 'number' ? Math.round(raw.xpAmount) : 0,
             priceSum: typeof raw.priceSum === 'number' ? Math.round(raw.priceSum) : 0,
-            cardTarget: typeof raw.cardTarget === 'string' ? raw.cardTarget : XP_TOPUP_CARD_NUMBER,
+            ...(typeof raw.stars === 'number' && raw.stars > 0
+              ? { stars: Math.round(raw.stars) }
+              : {}),
+            cardTarget:
+              typeof raw.cardTarget === 'string' && raw.cardTarget
+                ? raw.cardTarget
+                : `Telegram Stars (${TELEGRAM_STARS_RECIPIENT})`,
             payerName: typeof raw.payerName === 'string' ? raw.payerName : '',
+            ...(typeof raw.telegramUsername === 'string' && raw.telegramUsername
+              ? { telegramUsername: raw.telegramUsername }
+              : {}),
             ...(typeof raw.cardLast4 === 'string' && raw.cardLast4 ? { cardLast4: raw.cardLast4 } : {}),
             ...(typeof raw.note === 'string' && raw.note ? { note: raw.note } : {}),
             ...(typeof raw.receiptUrl === 'string' && raw.receiptUrl
               ? { receiptUrl: raw.receiptUrl }
+              : {}),
+            ...(raw.paymentMethod === 'telegram_stars' ||
+            raw.paymentMethod === 'payme' ||
+            raw.paymentMethod === 'click'
+              ? { paymentMethod: raw.paymentMethod }
               : {}),
             status,
             ...(typeof raw.adminNote === 'string' && raw.adminNote ? { adminNote: raw.adminNote } : {}),
@@ -1744,34 +1762,88 @@ export default function App() {
   const handleRecordAttempt = (record: AttemptRecord) => {
     if (!authUser || !userProfile) return;
 
+    const uid = authUser.uid;
     const safeId = record.id.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 128);
+    const safeUsername = deriveUsernameFromUser(authUser, userProfile.username);
+    const safeStudentName = sanitizeDisplayName(userProfile.displayName, safeUsername);
     const safeTotal = Math.max(5, Math.min(25, Math.round(record.total || 25)));
+    const safeScore = Math.max(0, Math.min(safeTotal, Math.round(record.score)));
+    const safePct = Math.max(0, Math.min(100, Math.round(record.percentage)));
+    const safeGrade: 2 | 3 | 4 | 5 =
+      record.grade === 5 || record.grade === 4 || record.grade === 3 || record.grade === 2
+        ? record.grade
+        : safePct >= 86
+          ? 5
+          : safePct >= 71
+            ? 4
+            : safePct >= 56
+              ? 3
+              : 2;
+    const safeVariant =
+      (record.variant || '1-variant').trim().slice(0, VARIANT_MAX_LEN) || '1-variant';
+    const safeMode: 'practice' | 'exam' = record.mode === 'exam' ? 'exam' : 'practice';
+    const safeElapsed = Math.max(0, Math.min(86400, Math.round(record.elapsedSeconds || 0)));
+    const safeCompletedAt =
+      (record.completedAt || new Date().toISOString()).trim().slice(0, 40) ||
+      new Date().toISOString();
+
     const attemptPath = `attempts/${safeId}`;
     const region = sanitizeRegionName(userProfile.region);
     const city = sanitizeCityName(userProfile.city);
     const school = sanitizeSchoolName(userProfile.school);
-    const schoolKey = makeSchoolKey(region, city, school);
-    const schoolSubjectKey = schoolKey
-      ? makeSchoolSubjectKey(region, city, school, record.subjectId)
-      : '';
-    const payload = {
+    const schoolKey = region && city && school ? `${region}|${city}|${school}` : '';
+    const schoolSubjectKey = schoolKey ? `${schoolKey}|${record.subjectId}` : '';
+    const hasSchoolFields =
+      Boolean(region && city && school && schoolKey && schoolSubjectKey) &&
+      schoolKey.length <= 210 &&
+      schoolSubjectKey.length <= 230;
+
+    const localAttempt: AttemptRecord = {
       id: safeId,
-      userId: authUser.uid,
-      username: userProfile.username,
-      studentName: userProfile.displayName,
+      userId: uid,
+      username: safeUsername,
+      studentName: safeStudentName,
       subjectId: record.subjectId,
       difficulty: record.difficulty ?? 'easy',
-      variant: record.variant.slice(0, VARIANT_MAX_LEN),
-      mode: record.mode,
-      score: Math.max(0, Math.min(safeTotal, Math.round(record.score))),
+      variant: safeVariant,
+      mode: safeMode,
+      score: safeScore,
       total: safeTotal,
-      percentage: Math.max(0, Math.min(100, Math.round(record.percentage))),
-      grade: record.grade,
-      elapsedSeconds: Math.max(0, Math.min(86400, Math.round(record.elapsedSeconds))),
-      completedAt: record.completedAt.slice(0, 40),
+      percentage: safePct,
+      grade: safeGrade,
+      elapsedSeconds: safeElapsed,
+      completedAt: safeCompletedAt,
       cheated: Boolean(record.cheated),
       challengeMode: Boolean(record.challengeMode),
-      ...(schoolKey && schoolSubjectKey
+      ...(hasSchoolFields
+        ? {
+            region,
+            city,
+            school,
+            schoolKey,
+            schoolSubjectKey,
+          }
+        : {}),
+    };
+
+    const payload = {
+      id: safeId,
+      userId: uid,
+      username: safeUsername,
+      studentName: safeStudentName,
+      subjectId: localAttempt.subjectId,
+      difficulty: localAttempt.difficulty,
+      variant: safeVariant,
+      mode: safeMode,
+      score: safeScore,
+      total: safeTotal,
+      percentage: safePct,
+      grade: safeGrade,
+      elapsedSeconds: safeElapsed,
+      completedAt: safeCompletedAt,
+      cheated: localAttempt.cheated,
+      challengeMode: localAttempt.challengeMode,
+      ...(hasSchoolFields
         ? {
             region,
             city,
@@ -1783,6 +1855,44 @@ export default function App() {
       createdAt: serverTimestamp(),
     };
 
+    setHistory((prev) =>
+      prev.some((h) => h.id === safeId) ? prev : [localAttempt, ...prev]
+    );
+
+    const attemptXp = computeAttemptXp(localAttempt);
+    const nextPersonalHistory = personalHistory.some((h) => h.id === safeId)
+      ? personalHistory
+      : [localAttempt, ...personalHistory];
+    const nextEarnedXp = computeEarnedXp(nextPersonalHistory, blitzBest);
+    const nextSubjectStats = computeSubjectStats(nextPersonalHistory);
+    const existingDoc = cosmeticsMap[uid];
+    const existingPurchased = existingDoc?.purchasedXp ?? 0;
+    const nextTotalXp = Math.min(
+      5000000,
+      Math.max(
+        (existingDoc?.totalXp ?? 0) + attemptXp,
+        (existingDoc?.spentXp ?? 0) + attemptXp,
+        nextEarnedXp + existingPurchased
+      )
+    );
+    const nextStatsKey = serializeSubjectStats(nextSubjectStats);
+    const hasNextStats = Object.keys(nextSubjectStats).length > 0;
+    lastSyncedXpKeyRef.current = `${uid}:${nextTotalXp}:${nextStatsKey}:${existingDoc ? 'u' : 'c'}`;
+
+    if (attemptXp > 0 || hasNextStats) {
+      setCosmeticsMap((prev) => {
+        const current = prev[uid] ?? { ...EMPTY_USER_COSMETICS, uid };
+        return {
+          ...prev,
+          [uid]: {
+            ...current,
+            totalXp: Math.max(current.totalXp ?? 0, nextTotalXp),
+            ...(hasNextStats ? { subjectStats: nextSubjectStats } : {}),
+          },
+        };
+      });
+    }
+
     void (async () => {
       try {
         await setDoc(doc(db, 'attempts', safeId), payload);
@@ -1791,6 +1901,63 @@ export default function App() {
           handleFirestoreError(err, OperationType.CREATE, attemptPath);
         } catch (wrapped) {
           setFatalError(wrapped as Error);
+        }
+      }
+
+      if (attemptXp > 0 || hasNextStats) {
+        try {
+          const cosmeticsRef = doc(db, 'userCosmetics', uid);
+          let docExists = Boolean(existingDoc);
+          let persistedTotalXp = nextTotalXp;
+          if (!docExists) {
+            const snap = await getDoc(cosmeticsRef);
+            if (snap.exists()) {
+              docExists = true;
+              const rawData = snap.data() as {
+                totalXp?: number;
+                spentXp?: number;
+                purchasedXp?: number;
+              };
+              const remoteTotal =
+                typeof rawData.totalXp === 'number' ? Math.round(rawData.totalXp) : 0;
+              const remoteSpent =
+                typeof rawData.spentXp === 'number' ? Math.round(rawData.spentXp) : 0;
+              const remotePurchased =
+                typeof rawData.purchasedXp === 'number' ? Math.round(rawData.purchasedXp) : 0;
+              persistedTotalXp = Math.min(
+                5000000,
+                Math.max(
+                  remoteTotal + attemptXp,
+                  remoteSpent + attemptXp,
+                  nextEarnedXp + remotePurchased
+                )
+              );
+            }
+          }
+          if (!docExists) {
+            await setDoc(cosmeticsRef, {
+              uid,
+              ownedTitles: [],
+              ownedFrames: [],
+              ownedBanners: [],
+              equippedTitle: '',
+              equippedFrame: '',
+              equippedBanner: '',
+              spentXp: 0,
+              totalXp: persistedTotalXp,
+              ...(hasNextStats ? { subjectStats: nextSubjectStats } : {}),
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            });
+          } else {
+            await updateDoc(cosmeticsRef, {
+              totalXp: persistedTotalXp,
+              ...(hasNextStats ? { subjectStats: nextSubjectStats } : {}),
+              updatedAt: serverTimestamp(),
+            });
+          }
+        } catch (err) {
+          console.warn('Could not add attempt XP to userCosmetics:', err);
         }
       }
     })();

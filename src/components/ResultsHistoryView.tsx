@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   Award,
   BarChart3,
+  Coins,
   Download,
   FileText,
   Printer,
@@ -17,7 +18,7 @@ import { UserProfile, isGulasalStudent, isNavPsStudent } from '../firebase';
 import { QuizSectionKind, SubjectId, UILanguage } from '../types/quiz';
 import { generateSchoolPdfReport } from '../utils/generateSchoolPdfReport';
 import { formatTime, getDifficultyLabel, getGradeLabel } from '../utils/quizEngine';
-import { UserCosmetics } from '../utils/xpAndStore';
+import { UserCosmetics, computeAttemptXp } from '../utils/xpAndStore';
 import { CertificateModal } from './CertificateModal';
 import { SubjectGradeChart } from './SubjectGradeChart';
 import { TeacherScope } from './TopBar';
@@ -139,6 +140,9 @@ export function ResultsHistoryView({
   const filteredHistory = useMemo(() => {
     if (isSchoolScopedTeacher && !teacherHasAssignedSchool) return [];
     return history.filter((item) => {
+      if (!isAnyTeacher && currentUser?.uid && item.userId && item.userId !== currentUser.uid) {
+        return false;
+      }
       if (isSchoolScopedTeacher) {
         const studentProfile = item.userId ? userByUid.get(item.userId) : undefined;
         const matchesItem = isSameSchoolIdentity(item, currentUser);
@@ -218,8 +222,9 @@ export function ResultsHistoryView({
     const fivePct = total > 0 ? Math.round((gradeFives / total) * 100) : 0;
     const fourPct = total > 0 ? Math.round((gradeFours / total) * 100) : 0;
     const threePct = total > 0 ? Math.max(0, 100 - fivePct - fourPct) : 0;
+    const totalTestXp = filteredHistory.reduce((sum, item) => sum + computeAttemptXp(item), 0);
 
-    return { total, uniqueStudents, avgPct, gradeFives, gradeFours, gradeThrees, fivePct, fourPct, threePct };
+    return { total, uniqueStudents, avgPct, gradeFives, gradeFours, gradeThrees, fivePct, fourPct, threePct, totalTestXp };
   }, [filteredHistory]);
 
   // Top 3 Scholars / Leaderboard
@@ -413,7 +418,7 @@ export function ResultsHistoryView({
 
       {/* Summary Stats Cards */}
       <div className="space-y-4">
-        {isAnyTeacher && (
+        {isAnyTeacher ? (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
               <p className="text-xs font-medium text-slate-500">{copy.totalAttempts}</p>
@@ -437,6 +442,38 @@ export function ResultsHistoryView({
               <p className="text-xs font-medium text-slate-500">{copy.gradeFiveCount}</p>
               <p className="font-mono-num mt-1 text-2xl font-bold text-emerald-700">
                 {teacherStats.gradeFives}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+              <p className="text-xs font-medium text-slate-500">
+                {uz ? 'Topshirilgan testlar' : 'Completed Tests'}
+              </p>
+              <p className="font-mono-num mt-1 text-2xl font-bold text-slate-900">
+                {teacherStats.total}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+              <p className="text-xs font-medium text-slate-500">{copy.averagePct}</p>
+              <p className="font-mono-num mt-1 text-2xl font-bold text-teal-700">
+                {teacherStats.avgPct}%
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+              <p className="text-xs font-medium text-slate-500">{copy.gradeFiveCount}</p>
+              <p className="font-mono-num mt-1 text-2xl font-bold text-emerald-700">
+                {teacherStats.gradeFives}
+              </p>
+            </div>
+            <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4 shadow-xs">
+              <p className="text-xs font-medium text-amber-800">
+                {uz ? 'Testlardan olingan XP' : 'Test XP Earned'}
+              </p>
+              <p className="font-mono-num mt-1 flex items-center gap-1.5 text-2xl font-bold text-amber-700">
+                <Coins className="h-5 w-5 text-amber-600" aria-hidden="true" />
+                <span>+{teacherStats.totalTestXp.toLocaleString()} XP</span>
               </p>
             </div>
           </div>
@@ -509,7 +546,13 @@ export function ResultsHistoryView({
               <div className="flex items-center gap-2">
                 <Trophy className="h-4 w-4 text-amber-500" />
                 <h3 className="font-display text-sm font-bold text-slate-900">
-                  {uz ? 'Eng Yuqori Natijalar (Top Scholars)' : 'Honor Roll (Top Scholars)'}
+                  {isAnyTeacher
+                    ? uz
+                      ? 'Eng Yuqori Natijalar (Top Scholars)'
+                      : 'Honor Roll (Top Scholars)'
+                    : uz
+                      ? 'Eng Yaxshi Natijalarim (Top 3)'
+                      : 'My Best Results (Top 3)'}
                 </h3>
               </div>
 
@@ -671,6 +714,7 @@ export function ResultsHistoryView({
                   <th className="px-4 py-3">{copy.modeCol}</th>
                   <th className="px-4 py-3">{copy.scoreLabel}</th>
                   <th className="px-4 py-3">{copy.gradeLabel}</th>
+                  <th className="px-4 py-3">XP</th>
                   <th className="px-4 py-3">{copy.timeLabel}</th>
                   <th className="px-4 py-3">{copy.dateCol}</th>
                   <th className="px-4 py-3 text-center print:hidden">
@@ -784,6 +828,20 @@ export function ResultsHistoryView({
                         >
                           {item.grade} {item.grade === 5 ? "(A'lo)" : item.grade === 4 ? '(Yaxshi)' : ''}
                         </span>
+                      </td>
+                      <td className="font-mono-num px-4 py-3">
+                        {(() => {
+                          const xp = computeAttemptXp(item);
+                          return xp > 0 ? (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 text-xs font-extrabold text-amber-800">
+                              +{xp} XP
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-500">
+                              0 XP
+                            </span>
+                          );
+                        })()}
                       </td>
                       <td className="font-mono-num px-4 py-3 text-slate-600">
                         {formatTime(item.elapsedSeconds)}

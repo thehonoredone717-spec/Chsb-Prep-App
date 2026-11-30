@@ -11,6 +11,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Coins,
   KeyRound,
   Loader2,
   Lock,
@@ -81,6 +82,7 @@ import {
 } from '../utils/fullscreen';
 import { SharedResultPayload } from '../utils/messenger';
 import { useWarningsPaused } from '../utils/warningPause';
+import { computeAttemptXp, getSpotlightSubject } from '../utils/xpAndStore';
 
 interface AssignedSlot {
   docId: string;
@@ -563,6 +565,7 @@ export function QuizSection({
   const [rotationCount, setRotationCount] = useState<number>(0);
   const [pendingSwitchAction, setPendingSwitchAction] = useState<(() => void) | null>(null);
   const [challengeMode, setChallengeMode] = useState<boolean>(false);
+  const [lastEarnedXp, setLastEarnedXp] = useState<number>(0);
   const [quizTipsOpen, setQuizTipsOpen] = useState<boolean>(false);
   const confettiFiredRef = useRef<boolean>(false);
 
@@ -806,6 +809,7 @@ export function QuizSection({
       setCurrentIndex(0);
       setStarted(false);
       setSubmitted(false);
+      setLastEarnedXp(0);
       setElapsedSeconds(0);
       setReviewFilter('all');
       setRotationCount(0);
@@ -821,6 +825,7 @@ export function QuizSection({
     setCurrentIndex(0);
     setStarted(false);
     setSubmitted(false);
+    setLastEarnedXp(0);
     setElapsedSeconds(0);
     setReviewFilter('all');
     setRotationCount(0);
@@ -855,6 +860,7 @@ export function QuizSection({
     setCurrentIndex(0);
     setStarted(false);
     setSubmitted(false);
+    setLastEarnedXp(0);
     setElapsedSeconds(0);
     setReviewFilter('all');
     setRotationCount((c) => c + 1);
@@ -990,6 +996,7 @@ export function QuizSection({
     setCurrentIndex(0);
     setStarted(false);
     setSubmitted(false);
+    setLastEarnedXp(0);
     setElapsedSeconds(0);
     setReviewFilter('all');
     setRotationCount((c) => c + 1);
@@ -1011,6 +1018,7 @@ export function QuizSection({
     setCurrentIndex(0);
     setStarted(false);
     setSubmitted(false);
+    setLastEarnedXp(0);
     setElapsedSeconds(0);
     setReviewFilter('all');
     setRotationCount((c) => c + 1);
@@ -1240,7 +1248,7 @@ export function QuizSection({
     const pct = Math.round((correct / totalQ) * 100);
     const { grade } = gradeOf(pct);
 
-    onRecordAttempt({
+    const attemptRecord: AttemptRecord = {
       id: `${subject.id}-${Date.now()}`,
       subjectId: subject.id,
       difficulty,
@@ -1253,7 +1261,10 @@ export function QuizSection({
       elapsedSeconds,
       completedAt: new Date().toISOString(),
       ...(challengeMode ? { challengeMode: true } : {}),
-    });
+    };
+
+    setLastEarnedXp(computeAttemptXp(attemptRecord));
+    onRecordAttempt(attemptRecord);
     playSound('complete');
     setSubmitted(true);
   };
@@ -1281,6 +1292,7 @@ export function QuizSection({
 
     const totalQ = Math.max(1, questions.length);
     const { grade } = gradeOf(0);
+    setLastEarnedXp(0);
     onRecordAttempt({
       id: `${subject.id}-${Date.now()}`,
       subjectId: subject.id,
@@ -3078,7 +3090,7 @@ export function QuizSection({
               </div>
             </div>
 
-            <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
                 <p className="text-xs font-medium text-slate-500">{copy.scoreLabel}</p>
                 <p className="font-mono-num mt-1 text-3xl font-bold text-slate-900">
@@ -3110,6 +3122,26 @@ export function QuizSection({
                 <p className="font-mono-num mt-1 text-3xl font-bold text-slate-900">
                   {formatTime(elapsedSeconds)}
                 </p>
+              </div>
+              <div className="col-span-2 rounded-lg border border-amber-200 bg-amber-50 p-4 sm:col-span-1">
+                <p className="flex items-center gap-1 text-xs font-semibold text-amber-800">
+                  <Coins className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{lang === 'uz' ? 'Olingan XP' : 'XP Earned'}</span>
+                </p>
+                <p className="font-mono-num mt-1 text-3xl font-bold text-amber-900">
+                  +{lastEarnedXp.toLocaleString()}
+                </p>
+                {!forcedZero &&
+                  (challengeMode || getSpotlightSubject() === subject.id) && (
+                    <p className="mt-0.5 text-[11px] font-semibold text-amber-700">
+                      {[
+                        challengeMode ? '2x Challenge' : null,
+                        getSpotlightSubject() === subject.id ? '1.5x Spotlight' : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                  )}
               </div>
             </div>
 

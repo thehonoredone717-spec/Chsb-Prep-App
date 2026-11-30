@@ -272,8 +272,8 @@ service cloud.firestore {
         && (!('region' in data) || (data.region is string && data.region.size() >= 1 && data.region.size() <= 60))
         && (!('city' in data) || (data.city is string && data.city.size() >= 1 && data.city.size() <= 60))
         && (!('school' in data) || (data.school is string && data.school.size() >= 1 && data.school.size() <= 80))
-        && (!('schoolKey' in data) || (data.schoolKey is string && data.schoolKey.size() >= 3 && data.schoolKey.size() <= 200))
-        && (!('schoolSubjectKey' in data) || (data.schoolSubjectKey is string && data.schoolSubjectKey.size() >= 5 && data.schoolSubjectKey.size() <= 220))
+        && (!('schoolKey' in data) || (data.schoolKey is string && data.schoolKey.size() >= 3 && data.schoolKey.size() <= 210))
+        && (!('schoolSubjectKey' in data) || (data.schoolSubjectKey is string && data.schoolSubjectKey.size() >= 5 && data.schoolSubjectKey.size() <= 230))
         && (
           (!('region' in data) && !('city' in data) && !('school' in data) && !('schoolKey' in data) && !('schoolSubjectKey' in data))
           || ('region' in data && 'city' in data && 'school' in data && 'schoolKey' in data && 'schoolSubjectKey' in data
@@ -720,7 +720,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'id', 'userId', 'username', 'userName',
-          'xpAmount', 'priceSum', 'cardTarget', 'payerName',
+          'xpAmount', 'priceSum', 'stars', 'cardTarget', 'payerName', 'telegramUsername',
           'cardLast4', 'note', 'receiptUrl', 'paymentMethod',
           'status', 'adminNote', 'reviewedByUid',
           'createdAt', 'updatedAt'
@@ -741,12 +741,14 @@ service cloud.firestore {
         && data.userName.size() <= 60
         && data.xpAmount is int
         && data.priceSum is int
+        && (!('stars' in data) || (data.stars is int && data.stars in [25, 50, 100, 500]))
         && isValidXpPackage(data.xpAmount, data.priceSum)
         && data.cardTarget is string
         && (data.cardTarget == 'Telegram Stars' || data.cardTarget == '@Mr_Gojo' || data.cardTarget == 'Telegram Stars (@Mr_Gojo)' || data.cardTarget == 'Payme' || data.cardTarget == 'Click')
         && data.payerName is string
         && data.payerName.size() >= 1
         && data.payerName.size() <= 60
+        && (!('telegramUsername' in data) || (data.telegramUsername is string && data.telegramUsername.size() >= 4 && data.telegramUsername.size() <= 33 && data.telegramUsername.matches('^@[A-Za-z0-9_]{3,32}$')))
         && (!('cardLast4' in data) || (data.cardLast4 is string && (data.cardLast4 == '' || data.cardLast4.matches('^[0-9]{4}$'))))
         && (!('note' in data) || (data.note is string && data.note.size() <= 300))
         && (!('receiptUrl' in data) || (data.receiptUrl is string && data.receiptUrl.size() <= 60000 && (data.receiptUrl == '' || data.receiptUrl.matches('^data:image/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$'))))
@@ -1256,6 +1258,7 @@ service cloud.firestore {
         && isValidId(orderId)
         && isValidXpOrder(incoming(), orderId)
         && incoming().userId == request.auth.uid
+        && 'telegramUsername' in incoming()
         && incoming().status == 'pending'
         && !('adminNote' in incoming())
         && !('reviewedByUid' in incoming())

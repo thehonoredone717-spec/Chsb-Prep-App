@@ -178,12 +178,12 @@
         "schoolKey": {
           "type": "string",
           "minLength": 3,
-          "maxLength": 200
+          "maxLength": 210
         },
         "schoolSubjectKey": {
           "type": "string",
           "minLength": 5,
-          "maxLength": 220
+          "maxLength": 230
         },
         "createdAt": {
           "type": "string",
@@ -734,15 +734,26 @@
         "priceSum": {
           "type": "integer"
         },
+        "stars": {
+          "type": "integer",
+          "description": "Telegram Stars price tier (25, 50, 100, or 500)"
+        },
         "cardTarget": {
           "type": "string",
-          "minLength": 19,
-          "maxLength": 19
+          "minLength": 3,
+          "maxLength": 60
         },
         "payerName": {
           "type": "string",
           "minLength": 1,
           "maxLength": 60
+        },
+        "telegramUsername": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 33,
+          "pattern": "^@[A-Za-z0-9_]{3,32}$",
+          "description": "Buyer Telegram username (e.g., @student_tg) to verify Telegram Stars transfer"
         },
         "cardLast4": {
           "type": "string",
@@ -755,6 +766,11 @@
         "receiptUrl": {
           "type": "string",
           "maxLength": 60000
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["telegram_stars", "stars", "payme", "click"],
+          "description": "Payment channel used for the XP top-up order"
         },
         "status": {
           "type": "string",

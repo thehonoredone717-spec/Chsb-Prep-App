@@ -126,6 +126,7 @@ export interface XpOrderRecord {
   stars?: number;
   cardTarget: string;
   payerName: string;
+  telegramUsername?: string;
   cardLast4?: string;
   note?: string;
   receiptUrl?: string;
@@ -1269,7 +1270,11 @@ export function getSpotlightSubject(dateStr: string = new Date().toISOString().s
 
 export function computeAttemptXp(item: AttemptRecord): number {
   if (item.cheated) return 0;
-  const base = item.score * 6 + (item.grade === 5 ? 40 : item.grade === 4 ? 15 : 0);
+  const completionBonus = 10;
+  const base =
+    completionBonus +
+    item.score * 6 +
+    (item.grade === 5 ? 40 : item.grade === 4 ? 15 : 0);
   const challengeMultiplier = item.challengeMode ? 2 : 1;
   const dateStr = item.completedAt
     ? item.completedAt.slice(0, 10)

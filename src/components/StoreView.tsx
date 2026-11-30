@@ -669,6 +669,11 @@ export function StoreView({
 
                       <p className="text-xs text-slate-600 dark:text-slate-300">
                         {order.cardTarget || 'Telegram Stars'} · {dateStr}
+                        {order.telegramUsername && (
+                          <span className="ml-2 inline-flex items-center rounded bg-sky-100 px-1.5 py-0.5 font-mono text-[11px] font-bold text-sky-800 dark:bg-sky-950/60 dark:text-sky-300">
+                            {order.telegramUsername}
+                          </span>
+                        )}
                         {isFullAdmin && (
                           <span className="ml-2 font-semibold text-teal-700 dark:text-teal-400">
                             ({order.userName} @{order.username})

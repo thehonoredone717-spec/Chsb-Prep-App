@@ -101,6 +101,7 @@ export function BuyXpSection({
 
   const [selectedPkgId, setSelectedPkgId] = useState<string>(XP_PACKAGES[2].id);
   const [copiedUsername, setCopiedUsername] = useState(false);
+  const [buyerTelegramUsername, setBuyerTelegramUsername] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -145,9 +146,28 @@ export function BuyXpSection({
     return xpOrders.filter((o) => o.userId === userProfile.uid);
   }, [xpOrders, isFullAdmin, adminFilter, userProfile.uid]);
 
+  const normalizeBuyerTelegram = (raw: string): string | null => {
+    const cleaned = raw.trim().replace(/^@+/, '').replace(/\s+/g, '');
+    if (!/^[A-Za-z0-9_]{3,32}$/.test(cleaned)) {
+      return null;
+    }
+    return `@${cleaned}`;
+  };
+
   const handleCheckoutSubmit = async () => {
     setSubmitError(null);
     setSubmitSuccess(null);
+
+    const normalizedTg = normalizeBuyerTelegram(buyerTelegramUsername);
+    if (!normalizedTg) {
+      setSubmitError(
+        uz
+          ? 'Iltimos, Telegram usernameingizni kiriting (masalan: @ali_student, kamida 3 ta harf/raqam/_).'
+          : 'Please enter a valid Telegram username (e.g., @ali_student, 3–32 letters, numbers, or _).'
+      );
+      return;
+    }
+
     const orderId = `xpo_${userProfile.uid.slice(0, 12)}_${Date.now()}_${Math.random()
       .toString(36)
       .slice(2, 7)}`;
@@ -162,8 +182,12 @@ export function BuyXpSection({
       stars: selectedPkg.stars,
       cardTarget: `Telegram Stars (${TELEGRAM_STARS_RECIPIENT})`,
       paymentMethod: 'telegram_stars',
-      payerName: sanitizeDisplayName(userProfile.displayName, `@${userProfile.username || 'student'}`),
-      note: `Telegram Stars transfer to ${TELEGRAM_STARS_RECIPIENT} (${selectedPkg.stars} Stars for ${selectedPkg.xpAmount} XP)`,
+      payerName: sanitizeDisplayName(userProfile.displayName, normalizedTg),
+      telegramUsername: normalizedTg,
+      note: `From ${normalizedTg} to ${TELEGRAM_STARS_RECIPIENT} (${selectedPkg.stars} Stars for ${selectedPkg.xpAmount} XP)`.slice(
+        0,
+        300
+      ),
       status: 'pending',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -185,6 +209,7 @@ export function BuyXpSection({
         // clipboard access
       }
 
+      setBuyerTelegramUsername('');
       setShowCheckoutModal(false);
 
       // Automatically open Telegram recipient in new tab
@@ -196,8 +221,8 @@ export function BuyXpSection({
 
       setSubmitSuccess(
         uz
-          ? `Telegram ochildi (${TELEGRAM_STARS_RECIPIENT}) va buyurtmangiz qabul qilindi! Stars o‘tkazmasi tekshirilgach, hisobingizga +${selectedPkg.xpAmount.toLocaleString()} XP yuklanadi.`
-          : `Telegram profile ${TELEGRAM_STARS_RECIPIENT} opened and order submitted! Once Stars transfer is verified, +${selectedPkg.xpAmount.toLocaleString()} XP will be credited.`
+          ? `Telegram ochildi (${TELEGRAM_STARS_RECIPIENT}) va ${normalizedTg} uchun buyurtmangiz qabul qilindi! Stars o‘tkazmasi tekshirilgach, hisobingizga +${selectedPkg.xpAmount.toLocaleString()} XP yuklanadi.`
+          : `Telegram profile ${TELEGRAM_STARS_RECIPIENT} opened and order submitted for ${normalizedTg}! Once Stars transfer is verified, +${selectedPkg.xpAmount.toLocaleString()} XP will be credited.`
       );
     } catch (err) {
       try {
@@ -681,6 +706,7 @@ export function BuyXpSection({
               type="button"
               onClick={() => {
                 playSound('click');
+                setSubmitError(null);
                 setShowCheckoutModal(true);
               }}
               className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-600 via-sky-500 to-indigo-600 px-6 text-sm font-extrabold text-white shadow-md transition-transform hover:scale-[1.01] hover:shadow-lg hover:from-sky-500 hover:to-indigo-500"
@@ -828,6 +854,11 @@ export function BuyXpSection({
                       <p className="text-xs text-slate-700 dark:text-slate-200">
                         <span className="font-bold">{order.userName}</span>{' '}
                         <span className="text-slate-500 dark:text-slate-400">@{order.username}</span>
+                        {order.telegramUsername && (
+                          <span className="ml-2 inline-flex items-center gap-1 rounded bg-sky-100 px-1.5 py-0.5 font-mono text-[11px] font-bold text-sky-800 dark:bg-sky-950/60 dark:text-sky-300">
+                            TG: {order.telegramUsername}
+                          </span>
+                        )}
                         {order.note && (
                           <span className="ml-2 text-slate-500 dark:text-slate-400 italic">
                             ({order.note})
@@ -982,98 +1013,138 @@ export function BuyXpSection({
               </button>
             </div>
 
-            <div className="mt-4 space-y-4">
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-800/60">
-                <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400">
-                  <span>{uz ? 'Tanlangan paket' : 'Selected Package'}</span>
-                  <span>{uz ? 'Stars miqdori' : 'Stars Amount'}</span>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleCheckoutSubmit();
+                }}
+                className="mt-4 space-y-4"
+              >
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-800/60">
+                  <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400">
+                    <span>{uz ? 'Tanlangan paket' : 'Selected Package'}</span>
+                    <span>{uz ? 'Stars miqdori' : 'Stars Amount'}</span>
+                  </div>
+                  <div className="mt-1 flex justify-between font-display text-base font-extrabold text-slate-900 dark:text-white">
+                    <span className="text-teal-700 dark:text-teal-400">
+                      +{selectedPkg.xpAmount.toLocaleString()} XP
+                    </span>
+                    <span className="font-mono-num text-amber-600 dark:text-amber-400">
+                      {formatStars(selectedPkg.stars)}
+                    </span>
+                  </div>
                 </div>
-                <div className="mt-1 flex justify-between font-display text-base font-extrabold text-slate-900 dark:text-white">
-                  <span className="text-teal-700 dark:text-teal-400">
-                    +{selectedPkg.xpAmount.toLocaleString()} XP
-                  </span>
-                  <span className="font-mono-num text-amber-600 dark:text-amber-400">
-                    {formatStars(selectedPkg.stars)}
-                  </span>
-                </div>
-              </div>
 
-              {/* Recipient Details in Modal */}
-              <div className="rounded-xl border border-sky-200 bg-sky-50/90 p-4 text-xs dark:border-sky-800 dark:bg-sky-950/50">
-                <div className="flex items-center justify-between border-b border-sky-100 pb-2 dark:border-sky-800/80">
-                  <span className="font-semibold text-slate-600 dark:text-slate-300">
-                    {uz ? 'Telegram qabul qiluvchi:' : 'Telegram Recipient:'}
-                  </span>
-                  <span className="font-mono font-bold text-slate-900 dark:text-white">
-                    {TELEGRAM_STARS_RECIPIENT}
-                  </span>
+                {/* Buyer Telegram Username Input (Required) */}
+                <div>
+                  <label
+                    htmlFor="buyer-telegram-username"
+                    className="block text-xs font-bold text-slate-800 dark:text-slate-100"
+                  >
+                    {uz ? 'Sizning Telegram usernameingiz' : 'Your Telegram Username'}{' '}
+                    <span className="text-rose-600">*</span>
+                  </label>
+                  <div className="relative mt-1.5">
+                    <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center font-mono text-sm font-bold text-slate-400">
+                      @
+                    </span>
+                    <input
+                      id="buyer-telegram-username"
+                      type="text"
+                      required
+                      autoFocus
+                      maxLength={33}
+                      value={buyerTelegramUsername.replace(/^@+/, '')}
+                      onChange={(e) => {
+                        setBuyerTelegramUsername(e.target.value.replace(/^@+/, '').replace(/\s+/g, ''));
+                        if (submitError) setSubmitError(null);
+                      }}
+                      placeholder={uz ? 'masalan: ali_student' : 'e.g. ali_student'}
+                      className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-8 pr-3 font-mono text-sm font-semibold text-slate-900 placeholder:font-sans placeholder:font-normal placeholder:text-slate-400 focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-600/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    />
+                  </div>
+                  <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                    {uz
+                      ? `Admin Stars o‘tkazmasini sizning @usernameingiz orqali tasdiqlaydi.`
+                      : `The admin uses your @username to verify your Stars transfer.`}
+                  </p>
                 </div>
-                <div className="mt-2.5 flex items-center justify-between">
-                  <span className="font-semibold text-slate-600 dark:text-slate-300">
-                    {uz ? 'Username nusxalash:' : 'Copy Username:'}
-                  </span>
+
+                {/* Recipient Details in Modal */}
+                <div className="rounded-xl border border-sky-200 bg-sky-50/90 p-4 text-xs dark:border-sky-800 dark:bg-sky-950/50">
+                  <div className="flex items-center justify-between border-b border-sky-100 pb-2 dark:border-sky-800/80">
+                    <span className="font-semibold text-slate-600 dark:text-slate-300">
+                      {uz ? 'Telegram qabul qiluvchi:' : 'Telegram Recipient:'}
+                    </span>
+                    <span className="font-mono font-bold text-slate-900 dark:text-white">
+                      {TELEGRAM_STARS_RECIPIENT}
+                    </span>
+                  </div>
+                  <div className="mt-2.5 flex items-center justify-between">
+                    <span className="font-semibold text-slate-600 dark:text-slate-300">
+                      {uz ? 'Username nusxalash:' : 'Copy Username:'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleCopyRecipient}
+                      className="inline-flex items-center rounded-md border border-sky-300 bg-white px-2.5 py-1 text-xs font-bold text-sky-700 hover:bg-sky-100 dark:border-sky-700 dark:bg-slate-800 dark:text-sky-300"
+                    >
+                      {copiedUsername ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
+                      <span className="ml-1">{copiedUsername ? (uz ? 'Nusxalandi' : 'Copied') : (uz ? 'Nusxa' : 'Copy')}</span>
+                    </button>
+                  </div>
+                  <p className="mt-2.5 text-[11px] leading-relaxed text-sky-900 dark:text-sky-200">
+                    {uz
+                      ? `«Telegramda ${TELEGRAM_STARS_RECIPIENT} ga o‘tish» bosilganda ${TELEGRAM_STARS_RECIPIENT} avtomatik nusxalanadi va Telegram profili ochiladi.`
+                      : `Clicking below will automatically copy ${TELEGRAM_STARS_RECIPIENT} and open their profile in Telegram.`}
+                  </p>
+                </div>
+
+                <div className="text-xs text-slate-600 dark:text-slate-300">
+                  <p className="font-semibold text-slate-900 dark:text-white">
+                    {uz ? 'Buyurtmachi akkaunti:' : 'Ordering Account:'}
+                  </p>
+                  <p className="mt-0.5">
+                    {userProfile.displayName} ({userProfile.email || `@${userProfile.username}`})
+                  </p>
+                </div>
+
+                {submitError && (
+                  <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-200">
+                    {submitError}
+                  </div>
+                )}
+
+                <div className="flex gap-2.5 pt-2">
                   <button
                     type="button"
-                    onClick={handleCopyRecipient}
-                    className="inline-flex items-center rounded-md border border-sky-300 bg-white px-2.5 py-1 text-xs font-bold text-sky-700 hover:bg-sky-100 dark:border-sky-700 dark:bg-slate-800 dark:text-sky-300"
+                    disabled={submitting}
+                    onClick={() => setShowCheckoutModal(false)}
+                    className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                   >
-                    {copiedUsername ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
-                    <span className="ml-1">{copiedUsername ? (uz ? 'Nusxalandi' : 'Copied') : (uz ? 'Nusxa' : 'Copy')}</span>
+                    {uz ? 'Bekor qilish' : 'Cancel'}
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="inline-flex min-h-[44px] flex-[2] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 px-4 text-xs font-extrabold text-white shadow-md transition-all hover:from-sky-700 hover:to-indigo-700 disabled:opacity-60"
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                    <span>
+                      {submitting
+                        ? uz
+                          ? 'O‘tilmoqda...'
+                          : 'Redirecting...'
+                        : uz
+                          ? `Telegramda @Mr_Gojo ga o‘tish · ${formatStars(selectedPkg.stars)}`
+                          : `Open Telegram @Mr_Gojo · ${formatStars(selectedPkg.stars)}`}
+                    </span>
                   </button>
                 </div>
-                <p className="mt-2.5 text-[11px] leading-relaxed text-sky-900 dark:text-sky-200">
-                  {uz
-                    ? `«Telegramda ${TELEGRAM_STARS_RECIPIENT} ga o‘tish» bosilganda ${TELEGRAM_STARS_RECIPIENT} avtomatik nusxalanadi va Telegram profili ochiladi.`
-                    : `Clicking below will automatically copy ${TELEGRAM_STARS_RECIPIENT} and open their profile in Telegram.`}
-                </p>
-              </div>
-
-              <div className="text-xs text-slate-600 dark:text-slate-300">
-                <p className="font-semibold text-slate-900 dark:text-white">
-                  {uz ? 'Buyurtmachi akkaunti:' : 'Ordering Account:'}
-                </p>
-                <p className="mt-0.5">
-                  {userProfile.displayName} ({userProfile.email || `@${userProfile.username}`})
-                </p>
-              </div>
-
-              {submitError && (
-                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-200">
-                  {submitError}
-                </div>
-              )}
-
-              <div className="flex gap-2.5 pt-2">
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={() => setShowCheckoutModal(false)}
-                  className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                >
-                  {uz ? 'Bekor qilish' : 'Cancel'}
-                </button>
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={() => void handleCheckoutSubmit()}
-                  className="inline-flex min-h-[44px] flex-[2] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 px-4 text-xs font-extrabold text-white shadow-md transition-all hover:from-sky-700 hover:to-indigo-700"
-                >
-                  <Send className="h-3.5 w-3.5" />
-                  <span>
-                    {submitting
-                      ? uz
-                        ? 'O‘tilmoqda...'
-                        : 'Redirecting...'
-                      : uz
-                        ? `Telegramda @Mr_Gojo ga o‘tish · ${formatStars(selectedPkg.stars)}`
-                        : `Open Telegram @Mr_Gojo · ${formatStars(selectedPkg.stars)}`}
-                  </span>
-                </button>
-              </div>
+              </form>
             </div>
           </div>
-        </div>
-      )}
+        )}
     </div>
   );
 }
