@@ -452,8 +452,8 @@ export function ProfileView({
     if (isStudent && !isValidGradeLevel(gradeLevel)) {
       setSaveError(
         uz
-          ? 'Sinfingizni tanlang (5, 6 yoki 7-sinf).'
-          : 'Please select your grade level (5, 6, or 7).'
+          ? 'Sinfingizni tanlang (5, 6, 7-01 yoki 7-02 sinf).'
+          : 'Please select your grade level (5, 6, 7-01, or 7-02).'
       );
       return;
     }
@@ -738,12 +738,18 @@ export function ProfileView({
                   <span className="font-semibold text-teal-700 dark:text-teal-400">
                     {roleLabel}
                   </span>
-                  {isStudent && userProfile.gradeLevel && (
+                  {isStudent && (
                     <>
                       <span aria-hidden="true"> · </span>
-                      <span className="font-semibold text-slate-700 dark:text-slate-300">
-                        {getGradeLabel(userProfile.gradeLevel, lang)}
-                      </span>
+                      {userProfile.gradeLevel ? (
+                        <span className="font-semibold text-slate-700 dark:text-slate-300">
+                          {getGradeLabel(userProfile.gradeLevel, lang)}
+                        </span>
+                      ) : (
+                        <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                          {uz ? 'Sinf tanlanmagan' : 'Class not set'}
+                        </span>
+                      )}
                     </>
                   )}
                 </p>
@@ -1158,10 +1164,17 @@ export function ProfileView({
 
             {isStudent && (
               <div>
-                <span className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  {uz ? 'Sinfingiz' : 'Grade Level'}
-                </span>
-                <div className="grid grid-cols-3 gap-2.5">
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <span className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                    {uz ? 'Sinfingiz (Majburiy)' : 'Your Class / Grade (Required)'}
+                  </span>
+                  {!isValidGradeLevel(gradeLevel) && (
+                    <span className="rounded bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                      {uz ? 'Sinfingizni tanlang va saqlang' : 'Select your class & save'}
+                    </span>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                   {GRADE_LEVELS.map((g) => {
                     const active = gradeLevel === g;
                     return (

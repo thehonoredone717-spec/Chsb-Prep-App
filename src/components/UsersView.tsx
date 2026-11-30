@@ -63,6 +63,7 @@ export function UsersView({
 
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('all');
+  const [gradeFilter, setGradeFilter] = useState<'all' | 'unassigned' | GradeLevel>('all');
   const [savingUid, setSavingUid] = useState<string | null>(null);
   const [savedUid, setSavedUid] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -105,8 +106,18 @@ export function UsersView({
       if (roleFilter !== 'all' && u.role !== roleFilter) {
         return false;
       }
+      if (gradeFilter !== 'all') {
+        if (u.role !== 'student') return false;
+        if (gradeFilter === 'unassigned') {
+          if (isValidGradeLevel(u.gradeLevel)) return false;
+        } else if (u.gradeLevel !== gradeFilter) {
+          return false;
+        }
+      }
       if (!q) return true;
-      const gradeText = u.gradeLevel ? `${u.gradeLevel}-sinf grade ${u.gradeLevel}` : '';
+      const gradeText = u.gradeLevel
+        ? `${u.gradeLevel}-sinf ${u.gradeLevel} sinf grade ${u.gradeLevel}`
+        : '';
       return (
         u.displayName.toLowerCase().includes(q) ||
         u.username.toLowerCase().includes(q) ||
@@ -117,7 +128,7 @@ export function UsersView({
         gradeText.toLowerCase().includes(q)
       );
     });
-  }, [realUsers, roleFilter, searchQuery]);
+  }, [realUsers, roleFilter, gradeFilter, searchQuery]);
 
   const isRowProtected = (u: UserProfile) =>
     u.uid === currentUser.uid || u.email?.toLowerCase() === OWNER_EMAIL;
@@ -472,7 +483,12 @@ export function UsersView({
             <button
               key={tab.id}
               type="button"
-              onClick={() => setRoleFilter(tab.id)}
+              onClick={() => {
+                setRoleFilter(tab.id);
+                if (tab.id !== 'all' && tab.id !== 'student') {
+                  setGradeFilter('all');
+                }
+              }}
               className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
                 roleFilter === tab.id
                   ? 'bg-teal-700 text-white'
@@ -483,6 +499,21 @@ export function UsersView({
             </button>
           ))}
         </div>
+
+        <select
+          aria-label={uz ? 'Sinf bo‘yicha filtrlash' : 'Filter by class'}
+          value={gradeFilter}
+          onChange={(e) => setGradeFilter(e.target.value as 'all' | 'unassigned' | GradeLevel)}
+          className="h-10 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 focus:border-teal-600 focus:bg-white focus:outline-none"
+        >
+          <option value="all">{uz ? 'Barcha sinflar' : 'All Classes'}</option>
+          <option value="unassigned">{uz ? 'Sinf tanlanmagan' : 'No Class Set'}</option>
+          {GRADE_LEVELS.map((g) => (
+            <option key={g} value={g}>
+              {getGradeLabel(g, lang)}
+            </option>
+          ))}
+        </select>
       </div>
 
       {actionError && (
@@ -651,16 +682,20 @@ export function UsersView({
 
                         {user.role === 'student' && (
                           <select
-                            aria-label={`Grade for ${user.displayName}`}
+                            aria-label={`Class for ${user.displayName}`}
                             disabled={isSaving}
                             value={user.gradeLevel || ''}
                             onChange={(e) => {
                               const nextGrade = e.target.value as GradeLevel | '';
                               void handleUpdateGradeLevel(user, nextGrade);
                             }}
-                            className="h-9 rounded-lg border border-teal-200 bg-teal-50/70 px-2.5 text-xs font-bold text-teal-900 focus:border-teal-600 focus:outline-none disabled:opacity-60"
+                            className={`h-9 rounded-lg border px-2.5 text-xs font-bold focus:border-teal-600 focus:outline-none disabled:opacity-60 ${
+                              user.gradeLevel
+                                ? 'border-teal-200 bg-teal-50/70 text-teal-900'
+                                : 'border-amber-300 bg-amber-50 text-amber-900'
+                            }`}
                           >
-                            <option value="">{uz ? 'Sinf —' : 'Grade —'}</option>
+                            <option value="">{uz ? 'Sinfni tanlang —' : 'Set Class —'}</option>
                             {GRADE_LEVELS.map((g) => (
                               <option key={g} value={g}>
                                 {getGradeLabel(g, lang)}

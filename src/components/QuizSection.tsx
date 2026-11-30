@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AttemptRecord, UI_COPY, pickText } from '../data/subjects';
-import { STUDENT_EMAIL, UserProfile, db, sanitizeDisplayName } from '../firebase';
+import { STUDENT_EMAIL, UserProfile, db, isValidGradeLevel, sanitizeDisplayName } from '../firebase';
 import { DeadlineTimer } from './DeadlineTimer';
 import { playSound } from '../utils/sound';
 import { triggerGradeFiveConfetti } from '../utils/confetti';
@@ -74,6 +74,7 @@ import {
   getVariantLabel,
   gradeOf,
   isChoiceCorrect,
+  isGrade7,
 } from '../utils/quizEngine';
 import {
   isFullscreenActive,
@@ -255,27 +256,31 @@ export function QuizSection({
 
   const isStudent = userProfile?.role !== 'teacher' && userProfile?.role !== 'owner';
   const lockedStudentGrade: GradeLevel | null =
-    isStudent &&
-    (userProfile?.gradeLevel === '5' ||
-      userProfile?.gradeLevel === '6' ||
-      userProfile?.gradeLevel === '7')
+    isStudent && isValidGradeLevel(userProfile?.gradeLevel)
       ? userProfile.gradeLevel
       : null;
 
-  const [grade, setGrade] = useState<GradeLevel>(lockedStudentGrade ?? initialGrade ?? '7');
+  const [grade, setGrade] = useState<GradeLevel>(lockedStudentGrade ?? initialGrade ?? '7-01');
   const [difficulty, setDifficulty] = useState<DifficultyLevel>(initialDifficulty ?? 'easy');
 
-  const enforceAssignment = isExamSection && isStudent && grade === '7';
+  const enforceAssignment = isExamSection && isStudent && isGrade7(grade);
 
   const availableTopics = useMemo(() => {
     if (!lockedStudentGrade) return subject.topics;
-    const matched = subject.topics.filter((t) => getTopicGrade(t) === lockedStudentGrade);
+    const targetTopicGrade = isGrade7(lockedStudentGrade) ? '7' : lockedStudentGrade;
+    const matched = subject.topics.filter((t) => getTopicGrade(t) === targetTopicGrade);
     return matched.length > 0 ? matched : subject.topics;
   }, [subject.topics, lockedStudentGrade]);
 
   const [testScope, setTestScope] = useState<'variants' | 'topics'>('variants');
   const [topicGradeFilter, setTopicGradeFilter] = useState<GradeFilter>(
-    lockedStudentGrade ?? (initialGrade && initialGrade !== '7' ? initialGrade : 'all')
+    lockedStudentGrade
+      ? isGrade7(lockedStudentGrade)
+        ? '7'
+        : (lockedStudentGrade as GradeFilter)
+      : initialGrade && !isGrade7(initialGrade)
+        ? (initialGrade as GradeFilter)
+        : 'all'
   );
   const [selectedTopic, setSelectedTopic] = useState<string>(() => availableTopics[0] ?? '');
   const [topicVariant, setTopicVariant] = useState<number>(1);
@@ -291,7 +296,15 @@ export function QuizSection({
     const targetGrade = lockedStudentGrade ?? initialGrade;
     if (targetGrade) {
       setGrade(targetGrade);
-      setTopicGradeFilter(lockedStudentGrade ?? (targetGrade === '7' ? 'all' : targetGrade));
+      setTopicGradeFilter(
+        lockedStudentGrade
+          ? isGrade7(lockedStudentGrade)
+            ? '7'
+            : (lockedStudentGrade as GradeFilter)
+          : isGrade7(targetGrade)
+            ? 'all'
+            : (targetGrade as GradeFilter)
+      );
     }
   }, [initialGrade, lockedStudentGrade]);
 
@@ -444,7 +457,16 @@ export function QuizSection({
             variant: resolvedSlot.variant,
           };
           setVariant(resolvedSlot.variant);
-          setQuestions(buildVariantQuestions(subject, 'exam', resolvedSlot.variant, [], '7', targetDiff));
+          setQuestions(
+            buildVariantQuestions(
+              subject,
+              'exam',
+              resolvedSlot.variant,
+              [],
+              lockedStudentGrade ?? '7-01',
+              targetDiff
+            )
+          );
           setAnswers({});
           setCurrentIndex(0);
           setStarted(false);
@@ -550,7 +572,7 @@ export function QuizSection({
       sectionKind,
       1,
       [],
-      lockedStudentGrade ?? initialGrade ?? '7',
+      lockedStudentGrade ?? initialGrade ?? '7-01',
       initialDifficulty ?? 'easy'
     )
   );
@@ -779,11 +801,13 @@ export function QuizSection({
   useEffect(() => {
     if (!lockedStudentGrade) return;
     setGrade(lockedStudentGrade);
-    setTopicGradeFilter(lockedStudentGrade);
+    setTopicGradeFilter(
+      isGrade7(lockedStudentGrade) ? '7' : (lockedStudentGrade as GradeFilter)
+    );
     if (!started && !submitted) {
       const firstTopic = availableTopics[0] ?? subject.topics[0] ?? '';
       setSelectedTopic(firstTopic);
-      const willEnforce = isExamSection && isStudent && lockedStudentGrade === '7';
+      const willEnforce = isExamSection && isStudent && isGrade7(lockedStudentGrade);
       if (!willEnforce) {
         setVariant(1);
         setQuestions(
@@ -964,7 +988,7 @@ export function QuizSection({
   ) => {
     const maxVarCount = getVariantCountForSubject(subject.id, nextGrade);
     const clampedVar: VariantSelection =
-      nextGrade !== '7'
+      !isGrade7(nextGrade)
         ? typeof nextVar === 'number' && nextVar >= 1 && nextVar <= maxVarCount
           ? nextVar
           : 1
@@ -977,7 +1001,7 @@ export function QuizSection({
       nextGrade,
       nextDiff
     );
-    const willEnforce = isExamSection && isStudent && nextGrade === '7';
+    const willEnforce = isExamSection && isStudent && isGrade7(nextGrade);
     if (willEnforce && typeof clampedVar === 'number') {
       activeBuiltRef.current = {
         subjectId: subject.id,
@@ -1056,7 +1080,7 @@ export function QuizSection({
     if (lockedStudentGrade) return;
     if (chosenGrade === grade && !submitted) return;
     guardSwitch(() => {
-      const willEnforce = isExamSection && isStudent && chosenGrade === '7';
+      const willEnforce = isExamSection && isStudent && isGrade7(chosenGrade);
       const maxForChosen = getVariantCountForSubject(subject.id, chosenGrade);
       const targetVar: VariantSelection = willEnforce
         ? (subjectAssignments[difficulty]?.variant ?? 1)
@@ -1064,7 +1088,7 @@ export function QuizSection({
           ? variant
           : 1;
       const prevIds = questions.map((q) => q.source.id);
-      setTopicGradeFilter(chosenGrade === '7' ? 'all' : chosenGrade);
+      setTopicGradeFilter(isGrade7(chosenGrade) ? 'all' : (chosenGrade as GradeFilter));
       startSession(difficulty, targetVar, prevIds, chosenGrade);
     });
   };
@@ -1218,7 +1242,7 @@ export function QuizSection({
       const topicIdx = Math.max(0, subject.topics.indexOf(selectedTopic));
       return `M${topicIdx + 1} · Variant ${topicVariant}`;
     }
-    if (grade !== '7') {
+    if (!isGrade7(grade)) {
       return `${grade}-sinf · Variant ${variant}`;
     }
     return getVariantLabel(variant, lang);
@@ -1897,7 +1921,7 @@ export function QuizSection({
                     : 'bg-teal-50 text-teal-800 ring-1 ring-teal-200'
                 }`}
               >
-                {grade !== '7'
+                {!isGrade7(grade)
                   ? isExamSection
                     ? lang === 'uz'
                       ? `${grade}-sinf Imtihon (ChSB) · Har darajada ${activeVarCount} variant (25 savol)`
@@ -1907,11 +1931,11 @@ export function QuizSection({
                       : `Grade ${grade} Practice · ${activeVarCount} Variants / Tier + Topic Drills`
                   : isExamSection
                     ? lang === 'uz'
-                      ? '7-sinf Rasmiy Imtihon (ChSB) · 20 alohida variant'
-                      : 'Grade 7 Official Exam (ChSB) · 20 Dedicated Variants'
+                      ? `${getGradeLabel(grade, lang)} Rasmiy Imtihon (ChSB) · 20 alohida variant`
+                      : `${getGradeLabel(grade, lang)} Official Exam (ChSB) · 20 Dedicated Variants`
                     : lang === 'uz'
-                      ? '7-sinf Test mashq bo‘limi · 20 variant + Mavzu testlari'
-                      : 'Grade 7 Practice Test Section · 20 Variants + Topic Drills'}
+                      ? `${getGradeLabel(grade, lang)} Test mashq bo‘limi · 20 variant + Mavzu testlari`
+                      : `${getGradeLabel(grade, lang)} Practice Test Section · 20 Variants + Topic Drills`}
               </span>
               <h1 className="mt-2 font-display text-2xl font-extrabold tracking-tight text-slate-900">
                 {pickText(subject.title, lang)}
@@ -1998,7 +2022,7 @@ export function QuizSection({
                 </div>
               )}
             </div>
-            {grade !== '7' && (
+            {!isGrade7(grade) && (
               <span className="text-xs font-semibold text-teal-700 dark:text-teal-400">
                 {lang === 'uz'
                   ? 'Har bir darajada 5 tadan 25 savollik variant'
@@ -2196,7 +2220,7 @@ export function QuizSection({
 
               {testScope === 'variants' ? (
                 <div className="mt-3 space-y-3 border-t border-slate-100 pt-3 dark:border-slate-800">
-                  {grade !== '7' && (
+                  {!isGrade7(grade) && (
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                         {copy.difficultyLabel}:
@@ -2266,7 +2290,7 @@ export function QuizSection({
                           { id: 'all', uz: 'Barchasi', en: 'All Grades' },
                           { id: '5', uz: '5-sinf', en: 'Grade 5' },
                           { id: '6', uz: '6-sinf', en: 'Grade 6' },
-                          { id: '7', uz: '7-sinf', en: 'Grade 7' },
+                          { id: '7', uz: '7-01 / 7-02 sinf', en: 'Grades 7-01 / 7-02' },
                         ] as const
                       ).map((g) => {
                         const active = topicGradeFilter === g.id;
@@ -2347,7 +2371,7 @@ export function QuizSection({
               {isTopicDrillActive
                 ? `${selectedTopic} · Variant ${topicVariant}`
                 : `${getGradeLabel(grade, lang)} · ${
-                    isExamSection || grade !== '7' ? getDifficultyLabel(difficulty, lang) + ' · ' : ''
+                    isExamSection || !isGrade7(grade) ? getDifficultyLabel(difficulty, lang) + ' · ' : ''
                   }${
                     !enforceAssignment || assignedVariant !== null
                       ? getVariantLabel(variant, lang)

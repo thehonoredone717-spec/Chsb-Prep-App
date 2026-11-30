@@ -30,9 +30,9 @@ import {
   UI_COPY,
   pickText,
 } from '../data/subjects';
-import { UserProfile, getStudentGroupLabel, resolveStudentGroup } from '../firebase';
+import { UserProfile, getStudentGroupLabel, isValidGradeLevel, resolveStudentGroup } from '../firebase';
 import { DifficultyLevel, GradeLevel, QuizSectionKind, SubjectId, UILanguage } from '../types/quiz';
-import { GRADE_LEVELS, getDifficultyLabel, getGradeLabel } from '../utils/quizEngine';
+import { GRADE_LEVELS, getDifficultyLabel, getGradeLabel, isGrade7 } from '../utils/quizEngine';
 import { calculateDailyStreak, toLocalDateKey } from '../utils/streak';
 import { SUBJECT_THEMES } from '../utils/subjectTheme';
 import { UserCosmetics } from '../utils/xpAndStore';
@@ -119,15 +119,12 @@ export function DashboardSection({
   const recentAttempts = history.slice(0, 5);
 
   const lockedGrade: GradeLevel | null =
-    teacherScope === 'none' &&
-    (userProfile.gradeLevel === '5' ||
-      userProfile.gradeLevel === '6' ||
-      userProfile.gradeLevel === '7')
+    teacherScope === 'none' && isValidGradeLevel(userProfile.gradeLevel)
       ? userProfile.gradeLevel
       : null;
 
   const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyLevel>('easy');
-  const [selectedGrade, setSelectedGrade] = useState<GradeLevel>(lockedGrade ?? '7');
+  const [selectedGrade, setSelectedGrade] = useState<GradeLevel>(lockedGrade ?? '7-01');
   const [todayKey, setTodayKey] = useState(() => toLocalDateKey(new Date()));
 
   useEffect(() => {
@@ -707,8 +704,8 @@ export function DashboardSection({
                       </div>
 
                       <p className="mt-0.5 text-xs text-slate-500">
-                        {selectedGrade === '7'
-                          ? `${subject.topics.length} ${uz ? 'mavzu' : 'topics'} · 20 Test + 20 ${uz ? 'Imtihon' : 'Exam'} (${subject.questions.length} ${uz ? 'savol' : 'q.'})`
+                        {isGrade7(selectedGrade)
+                          ? `${getGradeLabel(selectedGrade, lang)} · ${subject.topics.length} ${uz ? 'mavzu' : 'topics'} · 20 Test + 20 ${uz ? 'Imtihon' : 'Exam'} (${subject.questions.length} ${uz ? 'savol' : 'q.'})`
                           : `${getGradeLabel(selectedGrade, lang)} · 5 variant × 25 ${uz ? 'savol' : 'q.'} (${getDifficultyLabel(selectedDifficulty, lang)})`}
                         {best
                           ? ` · ${uz ? 'Eng yaxshi' : 'Best'}: ${best.percentage}% (${uz ? 'Baho' : 'Grade'} ${best.grade})`

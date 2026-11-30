@@ -1,11 +1,13 @@
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   onSnapshot,
   query,
   serverTimestamp,
   setDoc,
+  updateDoc,
   where,
   writeBatch,
 } from 'firebase/firestore';
@@ -17,7 +19,9 @@ import {
   RefreshCw,
   School,
   ShieldCheck,
+  UserCheck,
   UserX,
+  Users,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { formatSchoolLocation, getSchoolDisplayLabel, isSameSchoolIdentity } from '../data/schools';
@@ -42,8 +46,8 @@ import {
   sanitizeRegionName,
   sanitizeSchoolName,
 } from '../firebase';
-import { DifficultyLevel, SubjectId, UILanguage } from '../types/quiz';
-import { getDifficultyLabel, getGradeLabel, getVariantLabel } from '../utils/quizEngine';
+import { DifficultyLevel, GradeLevel, SubjectId, UILanguage } from '../types/quiz';
+import { GRADE_LEVELS, getDifficultyLabel, getGradeLabel, getVariantLabel } from '../utils/quizEngine';
 import { TeacherScope } from './TopBar';
 
 interface StudentAssignmentRecord {
@@ -111,6 +115,10 @@ export function AssignView({
   const [variantNum, setVariantNum] = useState<number>(1);
   const [saving, setSaving] = useState<boolean>(false);
   const [studentGroupFilter, setStudentGroupFilter] = useState<'all' | 'navps' | 'external'>('all');
+  const [gradeFilter, setGradeFilter] = useState<'all' | GradeLevel>('all');
+  const [assignMode, setAssignMode] = useState<'single' | 'class'>('single');
+  const [selectedClassGrade, setSelectedClassGrade] = useState<GradeLevel>('7-01');
+  const [updatingStudentClass, setUpdatingStudentClass] = useState<boolean>(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
     null
   );
@@ -294,9 +302,124 @@ export function AssignView({
     }
   };
 
+  const studentsInGroup = useMemo(() => {
+    if (studentGroupFilter === 'all') return usersList;
+    if (studentGroupFilter === 'navps') return usersList.filter((u) => isNavPsStudent(u));
+    return usersList.filter((u) => !isNavPsStudent(u));
+  }, [usersList, studentGroupFilter]);
+
+  const classTargetStudents = useMemo(() => {
+    return studentsInGroup.filter((u) => u.gradeLevel === selectedClassGrade);
+  }, [studentsInGroup, selectedClassGrade]);
+
+  const selectedStudentObj = useMemo(
+    () => usersList.find((u) => u.uid === selectedStudentUid) ?? null,
+    [usersList, selectedStudentUid]
+  );
+
+  const handleUpdateStudentClass = (target: UserProfile, nextGrade: GradeLevel | '') => {
+    if (!isFullAdmin || target.uid === 'student_ibrohimbek_profile' || updatingStudentClass) return;
+    if ((target.gradeLevel || '') === nextGrade) return;
+    setUpdatingStudentClass(true);
+    setFeedback(null);
+    void (async () => {
+      try {
+        await updateDoc(doc(db, 'users', target.uid), {
+          ...(isValidGradeLevel(nextGrade)
+            ? { gradeLevel: nextGrade }
+            : { gradeLevel: deleteField() }),
+          updatedAt: serverTimestamp(),
+        });
+        setFeedback({
+          type: 'success',
+          text: uz
+            ? `${target.displayName} sinfi ${isValidGradeLevel(nextGrade) ? getGradeLabel(nextGrade, lang) : 'tozalandi'} qilib yangilandi.`
+            : `Updated ${target.displayName}'s class to ${isValidGradeLevel(nextGrade) ? getGradeLabel(nextGrade, lang) : 'unassigned'}.`,
+        });
+      } catch (err) {
+        console.error('Failed to update student class:', err);
+        setFeedback({
+          type: 'error',
+          text: uz
+            ? 'O‘quvchi sinfini yangilab bo‘lmadi. Ruxsatlarni tekshiring.'
+            : 'Could not update student class. Please check permissions.',
+        });
+      } finally {
+        setUpdatingStudentClass(false);
+      }
+    })();
+  };
+
   const handleAssign = () => {
-    if (!selectedStudentUid) return;
     const clampedVariant = Math.max(1, Math.min(maxVariants, Number(variantNum) || 1));
+    const assignerName = sanitizeDisplayName(userProfile.displayName, userProfile.username);
+
+    if (assignMode === 'class') {
+      if (classTargetStudents.length === 0) {
+        setFeedback({
+          type: 'error',
+          text: uz
+            ? `${getGradeLabel(selectedClassGrade, lang)} da biriktirish uchun o‘quvchilar topilmadi.`
+            : `No students found in ${getGradeLabel(selectedClassGrade, lang)}.`,
+        });
+        return;
+      }
+
+      setSaving(true);
+      setFeedback(null);
+
+      void (async () => {
+        try {
+          const CHUNK_SIZE = 350;
+          const pendingRetakeSet = new Set(retakeCodes.map((rc) => rc.id));
+
+          for (let i = 0; i < classTargetStudents.length; i += CHUNK_SIZE) {
+            const slice = classTargetStudents.slice(i, i + CHUNK_SIZE);
+            const batch = writeBatch(db);
+            for (const student of slice) {
+              const assignmentId = `${student.uid}_${selectedSubjectId}_${difficulty}`;
+              batch.set(doc(db, 'studentAssignments', assignmentId), {
+                id: assignmentId,
+                studentUid: student.uid,
+                subjectId: selectedSubjectId,
+                difficulty,
+                variant: clampedVariant,
+                attemptsAllowed: 1,
+                attemptsUsed: 0,
+                retakeCodePending: false,
+                assignedByUid: userProfile.uid,
+                assignedByName: assignerName,
+                updatedAt: serverTimestamp(),
+              });
+              if (pendingRetakeSet.has(assignmentId)) {
+                batch.delete(doc(db, 'retakeCodes', assignmentId));
+              }
+            }
+            await batch.commit();
+          }
+
+          setFeedback({
+            type: 'success',
+            text: uz
+              ? `${getGradeLabel(selectedClassGrade, lang)} dagi barcha (${classTargetStudents.length} ta) o‘quvchiga ${getVariantLabel(clampedVariant, lang)} (1 marta urinish) muvaffaqiyatli biriktirildi.`
+              : `Assigned ${getVariantLabel(clampedVariant, lang)} (1 attempt) to all ${classTargetStudents.length} students in ${getGradeLabel(selectedClassGrade, lang)}.`,
+          });
+        } catch (err) {
+          console.error('Failed to bulk-assign variant to class:', err);
+          setFeedback({
+            type: 'error',
+            text: uz
+              ? 'Sinf o‘quvchilariga variant biriktirishda xatolik yuz berdi. Ruxsatlarni tekshiring.'
+              : 'Failed to assign variant to the class. Please check permissions.',
+          });
+        } finally {
+          setSaving(false);
+        }
+      })();
+      return;
+    }
+
+    if (!selectedStudentUid) return;
     const assignmentId = `${selectedStudentUid}_${selectedSubjectId}_${difficulty}`;
     setSaving(true);
     setFeedback(null);
@@ -313,7 +436,7 @@ export function AssignView({
           attemptsUsed: 0,
           retakeCodePending: false,
           assignedByUid: userProfile.uid,
-          assignedByName: sanitizeDisplayName(userProfile.displayName, userProfile.username),
+          assignedByName: assignerName,
           updatedAt: serverTimestamp(),
         });
         void deleteDoc(doc(db, 'retakeCodes', assignmentId)).catch(() => {});
@@ -424,10 +547,9 @@ export function AssignView({
   };
 
   const filteredStudents = useMemo(() => {
-    if (studentGroupFilter === 'all') return usersList;
-    if (studentGroupFilter === 'navps') return usersList.filter((u) => isNavPsStudent(u));
-    return usersList.filter((u) => !isNavPsStudent(u));
-  }, [usersList, studentGroupFilter]);
+    if (gradeFilter === 'all') return studentsInGroup;
+    return studentsInGroup.filter((u) => u.gradeLevel === gradeFilter);
+  }, [studentsInGroup, gradeFilter]);
 
   useEffect(() => {
     if (filteredStudents.length === 0) return;
@@ -445,16 +567,23 @@ export function AssignView({
     const bySchool = isSchoolScopedTeacher
       ? bySubject.filter((asg) => usersList.some((u) => u.uid === asg.studentUid))
       : bySubject;
-    if (studentGroupFilter === 'all') return bySchool;
     return bySchool.filter((asg) => {
       const st = usersList.find((u) => u.uid === asg.studentUid);
-      const navps = st ? isNavPsStudent(st) : true;
-      return studentGroupFilter === 'navps' ? navps : !navps;
+      if (studentGroupFilter !== 'all') {
+        const navps = st ? isNavPsStudent(st) : true;
+        if (studentGroupFilter === 'navps' && !navps) return false;
+        if (studentGroupFilter === 'external' && navps) return false;
+      }
+      if (gradeFilter !== 'all') {
+        if (st?.gradeLevel !== gradeFilter) return false;
+      }
+      return true;
     });
   }, [
     assignments,
     teacherScope,
     studentGroupFilter,
+    gradeFilter,
     usersList,
     isSchoolScopedTeacher,
     teacherHasAssignedSchool,
@@ -480,31 +609,68 @@ export function AssignView({
           )}
         </div>
 
-        <div
-          role="group"
-          aria-label={uz ? 'O‘quvchi guruhi filtri' : 'Student group filter'}
-          className="inline-flex rounded-lg bg-slate-100 p-0.5"
-        >
-          {(
-            [
-              { id: 'all', label: uz ? 'Barchasi' : 'All' },
-              { id: 'navps', label: 'NavPS Students' },
-              { id: 'external', label: uz ? 'NavPS dan tashqari' : 'Non-NavPS' },
-            ] as const
-          ).map((tab) => (
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label={uz ? 'Sinf filtri' : 'Class filter'}
+            className="inline-flex flex-wrap rounded-lg bg-slate-100 p-0.5"
+          >
             <button
-              key={tab.id}
               type="button"
-              onClick={() => setStudentGroupFilter(tab.id)}
-              className={`rounded-md px-3 py-1.5 text-xs font-bold transition-colors ${
-                studentGroupFilter === tab.id
+              onClick={() => setGradeFilter('all')}
+              className={`rounded-md px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                gradeFilter === 'all'
                   ? 'bg-teal-700 text-white shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              {tab.label}
+              {uz ? 'Barcha sinflar' : 'All Classes'}
             </button>
-          ))}
+            {GRADE_LEVELS.map((g) => (
+              <button
+                key={g}
+                type="button"
+                onClick={() => {
+                  setGradeFilter(g);
+                  setSelectedClassGrade(g);
+                }}
+                className={`rounded-md px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                  gradeFilter === g
+                    ? 'bg-teal-700 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {getGradeLabel(g, lang)}
+              </button>
+            ))}
+          </div>
+
+          <div
+            role="group"
+            aria-label={uz ? 'O‘quvchi guruhi filtri' : 'Student group filter'}
+            className="inline-flex rounded-lg bg-slate-100 p-0.5"
+          >
+            {(
+              [
+                { id: 'all', label: uz ? 'Barchasi' : 'All' },
+                { id: 'navps', label: 'NavPS Students' },
+                { id: 'external', label: uz ? 'NavPS dan tashqari' : 'Non-NavPS' },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setStudentGroupFilter(tab.id)}
+                className={`rounded-md px-3 py-1.5 text-xs font-bold transition-colors ${
+                  studentGroupFilter === tab.id
+                    ? 'bg-teal-700 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -549,36 +715,119 @@ export function AssignView({
 
       {/* Assignment Builder Form */}
       <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-        <h2 className="font-display text-base font-bold text-slate-900">
-          {uz ? 'Yangi biriktirish qo‘shish' : 'Create / Update Assignment'}
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-base font-bold text-slate-900">
+            {uz ? 'Yangi biriktirish qo‘shish' : 'Create / Update Assignment'}
+          </h2>
+
+          <div
+            role="group"
+            aria-label={uz ? 'Biriktirish rejimi' : 'Assignment target mode'}
+            className="inline-flex rounded-lg bg-slate-100 p-0.5"
+          >
+            <button
+              type="button"
+              onClick={() => setAssignMode('single')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-bold transition-colors ${
+                assignMode === 'single'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <UserCheck className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
+              <span>{uz ? 'Bitta o‘quvchi' : 'Single Student'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setAssignMode('class')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-bold transition-colors ${
+                assignMode === 'class'
+                  ? 'bg-teal-700 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Users className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{uz ? 'Butun sinfga birdaniga' : 'Entire Class at Once'}</span>
+            </button>
+          </div>
+        </div>
 
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700">
-              {uz ? 'O‘quvchi' : 'Student'}
-            </label>
-            <select
-              value={selectedStudentUid}
-              onChange={(e) => setSelectedStudentUid(e.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800"
-            >
-              {filteredStudents.length === 0 ? (
-                <option value="">{uz ? 'O‘quvchilar topilmadi' : 'No students found'}</option>
-              ) : (
-                filteredStudents.map((st) => {
-                  const group = resolveStudentGroup(st) ?? 'navps';
-                  const gradePart = st.gradeLevel ? ` · ${getGradeLabel(st.gradeLevel, lang)}` : '';
-                  const schoolPart = st.school ? ` · ${getSchoolDisplayLabel(st.school, lang)}` : '';
+          {assignMode === 'single' ? (
+            <div>
+              <label className="block text-xs font-semibold text-slate-700">
+                {uz ? 'O‘quvchi' : 'Student'}
+              </label>
+              <select
+                value={selectedStudentUid}
+                onChange={(e) => setSelectedStudentUid(e.target.value)}
+                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800"
+              >
+                {filteredStudents.length === 0 ? (
+                  <option value="">{uz ? 'O‘quvchilar topilmadi' : 'No students found'}</option>
+                ) : (
+                  filteredStudents.map((st) => {
+                    const group = resolveStudentGroup(st) ?? 'navps';
+                    const gradePart = st.gradeLevel ? ` · ${getGradeLabel(st.gradeLevel, lang)}` : '';
+                    const schoolPart = st.school ? ` · ${getSchoolDisplayLabel(st.school, lang)}` : '';
+                    return (
+                      <option key={st.uid} value={st.uid}>
+                        {st.displayName} [{getStudentGroupLabel(group, lang, true)}{gradePart}{schoolPart}] ({st.email || `@${st.username}`})
+                      </option>
+                    );
+                  })
+                )}
+              </select>
+              {isFullAdmin &&
+                selectedStudentObj &&
+                selectedStudentObj.uid !== 'student_ibrohimbek_profile' && (
+                  <div className="mt-2 flex items-center gap-2">
+                    <span className="text-[11px] font-semibold text-slate-500">
+                      {uz ? 'Sinfini tahrirlash:' : 'Edit class:'}
+                    </span>
+                    <select
+                      aria-label={uz ? 'O‘quvchi sinfini tahrirlash' : 'Edit student class'}
+                      disabled={updatingStudentClass}
+                      value={selectedStudentObj.gradeLevel || ''}
+                      onChange={(e) =>
+                        handleUpdateStudentClass(
+                          selectedStudentObj,
+                          e.target.value as GradeLevel | ''
+                        )
+                      }
+                      className="rounded-md border border-teal-200 bg-teal-50/70 px-2 py-1 text-xs font-bold text-teal-900 focus:border-teal-600 focus:outline-none disabled:opacity-60"
+                    >
+                      <option value="">{uz ? 'Sinf tanlanmagan' : 'No Class'}</option>
+                      {GRADE_LEVELS.map((g) => (
+                        <option key={g} value={g}>
+                          {getGradeLabel(g, lang)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+            </div>
+          ) : (
+            <div>
+              <label className="block text-xs font-semibold text-slate-700">
+                {uz ? 'Sinfni tanlang' : 'Select Class'}
+              </label>
+              <select
+                value={selectedClassGrade}
+                onChange={(e) => setSelectedClassGrade(e.target.value as GradeLevel)}
+                className="mt-1.5 w-full rounded-lg border border-teal-300 bg-teal-50/50 px-3 py-2 text-sm font-bold text-teal-900"
+              >
+                {GRADE_LEVELS.map((g) => {
+                  const count = studentsInGroup.filter((u) => u.gradeLevel === g).length;
                   return (
-                    <option key={st.uid} value={st.uid}>
-                      {st.displayName} [{getStudentGroupLabel(group, lang, true)}{gradePart}{schoolPart}] ({st.email || `@${st.username}`})
+                    <option key={g} value={g}>
+                      {getGradeLabel(g, lang)} ({count} {uz ? "o'quvchi" : 'students'})
                     </option>
                   );
-                })
-              )}
-            </select>
-          </div>
+                })}
+              </select>
+            </div>
+          )}
 
           <div>
             <label className="block text-xs font-semibold text-slate-700">
@@ -630,15 +879,61 @@ export function AssignView({
           </div>
         </div>
 
+        {assignMode === 'class' && (
+          <div className="mt-4 rounded-lg border border-teal-200 bg-teal-50/70 px-3.5 py-2.5 text-xs text-teal-900">
+            {classTargetStudents.length === 0 ? (
+              <span className="font-semibold text-amber-800">
+                {uz
+                  ? `${getGradeLabel(selectedClassGrade, lang)} da hozircha o‘quvchilar yo‘q.`
+                  : `No students currently assigned to ${getGradeLabel(selectedClassGrade, lang)}.`}
+              </span>
+            ) : (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="font-bold">
+                  {uz
+                    ? `${getGradeLabel(selectedClassGrade, lang)} · ${classTargetStudents.length} ta o‘quvchiga biriktiriladi:`
+                    : `${getGradeLabel(selectedClassGrade, lang)} · Will assign to ${classTargetStudents.length} students:`}
+                </span>
+                <span className="text-teal-800">
+                  {classTargetStudents
+                    .slice(0, 6)
+                    .map((s) => s.displayName)
+                    .join(', ')}
+                  {classTargetStudents.length > 6
+                    ? uz
+                      ? ` va yana ${classTargetStudents.length - 6} ta`
+                      : ` and ${classTargetStudents.length - 6} more`
+                    : ''}
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="mt-5 flex justify-end">
           <button
             type="button"
-            disabled={saving || !selectedStudentUid}
+            disabled={
+              saving ||
+              (assignMode === 'single' ? !selectedStudentUid : classTargetStudents.length === 0)
+            }
             onClick={handleAssign}
             className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-teal-700 px-6 text-sm font-bold text-white transition-colors hover:bg-teal-800 disabled:opacity-50"
           >
-            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-            <span>{uz ? 'Variantni biriktirish' : 'Assign Variant'}</span>
+            {assignMode === 'class' ? (
+              <Users className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+            )}
+            <span>
+              {assignMode === 'class'
+                ? uz
+                  ? `${getGradeLabel(selectedClassGrade, lang)} barcha (${classTargetStudents.length}) o‘quvchiga biriktirish`
+                  : `Assign to All (${classTargetStudents.length}) in ${getGradeLabel(selectedClassGrade, lang)}`
+                : uz
+                  ? 'Variantni biriktirish'
+                  : 'Assign Variant'}
+            </span>
           </button>
         </div>
       </div>

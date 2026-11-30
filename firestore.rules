@@ -207,7 +207,7 @@ service cloud.firestore {
         && (!('region' in data) || (data.region is string && data.region.size() >= 1 && data.region.size() <= 60))
         && (!('city' in data) || (data.city is string && data.city.size() >= 1 && data.city.size() <= 60))
         && (!('school' in data) || (data.school is string && data.school.size() >= 1 && data.school.size() <= 80))
-        && (!('gradeLevel' in data) || (data.gradeLevel is string && data.gradeLevel in ['5', '6', '7']))
+        && (!('gradeLevel' in data) || (data.gradeLevel is string && data.gradeLevel in ['5', '6', '7-01', '7-02']))
         && (!('email' in data) || (data.email is string && data.email.size() <= 128))
         && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 60000 && (data.photoUrl == '' || data.photoUrl.matches('^data:image/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$') || data.photoUrl.matches('^https://[^\\s]+$'))))
         && data.createdAt is timestamp

@@ -229,7 +229,12 @@ export function sanitizePhotoUrl(raw: string | null | undefined): string {
 }
 
 export function isValidGradeLevel(value: unknown): value is GradeLevel {
-  return value === '5' || value === '6' || value === '7';
+  return (
+    value === '5' ||
+    value === '6' ||
+    value === '7-01' ||
+    value === '7-02'
+  );
 }
 
 export function resolveStudentGroupFromSchool(_school: string): StudentGroup {

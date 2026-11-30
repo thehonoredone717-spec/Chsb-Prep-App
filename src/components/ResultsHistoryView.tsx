@@ -15,9 +15,9 @@ import { useMemo, useState } from 'react';
 import { formatSchoolLocation, getSchoolDisplayLabel, isSameSchoolIdentity } from '../data/schools';
 import { AttemptRecord, SUBJECTS, SUBJECT_MAP, UI_COPY, pickText } from '../data/subjects';
 import { UserProfile, isGulasalStudent, isNavPsStudent } from '../firebase';
-import { QuizSectionKind, SubjectId, UILanguage } from '../types/quiz';
+import { GradeLevel, QuizSectionKind, SubjectId, UILanguage } from '../types/quiz';
 import { generateSchoolPdfReport } from '../utils/generateSchoolPdfReport';
-import { formatTime, getDifficultyLabel, getGradeLabel } from '../utils/quizEngine';
+import { GRADE_LEVELS, formatTime, getDifficultyLabel, getGradeLabel } from '../utils/quizEngine';
 import { UserCosmetics, computeAttemptXp } from '../utils/xpAndStore';
 import { CertificateModal } from './CertificateModal';
 import { SubjectGradeChart } from './SubjectGradeChart';
@@ -60,6 +60,7 @@ export function ResultsHistoryView({
   const canManage = isFullAdmin;
   const [studentFilter, setStudentFilter] = useState<string>('all');
   const [groupFilter, setGroupFilter] = useState<'all' | 'navps' | 'external'>('all');
+  const [gradeFilter, setGradeFilter] = useState<'all' | GradeLevel>('all');
   const [subjectFilter, setSubjectFilter] = useState<string>('all');
   const [selectedCertAttempt, setSelectedCertAttempt] = useState<AttemptRecord | null>(null);
 
@@ -85,7 +86,10 @@ export function ResultsHistoryView({
 
   const studentOptions = useMemo(() => {
     if (isSchoolScopedTeacher && !teacherHasAssignedSchool) return [];
-    const map = new Map<string, { userId: string; label: string; isNavPs: boolean }>();
+    const map = new Map<
+      string,
+      { userId: string; label: string; isNavPs: boolean; gradeLevel?: GradeLevel }
+    >();
     usersList.forEach((u) => {
       if (u.role !== 'student') return;
       if (isSchoolScopedTeacher && !isSameSchoolIdentity(u, currentUser)) return;
@@ -96,6 +100,7 @@ export function ResultsHistoryView({
         userId: u.uid,
         label: `${u.displayName} [${navps ? 'NavPS' : uz ? 'Tashqi' : 'Non-NavPS'}${gradeTag}${schoolTag}] (@${u.username})`,
         isNavPs: navps,
+        gradeLevel: u.gradeLevel,
       });
     });
     history.forEach((item) => {
@@ -115,13 +120,15 @@ export function ResultsHistoryView({
           userId: item.userId,
           label: `${item.studentName || item.username || item.userId} [${navps ? 'NavPS' : uz ? 'Tashqi' : 'Non-NavPS'}] ${item.username ? `(@${item.username})` : ''}`.trim(),
           isNavPs: navps,
+          gradeLevel: profile?.gradeLevel,
         });
       }
     });
     return Array.from(map.values())
       .filter((opt) => {
-        if (groupFilter === 'navps') return opt.isNavPs;
-        if (groupFilter === 'external') return !opt.isNavPs;
+        if (groupFilter === 'navps' && !opt.isNavPs) return false;
+        if (groupFilter === 'external' && opt.isNavPs) return false;
+        if (gradeFilter !== 'all' && opt.gradeLevel !== gradeFilter) return false;
         return true;
       })
       .sort((a, b) => a.label.localeCompare(b.label));
@@ -129,6 +136,7 @@ export function ResultsHistoryView({
     history,
     usersList,
     groupFilter,
+    gradeFilter,
     lang,
     uz,
     isSchoolScopedTeacher,
@@ -174,6 +182,10 @@ export function ResultsHistoryView({
         if (groupFilter === 'navps' && !navps) return false;
         if (groupFilter === 'external' && navps) return false;
       }
+      if (isAnyTeacher && gradeFilter !== 'all') {
+        const studentProfile = item.userId ? userByUid.get(item.userId) : undefined;
+        if (studentProfile?.gradeLevel !== gradeFilter) return false;
+      }
       if (isAnyTeacher && studentFilter !== 'all' && item.userId !== studentFilter) {
         return false;
       }
@@ -199,6 +211,7 @@ export function ResultsHistoryView({
     teacherHasAssignedSchool,
     currentUser,
     groupFilter,
+    gradeFilter,
     studentFilter,
     subjectFilter,
     userByUid,
@@ -645,6 +658,25 @@ export function ResultsHistoryView({
                 </button>
               ))}
             </div>
+          )}
+
+          {isAnyTeacher && (
+            <select
+              aria-label={uz ? 'Sinf bo‘yicha filtrlash' : 'Filter by class'}
+              value={gradeFilter}
+              onChange={(e) => {
+                setGradeFilter(e.target.value as 'all' | GradeLevel);
+                setStudentFilter('all');
+              }}
+              className="min-h-[40px] rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 shadow-xs focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/20"
+            >
+              <option value="all">{uz ? 'Barcha sinflar' : 'All Classes'}</option>
+              {GRADE_LEVELS.map((g) => (
+                <option key={g} value={g}>
+                  {getGradeLabel(g, lang)}
+                </option>
+              ))}
+            </select>
           )}
 
           {isAnyTeacher && (

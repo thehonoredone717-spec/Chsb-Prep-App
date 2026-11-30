@@ -18,7 +18,7 @@ import { useEffect, useState } from 'react';
 import { AttemptRecord, SUBJECTS, SUBJECT_MAP, UI_COPY, pickText } from '../data/subjects';
 import { UserProfile } from '../firebase';
 import { DifficultyLevel, GradeLevel, QuizSectionKind, SubjectId, UILanguage } from '../types/quiz';
-import { GRADE_LEVELS, getGradeLabel } from '../utils/quizEngine';
+import { GRADE_LEVELS, getGradeLabel, isGrade7 } from '../utils/quizEngine';
 import { SUBJECT_THEMES } from '../utils/subjectTheme';
 import { UserCosmetics } from '../utils/xpAndStore';
 import { SubjectLeaderboardModal } from './SubjectLeaderboardModal';
@@ -67,7 +67,7 @@ export function OverviewSection({
   const uz = lang === 'uz';
   const copy = UI_COPY[lang];
   const [leaderboardSubjectId, setLeaderboardSubjectId] = useState<SubjectId | null>(null);
-  const [selectedGrade, setSelectedGrade] = useState<GradeLevel>(lockedGrade ?? '7');
+  const [selectedGrade, setSelectedGrade] = useState<GradeLevel>(lockedGrade ?? '7-01');
   const effectiveGrade = lockedGrade ?? selectedGrade;
 
   useEffect(() => {
@@ -199,7 +199,7 @@ export function OverviewSection({
                       ? uz
                         ? 'Taqiqlangan (Prohibited)'
                         : 'Prohibited'
-                      : effectiveGrade === '7'
+                      : isGrade7(effectiveGrade)
                         ? `${subject.questions.length} ${uz ? 'savol' : 'questions'} · 20 Test + 20 ${uz ? 'Imtihon' : 'Exam'}`
                         : `${getGradeLabel(effectiveGrade, lang)} · ${uz ? '3 daraja × 5 variant (25 savol)' : '3 tiers × 5 variants (25 Qs)'}`}
                   </span>

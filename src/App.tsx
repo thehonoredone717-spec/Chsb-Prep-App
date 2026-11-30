@@ -197,7 +197,7 @@ export default function App() {
   const [pendingNavAction, setPendingNavAction] = useState<(() => void) | null>(null);
   const [pendingTopicDrill, setPendingTopicDrill] = useState<TopicDrillRequest | null>(null);
   const [pendingDifficulty, setPendingDifficulty] = useState<DifficultyLevel>('easy');
-  const [pendingGrade, setPendingGrade] = useState<GradeLevel>('7');
+  const [pendingGrade, setPendingGrade] = useState<GradeLevel>('7-01');
   const [isFullscreen, setIsFullscreen] = useState<boolean>(() => isFullscreenActive());
   const [subjectPermissions, setSubjectPermissions] = useState<
     Partial<Record<SubjectId, SubjectPermission>>
@@ -1649,8 +1649,8 @@ export default function App() {
     if (!isValidGradeLevel(onboardingGrade)) {
       setOnboardingError(
         lang === 'uz'
-          ? 'Sinfingizni tanlang (5, 6 yoki 7-sinf).'
-          : 'Please select your grade (5, 6, or 7).'
+          ? 'Sinfingizni tanlang (5, 6, 7-01 yoki 7-02 sinf).'
+          : 'Please select your grade (5, 6, 7-01, or 7-02).'
       );
       return;
     }
@@ -1670,7 +1670,6 @@ export default function App() {
         city: cleanCity,
         school: cleanSchool,
         gradeLevel: onboardingGrade,
-        studentGroup,
         updatedAt: serverTimestamp(),
       });
       setUserProfile((prev) =>
@@ -1702,7 +1701,7 @@ export default function App() {
     id: SubjectId,
     kind: QuizSectionKind = 'test',
     difficulty: DifficultyLevel = 'easy',
-    grade: GradeLevel = '7'
+    grade: GradeLevel = '7-01'
   ) => {
     hasManualSubjectSelectionRef.current = true;
     setActiveSubjectId(id);
@@ -2912,7 +2911,7 @@ export default function App() {
                 <span className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">
                   {lang === 'uz' ? 'Sinfingiz' : 'Grade Level'}
                 </span>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {GRADE_LEVELS.map((g) => {
                     const active = onboardingGrade === g;
                     return (

@@ -17,9 +17,13 @@ export const VARIANTS_PER_SECTION = 20;
 export const GRADES56_VARIANTS_COUNT = 5;
 export const TOPIC_VARIANTS_COUNT = 3;
 export const DIFFICULTY_LEVELS: DifficultyLevel[] = ['easy', 'medium', 'hard'];
-export const GRADE_LEVELS: GradeLevel[] = ['5', '6', '7'];
+export const GRADE_LEVELS: GradeLevel[] = ['5', '6', '7-01', '7-02'];
 
 export type GradeFilter = 'all' | '5' | '6' | '7';
+
+export function isGrade7(grade: GradeLevel | '' | null | undefined): boolean {
+  return grade === '7-01' || grade === '7-02';
+}
 
 export function getTopicGrade(topicOrTitle: string): '5' | '6' | '7' {
   const normalized = topicOrTitle.trim();
@@ -29,26 +33,28 @@ export function getTopicGrade(topicOrTitle: string): '5' | '6' | '7' {
 }
 
 export function getGradeLabel(grade: GradeLevel, lang: UILanguage): string {
+  if (grade === '7-01') return lang === 'uz' ? '7-01 sinf' : 'Grade 7-01';
+  if (grade === '7-02') return lang === 'uz' ? '7-02 sinf' : 'Grade 7-02';
   return lang === 'uz' ? `${grade}-sinf` : `Grade ${grade}`;
 }
 
 export function getVariantCountForSubject(
   _subjectId: SubjectId,
-  grade: GradeLevel = '7'
+  grade: GradeLevel = '7-01'
 ): number {
-  return grade === '7' ? VARIANTS_PER_SECTION : GRADES56_VARIANTS_COUNT;
+  return isGrade7(grade) ? VARIANTS_PER_SECTION : GRADES56_VARIANTS_COUNT;
 }
 
 export function getVariantChoices(
   subjectId: SubjectId,
-  grade: GradeLevel = '7'
+  grade: GradeLevel = '7-01'
 ): VariantSelection[] {
   const count = getVariantCountForSubject(subjectId, grade);
   const nums: VariantSelection[] = [];
   for (let i = 1; i <= count; i++) {
     nums.push(i);
   }
-  if (grade === '7') {
+  if (isGrade7(grade)) {
     nums.push('random');
   }
   return nums;
@@ -79,12 +85,12 @@ export function shuffleArray<T>(items: readonly T[]): T[] {
 export function getNextVariant(
   current: VariantSelection,
   subjectId: SubjectId = 'math',
-  grade: GradeLevel = '7'
+  grade: GradeLevel = '7-01'
 ): VariantSelection {
   const maxVariant = getVariantCountForSubject(subjectId, grade);
   if (typeof current === 'number') {
     if (current < maxVariant) return current + 1;
-    return grade === '7' ? 'random' : 1;
+    return isGrade7(grade) ? 'random' : 1;
   }
   return 1;
 }
@@ -151,11 +157,11 @@ export function buildVariantQuestions(
   sectionKind: QuizSectionKind,
   variant: VariantSelection,
   previousIds: string[] = [],
-  grade: GradeLevel = '7',
+  grade: GradeLevel = '7-01',
   difficulty: DifficultyLevel = 'easy'
 ): ActiveQuizQuestion[] {
   const rawPool =
-    grade !== '7'
+    !isGrade7(grade)
       ? subject.testQuestions.filter(
           (q) => getTopicGrade(q.topic) === grade && q.difficulty === difficulty
         )

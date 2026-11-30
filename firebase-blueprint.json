@@ -59,8 +59,8 @@
         },
         "gradeLevel": {
           "type": "string",
-          "enum": ["5", "6", "7"],
-          "description": "Student grade level (5, 6, or 7)"
+          "enum": ["5", "6", "7-01", "7-02"],
+          "description": "Student grade / class level (5, 6, 7-01, or 7-02)"
         },
         "email": {
           "type": "string",

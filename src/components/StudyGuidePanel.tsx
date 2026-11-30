@@ -15,7 +15,7 @@ import {
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { UI_COPY, pickText } from '../data/subjects';
 import { GradeLevel, QuizSectionKind, SubjectConfig, UILanguage } from '../types/quiz';
-import { GradeFilter, getGradeLabel, getTopicGrade, getTopicVariantCount } from '../utils/quizEngine';
+import { GradeFilter, getGradeLabel, getTopicGrade, getTopicVariantCount, isGrade7 } from '../utils/quizEngine';
 import { SUBJECT_THEMES } from '../utils/subjectTheme';
 import { FormattedMathText } from './FormattedMathText';
 
@@ -51,17 +51,23 @@ export function StudyGuidePanel({
   const hasInteractiveLab =
     subject.id === 'math' || subject.id === 'science' || subject.id === 'computing';
 
+  const lockedTopicGrade: GradeFilter | null = lockedGrade
+    ? isGrade7(lockedGrade)
+      ? '7'
+      : (lockedGrade as GradeFilter)
+    : null;
+
   const [activeTab, setActiveTab] = useState<GuideTab>('guide');
-  const [gradeFilter, setGradeFilter] = useState<GradeFilter>(lockedGrade ?? 'all');
+  const [gradeFilter, setGradeFilter] = useState<GradeFilter>(lockedTopicGrade ?? 'all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [copiedPoint, setCopiedPoint] = useState<string | null>(null);
-  const effectiveGradeFilter: GradeFilter = lockedGrade ?? gradeFilter;
+  const effectiveGradeFilter: GradeFilter = lockedTopicGrade ?? gradeFilter;
 
   useEffect(() => {
-    if (lockedGrade) {
-      setGradeFilter(lockedGrade);
+    if (lockedTopicGrade) {
+      setGradeFilter(lockedTopicGrade);
     }
-  }, [lockedGrade]);
+  }, [lockedTopicGrade]);
 
   useEffect(() => {
     if (!hasInteractiveLab && activeTab === 'lab') {
@@ -279,7 +285,7 @@ export function StudyGuidePanel({
                     { id: 'all', uz: 'Barchasi', en: 'All Grades' },
                     { id: '5', uz: '5-sinf', en: 'Grade 5' },
                     { id: '6', uz: '6-sinf', en: 'Grade 6' },
-                    { id: '7', uz: '7-sinf', en: 'Grade 7' },
+                    { id: '7', uz: '7-01 / 7-02 sinf', en: 'Grades 7-01 / 7-02' },
                   ] as const
                 ).map((g) => {
                   const active = effectiveGradeFilter === g.id;

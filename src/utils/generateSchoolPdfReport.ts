@@ -214,7 +214,7 @@ export function generateSchoolPdfReport({
   const locationStr = formatSchoolLocation(currentUser || history[0], lang);
   const gradeLabel = currentUser?.gradeLevel
     ? getGradeLabel(currentUser.gradeLevel, lang)
-    : (uz ? '7-sinf' : 'Grade 7');
+    : (uz ? '7-01 sinf' : 'Grade 7-01');
   const groupLabel = currentUser
     ? isNavPsStudent(currentUser)
       ? 'Navoiy Prezident / NavPS Guruhi'

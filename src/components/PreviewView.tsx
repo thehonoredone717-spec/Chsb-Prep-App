@@ -14,6 +14,7 @@ import {
   getTopicVariantCount,
   getVariantCountForSubject,
   getVariantLabel,
+  isGrade7,
 } from '../utils/quizEngine';
 import { FormattedMathText } from './FormattedMathText';
 import { MathShapeDiagram } from './MathShapeDiagram';
@@ -29,7 +30,7 @@ type PreviewCategory = QuizSectionKind | 'topic';
 export function PreviewView({ lang, teacherScope }: PreviewViewProps) {
   const uz = lang === 'uz';
   const [selectedSubjectId, setSelectedSubjectId] = useState<SubjectId>('math');
-  const [grade, setGrade] = useState<GradeLevel>('7');
+  const [grade, setGrade] = useState<GradeLevel>('7-01');
   const [difficulty, setDifficulty] = useState<DifficultyLevel>('easy');
   const [category, setCategory] = useState<PreviewCategory>('test');
   const [variantNum, setVariantNum] = useState<number>(1);
@@ -37,7 +38,8 @@ export function PreviewView({ lang, teacherScope }: PreviewViewProps) {
   const [topicVariantNum, setTopicVariantNum] = useState<number>(1);
 
   const subject = SUBJECTS.find((s) => s.id === selectedSubjectId) || SUBJECTS[0];
-  const gradeTopics = subject.topics.filter((t) => getTopicGrade(t) === grade);
+  const targetTopicGrade = isGrade7(grade) ? '7' : grade;
+  const gradeTopics = subject.topics.filter((t) => getTopicGrade(t) === targetTopicGrade);
   const availableTopics = gradeTopics.length > 0 ? gradeTopics : subject.topics;
 
   useEffect(() => {
@@ -122,7 +124,7 @@ export function PreviewView({ lang, teacherScope }: PreviewViewProps) {
               type="button"
               onClick={() => {
                 setGrade(g);
-                if (g !== '7' && variantNum > 5) setVariantNum(1);
+                if (!isGrade7(g) && variantNum > 5) setVariantNum(1);
               }}
               className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                 grade === g
@@ -135,7 +137,7 @@ export function PreviewView({ lang, teacherScope }: PreviewViewProps) {
           ))}
         </div>
 
-        {grade !== '7' && category !== 'topic' && (
+        {!isGrade7(grade) && category !== 'topic' && (
           <div className="flex items-center gap-1.5">
             <span className="text-xs font-bold text-slate-700">{uz ? 'Daraja:' : 'Level:'}</span>
             {DIFFICULTY_LEVELS.map((lvl) => (
