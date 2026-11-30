@@ -119,6 +119,8 @@ interface QuizSectionProps {
 const OPTION_LETTERS = ['A', 'B', 'C', 'D'] as const;
 const MAX_WARNINGS = 3;
 const GRACE_SECONDS = 3;
+const EXAM_OPEN_FOR_ALL: boolean = true;
+const CAMERA_PROCTORING_ENABLED: boolean = false;
 
 const SUBJECT_DURATION_MINUTES: Record<SubjectId, number> = {
   english: 30,
@@ -263,7 +265,8 @@ export function QuizSection({
   const [grade, setGrade] = useState<GradeLevel>(lockedStudentGrade ?? initialGrade ?? '7-01');
   const [difficulty, setDifficulty] = useState<DifficultyLevel>(initialDifficulty ?? 'easy');
 
-  const enforceAssignment = isExamSection && isStudent && isGrade7(grade);
+  const enforceAssignment =
+    !EXAM_OPEN_FOR_ALL && isExamSection && isStudent && isGrade7(grade);
 
   const availableTopics = useMemo(() => {
     if (!lockedStudentGrade) return subject.topics;
@@ -701,6 +704,9 @@ export function QuizSection({
   );
 
   const requestCamera = useCallback(async (): Promise<boolean> => {
+    if (!CAMERA_PROCTORING_ENABLED) {
+      return true;
+    }
     if (cameraStream && cameraStream.active) {
       setCameraStatus('active');
       return true;
@@ -765,6 +771,12 @@ export function QuizSection({
   }, [cameraStream, lang]);
 
   useEffect(() => {
+    if (!CAMERA_PROCTORING_ENABLED && cameraStream) {
+      cameraStream.getTracks().forEach((track) => track.stop());
+      setCameraStream(null);
+      setCameraStatus('idle');
+      setCameraError(null);
+    }
     return () => {
       if (cameraStream) {
         cameraStream.getTracks().forEach((track) => track.stop());
@@ -807,7 +819,8 @@ export function QuizSection({
     if (!started && !submitted) {
       const firstTopic = availableTopics[0] ?? subject.topics[0] ?? '';
       setSelectedTopic(firstTopic);
-      const willEnforce = isExamSection && isStudent && isGrade7(lockedStudentGrade);
+      const willEnforce =
+        !EXAM_OPEN_FOR_ALL && isExamSection && isStudent && isGrade7(lockedStudentGrade);
       if (!willEnforce) {
         setVariant(1);
         setQuestions(
@@ -1001,7 +1014,8 @@ export function QuizSection({
       nextGrade,
       nextDiff
     );
-    const willEnforce = isExamSection && isStudent && isGrade7(nextGrade);
+    const willEnforce =
+      !EXAM_OPEN_FOR_ALL && isExamSection && isStudent && isGrade7(nextGrade);
     if (willEnforce && typeof clampedVar === 'number') {
       activeBuiltRef.current = {
         subjectId: subject.id,
@@ -1080,7 +1094,8 @@ export function QuizSection({
     if (lockedStudentGrade) return;
     if (chosenGrade === grade && !submitted) return;
     guardSwitch(() => {
-      const willEnforce = isExamSection && isStudent && isGrade7(chosenGrade);
+      const willEnforce =
+        !EXAM_OPEN_FOR_ALL && isExamSection && isStudent && isGrade7(chosenGrade);
       const maxForChosen = getVariantCountForSubject(subject.id, chosenGrade);
       const targetVar: VariantSelection = willEnforce
         ? (subjectAssignments[difficulty]?.variant ?? 1)
@@ -1175,7 +1190,7 @@ export function QuizSection({
     if (enforceAssignment && (!assignmentsLoaded || !activeAssignment || effectiveUsed >= effectiveAllowed)) {
       return;
     }
-    if (!warningsPausedRef.current && cameraStatus !== 'active') {
+    if (CAMERA_PROCTORING_ENABLED && !warningsPausedRef.current && cameraStatus !== 'active') {
       const ok = await requestCamera();
       if (!ok) return;
     }
@@ -2818,9 +2833,13 @@ export function QuizSection({
                 ? lang === 'uz'
                   ? `Ushbu ${isTopicDrillActive ? 'mavzu testida' : 'variantda'} ${questions.length} ta savol mavjud (${Math.round(totalDurationSeconds / 60)} daqiqa · ${mode === 'practice' ? copy.modePractice : copy.modeExam}).`
                   : `This ${isTopicDrillActive ? 'topic drill' : 'variant'} contains ${questions.length} questions (${Math.round(totalDurationSeconds / 60)} min · ${mode === 'practice' ? copy.modePractice : copy.modeExam}).`
-                : lang === 'uz'
-                  ? `Ushbu imtihon variantida ${questions.length} ta savol mavjud (${Math.round(totalDurationSeconds / 60)} daqiqa · ${copy.modeExam}). Imtihon paytida veb-kamera va to‘liq ekran nazorati faol bo‘ladi — boshqa desktop yoki oynaga o‘tish darhol, yuzni burish/berkitish esa 3.5 soniyada ogohlantirish kamayishiga sabab bo‘ladi (jami 3 ta ogohlantirish; 3 tasi tugasa natija 0 bo‘ladi).`
-                  : `This exam variant contains ${questions.length} questions (${Math.round(totalDurationSeconds / 60)} min · ${copy.modeExam}). Webcam and fullscreen proctoring are active — switching desktops or windows immediately deducts 1 warning (3 warnings max; exhausting all 3 gives 0).`}
+                : CAMERA_PROCTORING_ENABLED
+                  ? lang === 'uz'
+                    ? `Ushbu imtihon variantida ${questions.length} ta savol mavjud (${Math.round(totalDurationSeconds / 60)} daqiqa · ${copy.modeExam}). Imtihon paytida veb-kamera va to‘liq ekran nazorati faol bo‘ladi — boshqa desktop yoki oynaga o‘tish darhol, yuzni burish/berkitish esa 3.5 soniyada ogohlantirish kamayishiga sabab bo‘ladi (jami 3 ta ogohlantirish; 3 tasi tugasa natija 0 bo‘ladi).`
+                    : `This exam variant contains ${questions.length} questions (${Math.round(totalDurationSeconds / 60)} min · ${copy.modeExam}). Webcam and fullscreen proctoring are active — switching desktops or windows immediately deducts 1 warning (3 warnings max; exhausting all 3 gives 0).`
+                  : lang === 'uz'
+                    ? `Ushbu ${isExamSection ? 'imtihon variantida' : 'variantda'} ${questions.length} ta savol mavjud (${Math.round(totalDurationSeconds / 60)} daqiqa · ${mode === 'practice' ? copy.modePractice : copy.modeExam}). Test paytida to‘liq ekran va diqqat nazorati faol bo‘ladi — boshqa desktop yoki oynaga o‘tish ogohlantirish kamayishiga sabab bo‘ladi (jami 3 ta ogohlantirish; 3 tasi tugasa natija 0 bo‘ladi).`
+                    : `This ${isExamSection ? 'exam variant' : 'variant'} contains ${questions.length} questions (${Math.round(totalDurationSeconds / 60)} min · ${mode === 'practice' ? copy.modePractice : copy.modeExam}). Fullscreen and focus proctoring are active — switching desktops or windows deducts 1 warning (3 warnings max; exhausting all 3 gives 0).`}
             </p>
 
             {retakeSuccess && (
@@ -2915,7 +2934,7 @@ export function QuizSection({
               )}
             </div>
 
-            {!warningsPaused && (
+            {CAMERA_PROCTORING_ENABLED && !warningsPaused && (
               <CameraProctor
                 lang={lang}
                 isActive={false}
@@ -2937,8 +2956,10 @@ export function QuizSection({
             >
               <Play className="h-4 w-4 fill-current" aria-hidden="true" />
               <span>
-                {warningsPaused || cameraStatus === 'active'
-                  ? 'Start Test'
+                {!CAMERA_PROCTORING_ENABLED || warningsPaused || cameraStatus === 'active'
+                  ? lang === 'uz'
+                    ? 'Testni boshlash'
+                    : 'Start Test'
                   : lang === 'uz'
                     ? 'Kamera bilan boshlash'
                     : 'Start with Camera'}
@@ -3569,7 +3590,7 @@ export function QuizSection({
       )}
 
       {/* Live Floating Corner Camera Proctor (active during test, movable to any corner) */}
-      {started && !submitted && !warningsPaused && (
+      {CAMERA_PROCTORING_ENABLED && started && !submitted && !warningsPaused && (
         <Suspense fallback={null}>
           <CameraProctor
             lang={lang}

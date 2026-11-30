@@ -22,7 +22,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   OperationType,
   UserProfile,
@@ -101,11 +101,19 @@ export function BuyXpSection({
 
   const [selectedPkgId, setSelectedPkgId] = useState<string>(XP_PACKAGES[2].id);
   const [copiedUsername, setCopiedUsername] = useState(false);
-  const [buyerTelegramUsername, setBuyerTelegramUsername] = useState('');
+  const [buyerTelegramUsername, setBuyerTelegramUsername] = useState(
+    userProfile.telegramUsername || ''
+  );
   const [submitting, setSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [showCheckoutModal, setShowCheckoutModal] = useState(false);
+
+  useEffect(() => {
+    if (userProfile.telegramUsername && !buyerTelegramUsername) {
+      setBuyerTelegramUsername(userProfile.telegramUsername);
+    }
+  }, [userProfile.telegramUsername, buyerTelegramUsername]);
 
   const [adminFilter, setAdminFilter] = useState<'pending' | 'all'>('pending');
   const [adminNotes, setAdminNotes] = useState<Record<string, string>>({});
@@ -209,7 +217,7 @@ export function BuyXpSection({
         // clipboard access
       }
 
-      setBuyerTelegramUsername('');
+      setBuyerTelegramUsername(userProfile.telegramUsername || '');
       setShowCheckoutModal(false);
 
       // Automatically open Telegram recipient in new tab

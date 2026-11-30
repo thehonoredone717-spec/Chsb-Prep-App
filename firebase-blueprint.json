@@ -67,6 +67,12 @@
           "description": "User email address",
           "maxLength": 128
         },
+        "telegramUsername": {
+          "type": "string",
+          "description": "Optional user Telegram username (e.g. @student_tg)",
+          "maxLength": 33,
+          "pattern": "^(@[A-Za-z0-9_]{3,32})?$"
+        },
         "photoUrl": {
           "type": "string",
           "description": "Optional user profile picture (compressed data URL or HTTPS image URL)",

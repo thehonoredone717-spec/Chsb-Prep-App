@@ -4,6 +4,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
   onSnapshot,
   orderBy,
   query,
@@ -111,6 +112,8 @@ import {
   isTeacherAdmin,
   isUzbekTeacher,
   isValidGradeLevel,
+  isValidUsername,
+  normalizeUsername,
   resolveStudentGroup,
   resolveStudentGroupFromSchool,
   sanitizeCityName,
@@ -118,6 +121,7 @@ import {
   sanitizePhotoUrl,
   sanitizeRegionName,
   sanitizeSchoolName,
+  sanitizeTelegramUsername,
 } from './firebase';
 import {
   DifficultyLevel,
@@ -252,6 +256,7 @@ export default function App() {
   const [confirmDeleteSelfOpen, setConfirmDeleteSelfOpen] = useState(false);
   const [deletingSelf, setDeletingSelf] = useState(false);
   const [deleteSelfError, setDeleteSelfError] = useState<string | null>(null);
+  const [onboardingUsername, setOnboardingUsername] = useState('');
   const [onboardingRegion, setOnboardingRegion] = useState('');
   const [onboardingCity, setOnboardingCity] = useState('');
   const [onboardingSchool, setOnboardingSchool] = useState('');
@@ -517,6 +522,7 @@ export default function App() {
             const resolvedGradeLevel = isValidGradeLevel(data.gradeLevel)
               ? data.gradeLevel
               : undefined;
+            const resolvedTelegram = sanitizeTelegramUsername(data.telegramUsername);
             const resolvedPhotoUrl = sanitizePhotoUrl(data.photoUrl);
             const resolvedGroup =
               resolveStudentGroup({
@@ -540,6 +546,7 @@ export default function App() {
               ...(resolvedCity ? { city: resolvedCity } : {}),
               ...(resolvedSchool ? { school: resolvedSchool } : {}),
               ...(resolvedGradeLevel ? { gradeLevel: resolvedGradeLevel } : {}),
+              ...(resolvedTelegram ? { telegramUsername: resolvedTelegram } : {}),
               ...(resolvedPhotoUrl ? { photoUrl: resolvedPhotoUrl } : {}),
             };
 
@@ -745,6 +752,7 @@ export default function App() {
           const city = sanitizeCityName(raw.city);
           const school = sanitizeSchoolName(raw.school);
           const gradeLevel = isValidGradeLevel(raw.gradeLevel) ? raw.gradeLevel : undefined;
+          const telegramUsername = sanitizeTelegramUsername(raw.telegramUsername);
           const photoUrl = sanitizePhotoUrl(raw.photoUrl);
           const studentGroup =
             resolveStudentGroup({
@@ -768,6 +776,7 @@ export default function App() {
             ...(city ? { city } : {}),
             ...(school ? { school } : {}),
             ...(gradeLevel ? { gradeLevel } : {}),
+            ...(telegramUsername ? { telegramUsername } : {}),
             ...(photoUrl ? { photoUrl } : {}),
           };
         });
@@ -1618,6 +1627,7 @@ export default function App() {
 
   useEffect(() => {
     if (!needsStudentOnboarding || !userProfile) return;
+    setOnboardingUsername((prev) => prev || userProfile.username || '');
     if (userProfile.region && userProfile.city && userProfile.school) {
       setOnboardingRegion((prev) => prev || userProfile.region || '');
       setOnboardingCity((prev) => prev || userProfile.city || '');
@@ -1635,6 +1645,26 @@ export default function App() {
     e.preventDefault();
     if (!authUser || !userProfile || savingOnboarding) return;
     setOnboardingError(null);
+    const candidateUsername = normalizeUsername(onboardingUsername);
+    if (!isValidUsername(candidateUsername)) {
+      setOnboardingError(
+        lang === 'uz'
+          ? "Username 3–32 belgi bo'lishi va faqat kichik harf, raqam, '_' yoki '.' dan iborat bo'lishi kerak."
+          : 'Username must be 3–32 characters using lowercase letters, numbers, underscores, or dots.'
+      );
+      return;
+    }
+    if (
+      candidateUsername === 'thehonoredone' &&
+      userProfile.email?.toLowerCase() !== OWNER_EMAIL
+    ) {
+      setOnboardingError(
+        lang === 'uz'
+          ? 'Bu username band. Boshqa username tanlang.'
+          : 'This username is unavailable. Please choose another.'
+      );
+      return;
+    }
     const cleanRegion = sanitizeRegionName(onboardingRegion);
     const cleanCity = sanitizeCityName(onboardingCity);
     const cleanSchool = sanitizeSchoolName(onboardingSchool);
@@ -1657,15 +1687,30 @@ export default function App() {
 
     setSavingOnboarding(true);
     try {
+      if (candidateUsername !== userProfile.username.toLowerCase()) {
+        const dupSnap = await getDocs(
+          query(collection(db, 'users'), where('username', '==', candidateUsername))
+        );
+        if (dupSnap.docs.some((d) => d.id !== authUser.uid)) {
+          setOnboardingError(
+            lang === 'uz'
+              ? 'Bu username allaqachon band. Boshqasini tanlang.'
+              : 'This username is already taken. Please choose another.'
+          );
+          setSavingOnboarding(false);
+          return;
+        }
+      }
       const studentGroup =
         resolveStudentGroup({
           role: userProfile.role,
           displayName: userProfile.displayName,
-          username: userProfile.username,
+          username: candidateUsername,
           email: userProfile.email,
           school: cleanSchool,
         }) ?? 'navps';
       await updateDoc(doc(db, 'users', authUser.uid), {
+        username: candidateUsername,
         region: cleanRegion,
         city: cleanCity,
         school: cleanSchool,
@@ -1676,6 +1721,7 @@ export default function App() {
         prev
           ? {
               ...prev,
+              username: candidateUsername,
               region: cleanRegion,
               city: cleanCity,
               school: cleanSchool,
@@ -2282,8 +2328,8 @@ export default function App() {
             <AlertTriangle className="h-4 w-4 shrink-0 text-rose-100" aria-hidden="true" />
             <span>
               {lang === 'uz'
-                ? 'OGOHLANTIRISH: Test paytida veb-kamera nazorati faol — boshqa tarafga burilib qarash, yuzni berkitish, boshqa oyna/desktopga 3 soniyadan ortiq o‘tish, skrinshot olish va Win / Win+G bosish taqiqlanadi (3 ta ogohlantirish tugasa, natija darhol 0 bo‘ladi).'
-                : 'WARNING: Real-time webcam proctoring is active — looking away/turning your head, obscuring face, leaving to another tab/window for over 3s, taking screenshots, or pressing Win / Win+G is prohibited (3 warnings = immediate 0 score).'}
+                ? 'OGOHLANTIRISH: Test paytida diqqat va to‘liq ekran nazorati faol — boshqa oyna/desktopga 3 soniyadan ortiq o‘tish, skrinshot olish va Win / Win+G bosish taqiqlanadi (3 ta ogohlantirish tugasa, natija darhol 0 bo‘ladi).'
+                : 'WARNING: Focus & fullscreen proctoring is active — leaving to another tab/window for over 3s, taking screenshots, or pressing Win / Win+G is prohibited (3 warnings = immediate 0 score).'}
             </span>
           </div>
         </div>
@@ -2885,6 +2931,34 @@ export default function App() {
             )}
 
             <div className="mt-4 space-y-4">
+              <div>
+                <label
+                  htmlFor="onboarding_username"
+                  className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300"
+                >
+                  {lang === 'uz' ? 'Foydalanuvchi nomi (Username)' : 'Username'}
+                </label>
+                <input
+                  id="onboarding_username"
+                  type="text"
+                  maxLength={32}
+                  disabled={savingOnboarding}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  value={onboardingUsername}
+                  onChange={(e) =>
+                    setOnboardingUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_.]/g, ''))
+                  }
+                  placeholder="username"
+                  className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-medium text-slate-900 focus:border-teal-700 focus:bg-white focus:outline-none disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                />
+                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                  {lang === 'uz'
+                    ? "3–32 belgi: kichik harflar, raqamlar, '_' yoki '.'"
+                    : '3–32 chars: lowercase letters, numbers, underscore, or dot.'}
+                </p>
+              </div>
+
               <div>
                 <span className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">
                   {lang === 'uz'

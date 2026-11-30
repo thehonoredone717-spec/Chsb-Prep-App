@@ -51,6 +51,7 @@ export interface UserProfile {
   city?: string;
   school?: string;
   gradeLevel?: GradeLevel;
+  telegramUsername?: string;
   photoUrl?: string;
 }
 
@@ -226,6 +227,18 @@ export function sanitizePhotoUrl(raw: string | null | undefined): string {
     return trimmed;
   }
   return '';
+}
+
+export function sanitizeTelegramUsername(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  const cleaned = raw.trim().replace(/^@+/, '').replace(/\s+/g, '').slice(0, 32);
+  if (!cleaned) return '';
+  return `@${cleaned}`;
+}
+
+export function isValidTelegramUsername(raw: string): boolean {
+  if (!raw) return true;
+  return /^@[A-Za-z0-9_]{3,32}$/.test(raw);
 }
 
 export function isValidGradeLevel(value: unknown): value is GradeLevel {

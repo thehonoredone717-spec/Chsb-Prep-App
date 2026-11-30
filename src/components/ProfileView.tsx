@@ -55,6 +55,7 @@ import {
   db,
   handleFirestoreError,
   isValidGradeLevel,
+  isValidTelegramUsername,
   isValidUsername,
   normalizeUsername,
   sanitizeCityName,
@@ -62,6 +63,7 @@ import {
   sanitizePhotoUrl,
   sanitizeRegionName,
   sanitizeSchoolName,
+  sanitizeTelegramUsername,
 } from '../firebase';
 import { GradeLevel, UILanguage } from '../types/quiz';
 import { compressAvatarFile } from '../utils/avatarImage';
@@ -151,6 +153,7 @@ export function ProfileView({
 
   const [displayName, setDisplayName] = useState(userProfile.displayName);
   const [usernameInput, setUsernameInput] = useState(userProfile.username);
+  const [telegramInput, setTelegramInput] = useState(userProfile.telegramUsername || '');
   const [region, setRegion] = useState(initialSchool.region);
   const [city, setCity] = useState(initialSchool.city);
   const [school, setSchool] = useState(initialSchool.school);
@@ -185,6 +188,7 @@ export function ProfileView({
     const resolved = resolveInitialSchoolFields(userProfile);
     setDisplayName(userProfile.displayName);
     setUsernameInput(userProfile.username);
+    setTelegramInput(userProfile.telegramUsername || '');
     setRegion(resolved.region);
     setCity(resolved.city);
     setSchool(resolved.school);
@@ -246,6 +250,7 @@ export function ProfileView({
     : undefined;
 
   const normalizedUsernameDraft = usernameInput.trim().toLowerCase();
+  const normalizedTelegramDraft = sanitizeTelegramUsername(telegramInput);
   const isLocalCredentialAccount = Boolean(
     userProfile.email && userProfile.email.toLowerCase().endsWith('@chsb7.local')
   );
@@ -257,16 +262,18 @@ export function ProfileView({
     const cleanName = displayName.trim().replace(/\s+/g, ' ');
     const nameChanged = cleanName !== userProfile.displayName;
     const usernameChanged = normalizedUsernameDraft !== userProfile.username.toLowerCase();
+    const telegramChanged = normalizedTelegramDraft !== (userProfile.telegramUsername || '');
     const schoolChanged =
       region !== initialSchool.region ||
       city !== initialSchool.city ||
       school !== initialSchool.school;
     const gradeChanged =
       isStudent && gradeLevel !== (userProfile.gradeLevel || '');
-    return nameChanged || usernameChanged || schoolChanged || gradeChanged;
+    return nameChanged || usernameChanged || telegramChanged || schoolChanged || gradeChanged;
   }, [
     displayName,
     normalizedUsernameDraft,
+    normalizedTelegramDraft,
     region,
     city,
     school,
@@ -279,6 +286,7 @@ export function ProfileView({
   const handleResetForm = () => {
     setDisplayName(userProfile.displayName);
     setUsernameInput(userProfile.username);
+    setTelegramInput(userProfile.telegramUsername || '');
     setRegion(initialSchool.region);
     setCity(initialSchool.city);
     setSchool(initialSchool.school);
@@ -424,6 +432,15 @@ export function ProfileView({
       }
     }
 
+    if (normalizedTelegramDraft && !isValidTelegramUsername(normalizedTelegramDraft)) {
+      setSaveError(
+        uz
+          ? 'Telegram username @belgisi bilan 3–32 ta harf, raqam yoki _ bo‘lishi kerak (masalan: @ali_student).'
+          : 'Telegram username must be @ followed by 3–32 letters, numbers, or underscores (e.g., @ali_student).'
+      );
+      return;
+    }
+
     const cleanDisplayName = sanitizeDisplayName(rawTrimmed, candidateUsername);
     const cleanRegion = sanitizeRegionName(region);
     const cleanCity = sanitizeCityName(city);
@@ -479,6 +496,7 @@ export function ProfileView({
       const patch: Record<string, unknown> = {
         displayName: cleanDisplayName,
         username: candidateUsername,
+        telegramUsername: normalizedTelegramDraft,
         updatedAt: serverTimestamp(),
       };
 
@@ -498,6 +516,7 @@ export function ProfileView({
         ...userProfile,
         displayName: cleanDisplayName,
         username: candidateUsername,
+        telegramUsername: normalizedTelegramDraft || undefined,
         ...(schoolValid
           ? { region: cleanRegion, city: cleanCity, school: cleanSchool }
           : {}),
@@ -1110,6 +1129,47 @@ export function ProfileView({
                     </p>
                   )}
               </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="profile_telegram_username"
+                className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300"
+              >
+                {uz ? 'Telegram Username (ixtiyoriy)' : 'Telegram Username (optional)'}
+              </label>
+              <div className="relative">
+                <AtSign
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-sky-500"
+                  aria-hidden="true"
+                />
+                <input
+                  id="profile_telegram_username"
+                  type="text"
+                  maxLength={33}
+                  disabled={saving}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  value={telegramInput}
+                  onChange={(e) => {
+                    const cleaned = e.target.value.replace(/[^@A-Za-z0-9_]/g, '');
+                    setTelegramInput(cleaned);
+                    setSaveSuccess(false);
+                    setSaveError(null);
+                  }}
+                  onBlur={() => {
+                    const norm = sanitizeTelegramUsername(telegramInput);
+                    setTelegramInput(norm);
+                  }}
+                  placeholder="@telegram_username"
+                  className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3.5 text-sm font-medium text-slate-900 focus:border-teal-700 focus:bg-white focus:outline-none disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                />
+              </div>
+              <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                {uz
+                  ? 'XP xarid qilishda va bog‘lanishda avtomatik to‘ldiriladi.'
+                  : 'Used to pre-fill Telegram Stars XP orders and identify your Telegram account.'}
+              </p>
             </div>
 
             {userProfile.email && !isLocalCredentialAccount && (
