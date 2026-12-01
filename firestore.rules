@@ -98,6 +98,19 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
 
+    function isLiebeUser() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && (
+          ('username' in callerProfile() && callerProfile().username is string && callerProfile().username.lower() == 'liebe')
+          || ('displayName' in callerProfile() && callerProfile().displayName is string && callerProfile().displayName.lower() == 'liebe')
+        );
+    }
+
+    function canUseEgoistTitle() {
+      return isIbrohimUser() || isLiebeUser();
+    }
+
     function callerHasAssignedSchool() {
       return isSignedIn()
         && exists(/databases/$(database)/documents/users/$(request.auth.uid))
@@ -430,7 +443,7 @@ service cloud.firestore {
           'title_algebra_king', 'title_geometry_lord', 'title_quantum_physicist',
           'title_galactic_historian', 'title_ai_architect', 'title_linguistics_guru',
           'title_stellar_mathematician', 'title_eco_champion', 'title_supreme_scholar',
-          'title_cosmic_oracle', 'title_eternal_sage', 'title_apex_legend'
+          'title_cosmic_oracle', 'title_eternal_sage', 'title_apex_legend', 'title_egoist'
         ])
         && data.ownedFrames is list
         && data.ownedFrames.size() <= 50
@@ -825,6 +838,10 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
         && (
+          (!('title_egoist' in incoming().ownedTitles) && incoming().equippedTitle != 'title_egoist')
+          || (isOwner(userId) && canUseEgoistTitle())
+        )
+        && (
           (isOwner(userId) && (!('purchasedXp' in incoming()) || incoming().purchasedXp == 0))
           || isAdmin()
           || isPromotedOwner()
@@ -836,6 +853,11 @@ service cloud.firestore {
         && incoming().uid == existing().uid
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
+        && (
+          (!('title_egoist' in incoming().ownedTitles) && incoming().equippedTitle != 'title_egoist')
+          || (isOwner(userId) && canUseEgoistTitle())
+          || ((isAdmin() || isPromotedOwner()) && ('title_egoist' in existing().ownedTitles))
+        )
         && (
           (isOwner(userId)
             && incoming().spentXp >= existing().spentXp

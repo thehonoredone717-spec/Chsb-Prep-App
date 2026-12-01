@@ -163,6 +163,7 @@ import {
   UserCosmetics,
   XpOrderRecord,
   XpOrderStatus,
+  canAccessStoreTitle,
   computeAttemptXp,
   computeEarnedXp,
   computeSubjectStats,
@@ -2215,7 +2216,14 @@ export default function App() {
 
   const handleBuyTitle = async (item: StoreTitleItem): Promise<boolean> => {
     if (!authUser || !(item.id in STORE_TITLE_MAP)) return false;
-    if (currentCosmetics.ownedTitles.includes(item.id) || currentCosmetics.ownedTitles.length >= 20) {
+    const accessSubject = {
+      uid: userProfile?.uid ?? authUser.uid,
+      email: authUser.email || userProfile?.email,
+      username: userProfile?.username,
+      displayName: userProfile?.displayName,
+    };
+    if (!canAccessStoreTitle(item, accessSubject)) return false;
+    if (currentCosmetics.ownedTitles.includes(item.id) || currentCosmetics.ownedTitles.length >= 50) {
       return false;
     }
     if (availableXp < item.price) return false;
@@ -2261,6 +2269,18 @@ export default function App() {
   const handleEquipTitle = async (titleId: string): Promise<boolean> => {
     if (!authUser) return false;
     if (titleId !== '' && !currentCosmetics.ownedTitles.includes(titleId)) return false;
+    const item = titleId ? STORE_TITLE_MAP[titleId] : undefined;
+    if (
+      item &&
+      !canAccessStoreTitle(item, {
+        uid: userProfile?.uid ?? authUser.uid,
+        email: authUser.email || userProfile?.email,
+        username: userProfile?.username,
+        displayName: userProfile?.displayName,
+      })
+    ) {
+      return false;
+    }
     return persistCosmeticsMutation(titleId || 'unequip-title', {
       equippedTitle: titleId,
     });
@@ -2701,6 +2721,7 @@ export default function App() {
             <StoreView
               lang={lang}
               userProfile={userProfile}
+              userEmail={authUser.email || userProfile.email}
               isTeacher={teacherScope !== 'none'}
               isFullAdmin={isFullAdmin}
               earnedXp={effectiveTotalXp}

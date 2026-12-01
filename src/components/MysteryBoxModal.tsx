@@ -48,7 +48,9 @@ export function MysteryBoxModal({
       playSound('complete');
       setIsOpening(false);
 
-      const unownedTitles = STORE_TITLES.filter((t: StoreTitleItem) => !cosmetics.ownedTitles.includes(t.id));
+      const unownedTitles = STORE_TITLES.filter(
+        (t: StoreTitleItem) => !t.isExclusive && !cosmetics.ownedTitles.includes(t.id)
+      );
       const unownedFrames = STORE_FRAMES.filter((f: StoreFrameItem) => !cosmetics.ownedFrames.includes(f.id));
       const unownedBanners = STORE_BANNERS.filter((b: StoreBannerItem) => !cosmetics.ownedBanners.includes(b.id));
 

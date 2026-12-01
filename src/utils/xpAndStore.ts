@@ -8,10 +8,46 @@ export interface StoreTitleItem {
   category: 'title';
   tier: StoreTier;
   price: number;
+  isExclusive?: boolean;
   label: { uz: string; en: string };
   description: { uz: string; en: string };
   textClass: string;
   accentColor: string;
+}
+
+export const EGOIST_TITLE_ID = 'title_egoist';
+const EGOIST_OWNER_EMAIL = 'ibrohimbekxujanazarov@gmail.com';
+const EGOIST_OWNER_UID = 'student_ibrohimbek_profile';
+
+export interface StoreTitleAccessSubject {
+  uid?: string | null;
+  email?: string | null;
+  username?: string | null;
+  displayName?: string | null;
+}
+
+export function canAccessStoreTitle(
+  item: StoreTitleItem,
+  subject?: StoreTitleAccessSubject | null
+): boolean {
+  if (!item.isExclusive && item.id !== EGOIST_TITLE_ID) return true;
+  if (!subject) return false;
+  const email = (subject.email || '').trim().toLowerCase();
+  const uid = (subject.uid || '').trim();
+  const username = (subject.username || '').trim().toLowerCase();
+  const displayName = (subject.displayName || '').trim().toLowerCase();
+  return (
+    email === EGOIST_OWNER_EMAIL ||
+    uid === EGOIST_OWNER_UID ||
+    username === 'liebe' ||
+    displayName === 'liebe'
+  );
+}
+
+export function getVisibleStoreTitles(
+  subject?: StoreTitleAccessSubject | null
+): StoreTitleItem[] {
+  return STORE_TITLES.filter((item) => canAccessStoreTitle(item, subject));
 }
 
 export interface StoreFrameItem {
@@ -604,6 +640,21 @@ export const STORE_TITLES: StoreTitleItem[] = [
     },
     textClass: 'store-mythic-text font-extrabold animate-bounce',
     accentColor: '#881337',
+  },
+  {
+    id: 'title_egoist',
+    category: 'title',
+    tier: 'mythic',
+    price: 150000,
+    isExclusive: true,
+    label: { uz: 'Egoist', en: 'Egoist' },
+    description: {
+      uz: 'Faqat Liebe va Ibrohim do‘koniga xos bo‘lgan mutlaq eksklyuziv mifik titul.',
+      en: 'Ultra-exclusive mythic title reserved strictly for Liebe and Ibrohim.',
+    },
+    textClass:
+      'bg-gradient-to-r from-rose-600 via-fuchsia-600 to-amber-500 bg-clip-text text-transparent font-black tracking-wide animate-pulse',
+    accentColor: '#e11d48',
   },
 ];
 

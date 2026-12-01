@@ -34,6 +34,7 @@ import {
   UserCosmetics,
   XpOrderRecord,
   getStoreTierLabel,
+  getVisibleStoreTitles,
 } from '../utils/xpAndStore';
 import { BuyXpSection } from './BuyXpSection';
 import { AppView } from './TopBar';
@@ -46,6 +47,7 @@ export type StoreTab = 'all' | 'titles' | 'frames' | 'banners' | 'owned' | 'buy_
 interface StoreViewProps {
   lang: UILanguage;
   userProfile: UserProfile;
+  userEmail?: string;
   isTeacher: boolean;
   isFullAdmin?: boolean;
   earnedXp: number;
@@ -67,6 +69,7 @@ interface StoreViewProps {
 export function StoreView({
   lang,
   userProfile,
+  userEmail,
   isTeacher,
   isFullAdmin = false,
   earnedXp,
@@ -115,11 +118,28 @@ export function StoreView({
   const ownedFrameSet = useMemo(() => new Set(cosmetics.ownedFrames), [cosmetics.ownedFrames]);
   const ownedBannerSet = useMemo(() => new Set(cosmetics.ownedBanners), [cosmetics.ownedBanners]);
 
+  const eligibleTitles = useMemo(
+    () =>
+      getVisibleStoreTitles({
+        uid: userProfile.uid,
+        email: userEmail || userProfile.email,
+        username: userProfile.username,
+        displayName: userProfile.displayName,
+      }),
+    [userProfile.uid, userProfile.email, userProfile.username, userProfile.displayName, userEmail]
+  );
+
   const visibleTitles = useMemo(() => {
     if (activeTab === 'frames' || activeTab === 'banners' || activeTab === 'buy_xp') return [];
-    if (activeTab === 'owned') return STORE_TITLES.filter((t: StoreTitleItem) => ownedTitleSet.has(t.id));
-    return STORE_TITLES;
-  }, [activeTab, ownedTitleSet]);
+    if (activeTab === 'owned') {
+      return STORE_TITLES.filter(
+        (t: StoreTitleItem) =>
+          ownedTitleSet.has(t.id) &&
+          (eligibleTitles.some((e) => e.id === t.id) || ownedTitleSet.has(t.id))
+      );
+    }
+    return eligibleTitles;
+  }, [activeTab, ownedTitleSet, eligibleTitles]);
 
   const visibleFrames = useMemo(() => {
     if (activeTab === 'titles' || activeTab === 'banners' || activeTab === 'buy_xp') return [];
@@ -246,7 +266,7 @@ export function StoreView({
     cosmetics.ownedFrames.length +
     cosmetics.ownedBanners.length;
   const totalStoreCount =
-    STORE_TITLES.length + STORE_FRAMES.length + STORE_BANNERS.length;
+    eligibleTitles.length + STORE_FRAMES.length + STORE_BANNERS.length;
 
   return (
     <section className="space-y-6">
@@ -458,8 +478,8 @@ export function StoreView({
               {
                 id: 'titles',
                 label: uz
-                  ? `Titullar (${STORE_TITLES.length})`
-                  : `Titles (${STORE_TITLES.length})`,
+                  ? `Titullar (${eligibleTitles.length})`
+                  : `Titles (${eligibleTitles.length})`,
               },
               {
                 id: 'frames',
@@ -769,9 +789,10 @@ export function StoreView({
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span className={`font-semibold ${tierMeta.textClass}`}>
                         {getStoreTierLabel(item.tier, lang)}
+                        {item.isExclusive ? (uz ? ' · Eksklyuziv' : ' · Exclusive') : ''}
                       </span>
                       <span className="font-mono-num font-bold text-slate-900">
-                        {item.price} XP
+                        {item.price.toLocaleString()} XP
                       </span>
                     </div>
 
@@ -839,14 +860,18 @@ export function StoreView({
                               <>
                                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                                 <span>
-                                  {uz ? `Sotib olish · ${item.price} XP` : `Buy · ${item.price} XP`}
+                                  {uz
+                                    ? `Sotib olish · ${item.price.toLocaleString()} XP`
+                                    : `Buy · ${item.price.toLocaleString()} XP`}
                                 </span>
                               </>
                             ) : (
                               <>
                                 <Lock className="h-3.5 w-3.5" aria-hidden="true" />
                                 <span>
-                                  {uz ? `Yana ${missingXp} XP` : `Need ${missingXp} XP`}
+                                  {uz
+                                    ? `Yana ${missingXp.toLocaleString()} XP`
+                                    : `Need ${missingXp.toLocaleString()} XP`}
                                 </span>
                               </>
                             )}
