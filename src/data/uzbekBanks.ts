@@ -1,938 +1,772 @@
-import { DifficultyLevel, QuestionItem } from '../types/quiz';
+import { DifficultyLevel, QuestionItem, StudyGuideItem } from '../types/quiz';
 
-const UZBEK_TOPICS = [
-  '1. Olmosh turkumi va turlari',
-  "2. Fe'l va uning shakllari",
-  '3. Ravish va uning turlari',
-  "4. Yordamchi so'zlar va imlo",
-  "5. Sintaksis va so'z birikmasi",
-  '6. Mumtoz va xalq og‘zaki adabiyoti',
-  "7. O'zbek nasri (S. Ayniy, O'. Hoshimov, T. Murod, A. Qodiriy)",
-  '8. Adabiyot nazariyasi va badiiy tahlil',
-] as const;
+export const UZBEK_GRADE7_TOPICS: string[] = [
+  "1. Olinma so‘zlar imlosi",
+  "2. Fe’lning munosabat shakllari",
+  "3. Olmoshlar va ularning ma’no turlari",
+  "4. Gapning uyushiq bo‘laklari",
+  "5. Miqdor va tartib sonlar",
+  "6. Sifatlar va ularning tuzilishi",
+  "7. Bog‘lovchilar va ularning vazifalari",
+  "8. Ko‘makchilar va ularning qo‘llanilishi",
+  "9. Yuklamalar va ularning turlari",
+  "10. Gap bo‘laklari tahlili",
+  "11. Adabiyot: Nazariy atamalar (Syujet, Tagma’no, Peyzaj, Detal, Tashbeh)",
+  "12. Adabiyot: Epik va lirik janrlar («Qissa», «Doston», «Lirik qahramon»)",
+];
 
-interface UzRuleEntry {
+export const UZBEK_GRADE7_STUDY_GUIDE: StudyGuideItem[] = [
+  {
+    title: "Ona tili (1–5): Olinma so‘zlar, Fe’l, Olmosh, Uyushiq bo‘lak, Son",
+    points: [
+      "1. Olinma so‘zlar imlosi: boshqa tillardan o‘zlashgan akva-, avia-, mega-, mikro-, -logiya qismli so‘zlar (akvapark, aviabilet, megabayt, biologiya) qo‘shib yoziladi; qo‘sh undoshli olinma so‘zlar (metall, grammatika, kasseta, professor) ikki undosh bilan yoziladi.",
+      "2. Fe’lning munosabat shakllari: fe’lni gapda kesim sifatida shakllantiradigan mayl (xabar, buyruq-istak, shart -sa), zamon (o‘tgan -di/-gan, hozirgi -yap/-moqda, kelasi -ajak/-moqchi) va shaxs-son (-man, -san, -di, -miz, -siz, -dilar) qo‘shimchalaridir.",
+      "3. Olmoshlarning 7 ma’no turi: kishilik (men, sen, u), o‘zlik (o‘z), ko‘rsatish (bu, shu, o‘sha), so‘roq (kim, nima, qanday), belgilash (hamma, barcha, har bir), bo‘lishsizlik (hech kim, hech narsa), gumon (kimdir, allakim). «U», «bu», «shu» ko‘rsatish olmoshlaridan keyin -ga/-da/-dan qo‘shilsa, bitta n orttiriladi (unga, bunda, shundan).",
+      "4. Uyushiq bo‘laklar: bir xil so‘roqqa javob bo‘lib, bitta bo‘lakka tobelanadigan teng huquqli bo‘laklardir. Ular orasida bog‘lovchisiz holatda vergul qo‘yiladi; yakka «va», «hamda» oldidan vergul qo‘yilmaydi, ammo «ammo», «lekin», «biroq» hamda takroriy «ham... ham...», «yo... yo...» bog‘lovchilaridan oldin vergul qo‘yiladi.",
+      "5. Miqdor va tartib sonlar: miqdor sonlar sanoq (besh), dona (-ta: beshta), chama (-tacha, -lab: o‘ntacha, yuzlab), jamlovchi (-ov, -ala: ikkov, uchala), taqsim (-tadan: ikkitadan) va kasr (uchdan bir) turlarga bo‘linadi. Tartib son -inchi/-nchi bilan yasaladi; arab raqamidan keyin chiziqcha (7-sinf), rim raqamidan keyin esa chiziqcha qo‘yilmaydi (VII sinf).",
+    ],
+  },
+  {
+    title: "Ona tili (6–10): Sifat, Yordamchi so‘zlar va Gap bo‘laklari",
+    points: [
+      "6. Sifatlar tuzilishiga ko‘ra: sodda tub (oq, baland), sodda yasama (bilimli, serhosil), qo‘shma (mehnatsevar, xushfe’l — qo‘shib yoziladi), juft (katta-kichik, achchiq-chuchuk — chiziqcha bilan) va takroriy (baland-baland, shirin-shirin — chiziqcha bilan) bo‘ladi.",
+      "7. Bog‘lovchilar: teng bog‘lovchilar — biriktiruv (va, hamda), zidlov (ammo, lekin, biroq), ayiruv (yo, yoki, yoxud); ergashtiruvchi bog‘lovchilar — chunki, shuning uchun, agar, toki, garchi.",
+      "8. Ko‘makchilar: sof ko‘makchilar (uchun, bilan, kabi, singari, orqali, sari, qadar) va ko‘makchi vazifasida keluvchi mustaqil so‘zlar (tomon, old, orqa, ust, ost, boshqa, tashqari). Ko‘makchilar bosh, qaratqich, jo‘nalish yoki chiqish kelishigidagi so‘zlarga bog‘lanadi.",
+      "9. Yuklamalar: so‘roq-taajjub (-mi, -chi, -a/-ya), kuchaytiruv-ta’kid (-ku, -da, -u/-yu, hatto, axir), ayiruv-chegaralov (faqat, -gina/-kina/-qina), gumon (-dir) va inkor (na... na...). Imlo: -mi, -gina, -oq/-yoq qo‘shib; -chi, -ku, -da, -u/-yu, -a/-ya chiziqcha bilan; so‘z yuklamalar ajratib yoziladi.",
+      "10. Gap bo‘laklari tahlili: bosh bo‘laklar — ega (kim? nima? qayer?) va kesim (nima qildi? kimdir?); ikkinchi darajali bo‘laklar — aniqlovchi (qanday? qaysi? kimning?), to‘ldiruvchi (kimni? nimani? kimga? nimada?) va hol (qachon? qayerda? qay tarzda? nega?).",
+    ],
+  },
+  {
+    title: "Adabiyot (1-semestr): Nazariy tushunchalar va Janrlar",
+    points: [
+      "Syujet — badiiy asardagi o‘zaro bog‘liq voqealar tizimi va rivoji (masalan, «Oqbo‘yin» qissasida kuchukcha va bolalik voqealarining izchil kechishi). Bosqichlari: ekspozitsiya, tugun, voqealar rivoji, kulminatsiya, yechim.",
+      "Tagma’no — asarda yuzaki voqealar ortida yashiringan chuqur falsafiy-ramziy ma’no (masalan, E. Hemingueyning «Chol va dengiz» qissasidagi qariya Santyagoning matonati va inson irodasining yengilmasligi).",
+      "Peyzaj — badiiy asarda tabiat manzarasi tasviri (masalan, Zulfiyaning «Sog‘inib» she’ridagi kuz fasli, barglar va shamol tasviri orqali lirik qahramon ruhiyatining berilishi).",
+      "Badiiy detal — qahramon ruhiyati, fe’l-atvori yoki voqea mohiyatini yorqin ochib beruvchi kichik, ammo muhim tafsilot (masalan, E. Seton-Tompsonning «Lobo» hikoyasidagi bo‘rining izlari, Blankaning qoldirgan belgisi va tuzoq tafsilotlari).",
+      "Tashbeh — bir narsa yoki hodisani boshqa o‘xshash narsa bilan qiyoslash badiiy san’ati (masalan, Vatanni ko‘z qorachig‘iga o‘xshatish).",
+      "Janrlar va Lirik qahramon: Qissa — hajman hikoyadan katta, romandan kichik epik janr («Oqbo‘yin», «Chol va dengiz»); Doston — voqeaband syujetli yirik she’riy asar (Muhammad Alining «Gumbazdagi nur» dostoni); Lirik qahramon — she’rda shoir kechinmalari va dunyoqarashini ifodalovchi obraz (Sirojiddin Sayyid, Rasul Hamzatov she’rlari).",
+    ],
+  },
+];
+
+interface RuleSeed {
   topicIdx: number;
   diff: DifficultyLevel;
   title: string;
-  exampleTest: string;
-  exampleExam: string;
-  answer: string;
-  d1: string;
-  d2: string;
-  d3: string;
-  explain: string;
-}
-
-const UZ_RULE_BANK: UzRuleEntry[] = [
-  // Topic 0: Olmosh
-  {
-    topicIdx: 0, diff: 'easy', title: 'Kishilik olmoshlari',
-    exampleTest: '«Ular ertaga kutubxonaga boradilar» gapidagi olmosh turi',
-    exampleExam: '«Men va sen bu topshiriqni hamjihatlikda bajaramiz» gapidagi olmoshlar',
-    answer: 'Kishilik olmoshi (shaxsni bildiradi)',
-    d1: 'Belgilash olmoshi', d2: 'Gumon olmoshi', d3: 'O‘zlik olmoshi',
-    explain: 'Men, sen, u, biz, siz, ular — kishilik olmoshlari bo‘lib, uchta shaxsni ifodalaydi.',
-  },
-  {
-    topicIdx: 0, diff: 'easy', title: 'O‘zlik olmoshi',
-    exampleTest: '«O‘zingga ravo ko‘rganingni o‘zgaga ham ravo ko‘r» maqolidagi «o‘z» olmoshi',
-    exampleExam: '«O‘zim mustaqil ravishda misolni yechdim» gapidagi «o‘zim» so‘zi',
-    answer: 'O‘zlik olmoshi (ega bilan bog‘lanib shaxsni ta’kidlaydi)',
-    d1: 'Ko‘rsatish olmoshi', d2: 'So‘roq olmoshi', d3: 'Bo‘lishsizlik olmoshi',
-    explain: '«O‘z» so‘zi o‘zbek tilidagi yagona o‘zlik olmoshi bo‘lib, egalik va kelishik qo‘shimchalarini oladi.',
-  },
-  {
-    topicIdx: 0, diff: 'medium', title: 'Ko‘rsatish olmoshlari',
-    exampleTest: '«Ana shu bino yangi sport majmuasidir» birikmasidagi ta’kidlovchi olmosh',
-    exampleExam: '«Bu kitobda qadimiy afsonalar jamlangan» gapidagi «bu» so‘zi',
-    answer: 'Ko‘rsatish olmoshi (shaxs, narsa yoki belgini ishora qiladi)',
-    d1: 'Kishilik olmoshi', d2: 'Gumon olmoshi', d3: 'Belgilash olmoshi',
-    explain: 'Bu, shu, o‘sha, u, ana, mana, bunday, shunday so‘zlari ko‘rsatish olmoshlaridir.',
-  },
-  {
-    topicIdx: 0, diff: 'medium', title: 'Belgilash olmoshlari',
-    exampleTest: '«Hamma o‘quvchilar bayram tadbiriga jamlandi» gapidagi «hamma» so‘zi',
-    exampleExam: '«Har bir inson tabiatni asrashi lozim» jumlasidagi «har bir»',
-    answer: 'Belgilash olmoshi (jamlash va ajratib belgilash ma’nosini beradi)',
-    d1: 'Bo‘lishsizlik olmoshi', d2: 'So‘roq olmoshi', d3: 'Ravish',
-    explain: 'Hamma, barcha, bari, har kim, har narsa, har bir — belgilash olmoshlaridir.',
-  },
-  {
-    topicIdx: 0, diff: 'hard', title: 'Gumon olmoshlari va yozilishi',
-    exampleTest: '«Kimdir eshikni asta taqillatdi» gapidagi «kimdir» so‘zi',
-    exampleExam: '«Allaqachon» ravishidan farqli o‘laroq «allakim», «nimadir» so‘zlari',
-    answer: 'Gumon olmoshi (-dir qo‘shimchasi yoki alla- old qo‘shimchasi bilan yasaladi, qo‘shib yoziladi)',
-    d1: 'Bo‘lishsizlik olmoshi (ajratib yoziladi)', d2: 'Yuklama bilan birikkan ot', d3: 'Qaratqich kelishigidagi sifat',
-    explain: 'Gumon olmoshlari noaniqlikni bildiradi va -dir, alla- unsurlari bilan qo‘shib yoziladi.',
-  },
-
-  // Topic 1: Fe'l va uning shakllari
-  {
-    topicIdx: 1, diff: 'easy', title: 'Qo‘shma fe’l',
-    exampleTest: '«Ukam bog‘dagi gullarga suv quyib yordam berdi» gapidagi kesim',
-    exampleExam: '«O‘quvchilar muzey tomoshasidan mamnun bo‘ldilar» gapidagi fe’l',
-    answer: 'Qo‘shma fe’l (ot/sifat + ko‘makchi fe’l yoki ikki fe’ldan tuzilib bir ma’no bildiradi)',
-    d1: 'Sodda tub fe’l', d2: 'Takroriy ravish', d3: 'Yordamchi bog‘lovchi',
-    explain: '«Yordam berdi», «mamnun bo‘ldi» — ikki so‘zdan tashkil topib bitta harakat/holatni bildiruvchi qo‘shma fe’llar.',
-  },
-  {
-    topicIdx: 1, diff: 'medium', title: 'Fe’lning shart mayli (-sa)',
-    exampleTest: '«Agar ko‘p kitob o‘qisang, nutqing ravonlashadi» gapidagi «o‘qisang» fe’li',
-    exampleExam: '«Bahor kelsa, dalalar ko‘m-ko‘k maysaga burkanadi» jumlasidagi «kelsa» shakli',
-    answer: 'Shart mayli (-sa qo‘shimchasi orqali harakatning bajarilish shartini bildiradi)',
-    d1: 'Buyruq-istak mayli', d2: 'Xabar maylining o‘tgan zamoni', d3: 'Majhul nisbat shakli',
-    explain: 'Fe’l asosiga -sa qo‘shimchasi qo‘shilishi bilan shart mayli yasaladi.',
-  },
-  {
-    topicIdx: 1, diff: 'medium', title: 'Buyruq-istak mayli',
-    exampleTest: '«Vatanimizning shuhratini yuksaklarga ko‘taraylik!» gapidagi kesim',
-    exampleExam: '«Darsga doimo o‘z vaqtida tayyorgarlik ko‘ringlar» jumlasidagi fe’l mayli',
-    answer: 'Buyruq-istak mayli (undash, da’vat, iltimos yoki istak bildiradi)',
-    d1: 'Shart mayli', d2: 'Aniq xabar mayli', d3: 'Ravishdosh shakli',
-    explain: '-ay/-aylik (I shaxs), -(i)ng/-(i)ngiz (II shaxs), -sin (III shaxs) buyruq-istak maylini yasaydi.',
-  },
-  {
-    topicIdx: 1, diff: 'hard', title: 'Juft va takroriy fe’llar imlosi',
-    exampleTest: '«Bolalar hovlida kula-kula yugurishardi» birikmasidagi «kula-kula»',
-    exampleExam: '«Mehmonlar bilan uchrashib bordi-keldi qilishdi» gapidagi «bordi-keldi»',
-    answer: 'Takroriy / juft fe’l bo‘lib, har ikki qismi orasiga chiziqcha (defis) qo‘yiladi',
-    d1: 'Qo‘shib yoziladigan qo‘shma fe’l', d2: 'Ajratib yoziladigan ko‘makchi', d3: 'Sifatdosh oboroti',
-    explain: 'Juft va takroriy fe’llar (bordi-keldi, o‘qib-o‘rganib, yozib-chizib) hamisha chiziqcha bilan yoziladi.',
-  },
-
-  // Topic 2: Ravish
-  {
-    topicIdx: 2, diff: 'easy', title: 'Holat (tarz) ravishi',
-    exampleTest: '«Sportchi marraga tez va chaqqon yetib keldi» gapidagi «tez», «chaqqon» so‘zlari',
-    exampleExam: '«O‘quvchi she’rni ifodali va ravon o‘qidi» gapidagi harakat belgisini bildirgan so‘z',
-    answer: 'Holat ravishi («qanday?», «qay tarzda?» so‘roqlariga javob bo‘lib fe’lga bog‘lanadi)',
-    d1: 'Payt ravishi', d2: 'O‘rin ravishi', d3: 'Sifat (otga bog‘langan)',
-    explain: 'Harakatning qay tarzda bajarilishini bildirib fe’lga bog‘lanuvchi so‘zlar holat ravishidir.',
-  },
-  {
-    topicIdx: 2, diff: 'easy', title: 'Payt ravishi',
-    exampleTest: '«Kecha boshlangan musobaqa bugun yakunlandi» gapidagi «kecha» va «bugun»',
-    exampleExam: '«Hamisha ezgu maqsad sari olg‘a intiling» jumlasidagi «hamisha» so‘zi',
-    answer: 'Payt ravishi (ish-harakatning bajarilish vaqtini ko‘rsatadi)',
-    d1: 'Miqdor-daraja ravishi', d2: 'Maqsad ravishi', d3: 'O‘rin ravishi',
-    explain: 'Kecha, bugun, ertaga, hamisha, endi, dastlab so‘zlari payt ravishlaridir.',
-  },
-  {
-    topicIdx: 2, diff: 'medium', title: 'Maqsad va sabab ravishlari',
-    exampleTest: '«U bu savolni sinov tariqasida atayin berdi» gapidagi «atayin» so‘zi',
-    exampleExam: '«Noilojlikdan bu taklifga rozi bo‘ldi» gapidagi «noilojlikdan» ravishi',
-    answer: 'Maqsad («atayin» — nima maqsadda?) va sabab («noilojlikdan» — nima sababdan?) ravishlari',
-    d1: 'O‘rin ravishlari', d2: 'Belgilash olmoshlari', d3: 'Sifat darajalari',
-    explain: 'Atayin, ataylab, qasddan — maqsad ravishi; noiloj, ilojsizlikdan — sabab ravishi.',
-  },
-  {
-    topicIdx: 2, diff: 'hard', title: 'Miqdor-daraja ravishi',
-    exampleTest: '«Bu yil bog‘da ancha ko‘p meva yetishtirildi» gapidagi «ancha» va «ko‘p»',
-    exampleExam: '«Kechga borib havo sal salqinlashdi» gapidagi «sal» so‘zi',
-    answer: 'Miqdor-daraja ravishi (harakat yoki belgining oz-ko‘pligini va darajasini bildiradi)',
-    d1: 'Payt ravishi', d2: 'Gumon olmoshi', d3: 'Chiqish kelishigi',
-    explain: 'Ko‘p, oz, ancha, sal, xiyol, g‘oyat so‘zlari miqdor-daraja ravishlaridir.',
-  },
-
-  // Topic 3: Yordamchi so'zlar va imlo
-  {
-    topicIdx: 3, diff: 'easy', title: 'Ko‘makchilar',
-    exampleTest: '«Ilm olish uchun qunt bilan mehnat qilish zarur» gapidagi «uchun» va «bilan»',
-    exampleExam: '«Do‘stlar tog‘ tomon yo‘l oldilar» jumlasidagi «tomon» yordamchi so‘zi',
-    answer: 'Sof va vazifadosh ko‘makchilar (ot va olmoshlarni fe’lga tobelab bog‘laydi)',
-    d1: 'Teng bog‘lovchilar', d2: 'So‘roq yuklamalari', d3: 'Modal so‘zlar',
-    explain: 'Uchun, bilan, kabi, singari, orqali, tomon, sababli — ko‘makchilar guruhiga kiradi.',
-  },
-  {
-    topicIdx: 3, diff: 'medium', title: 'Yuklamalar imlosi',
-    exampleTest: '«Siz ham bu tanlovda qatnashasizmi?» gapidagi «-mi» so‘roq unsuri',
-    exampleExam: '«Buni do‘stlarimga ham aytdim-ku!» gapidagi «-ku» ta’kid unsuri',
-    answer: 'Yuklama (-mi so‘zga qo‘shib yoziladi; -ku, -da, -chi yuklamalari esa chiziqcha bilan)',
-    d1: 'Zidlov bog‘lovchisi (hamisha vergul bilan)', d2: 'Egalik qo‘shimchasi', d3: 'Kelishik shakli',
-    explain: 'Imlo qoidasiga ko‘ra -mi qo‘shib, -chi/-ku/-u/-yu/-da yuklamalari esa chiziqcha bilan ajratib yoziladi.',
-  },
-  {
-    topicIdx: 3, diff: 'hard', title: 'Tovush o‘zgarishlari (tushishi va ortishi)',
-    exampleTest: '«O‘g‘il + i → o‘g‘li», «shahar + i → shahri» so‘zlaridagi fonetik hodisa',
-    exampleExam: '«Parvo + y + i → parvoyi», «u + n + ga → unga» so‘zlaridagi imlo hodisasi',
-    answer: 'Birinchisida tovush tushishi (unli tushishi), ikkinchisida tovush ortishi hodisasi',
-    d1: 'Ikkalasida ham singarmonizm', d2: 'Faqat urg‘uning ko‘chishi', d3: 'Tovush almashishi (b→p)',
-    explain: 'Ikkinchi bo‘g‘inda tor unli tushishi (o‘g‘li, shahri) va birikishda tovush ortishi (unga, parvoyi) imlo me’yoridir.',
-  },
-
-  // Topic 4: Sintaksis va so'z birikmasi
-  {
-    topicIdx: 4, diff: 'easy', title: 'Moslashuv aloqasi',
-    exampleTest: '«Maktabning shinam kutubxonasi» so‘z birikmasidagi tobe va hokim qism aloqasi',
-    exampleExam: '«O‘zbekistonning go‘zal tabiati» birikmasidagi sintaktik bog‘lanish',
-    answer: 'Moslashuv aloqasi (qaratqich kelishigi -ning va egalik qo‘shimchasi -i/-si shaxs-sonda moslashadi)',
-    d1: 'Bitishuv aloqasi', d2: 'Boshqaruv aloqasi', d3: 'Teng bog‘lanish',
-    explain: 'Qaratqich-qaralmish munosabati (-ning ... -i/-si) moslashuv aloqasini hosil qiladi.',
-  },
-  {
-    topicIdx: 4, diff: 'medium', title: 'Boshqaruv aloqasi',
-    exampleTest: '«Qiziqarli kitobni o‘qimoq» va «do‘stiga yordam bermoq» birikmalaridagi aloqa',
-    exampleExam: '«Qalam bilan rasm chizmoq» birikmasidagi hokim va tobe so‘z munosabati',
-    answer: 'Boshqaruv aloqasi (hokim so‘z tobe so‘zni tushum, jo‘nalish, o‘rin, chiqish kelishigi yoki ko‘makchi orqali boshqaradi)',
-    d1: 'Moslashuv aloqasi', d2: 'Bitishuv aloqasi', d3: 'Kirish so‘z aloqasi',
-    explain: 'Tobe so‘z kelishik (qaratqichdan tashqari) yoki ko‘makchi bilan kelsa boshqaruv aloqasi yuzaga keladi.',
-  },
-  {
-    topicIdx: 4, diff: 'medium', title: 'Bitishuv aloqasi',
-    exampleTest: '«Baland bino», «tez yugurmoq», «oltin kuz» birikmalaridagi so‘z bog‘lanishi',
-    exampleExam: '«Toza havo» va «asta gapirmoq» so‘z birikmalaridagi sintaktik bog‘lanish',
-    answer: 'Bitishuv aloqasi (hech qanday grammatik qo‘shimchasiz faqat ma’no va ohang orqali bog‘lanadi)',
-    d1: 'Moslashuv aloqasi', d2: 'Boshqaruv aloqasi', d3: 'Bog‘lovchili qo‘shma gap',
-    explain: 'Sifat+ot va ravish+fe’l birikmalari qo‘shimchasiz bitishuv yo‘li bilan bog‘lanadi.',
-  },
-
-  // Topic 5: Mumtoz va xalq og'zaki adabiyoti
-  {
-    topicIdx: 5, diff: 'easy', title: 'Mahmud Koshg‘ariy merosi',
-    exampleTest: 'XI asrda turkiy xalqlarning tili, maqol va qo‘shiqlarini jamlagan shoh asar',
-    exampleExam: 'Mahmud Koshg‘ariy yaratgan ensiklopedik lug‘at va xalq og‘zaki ijodi xazinasi',
-    answer: '«Devonu lug‘atit turk» (Turkiy so‘zlar devoni)',
-    d1: '«Xamsa» beshligi', d2: '«Boburnoma»', d3: '«Ot kishnagan oqshom»',
-    explain: '«Devonu lug‘atit turk» XI asr turkiy tilshunosligi va folklorining bebaho yodgorligidir.',
-  },
-  {
-    topicIdx: 5, diff: 'medium', title: 'Alisher Navoiy «Xamsa»si',
-    exampleTest: 'Turkiy tilda yaratilgan ilk «Xamsa» dostonlari muallifi va undagi dostonlar soni',
-    exampleExam: 'Alisher Navoiyning 1483–1485-yillarda yozilgan besh dostonlik muazzam asari',
-    answer: 'Alisher Navoiy; besh dostondan («Hayrat ul-abror», «Farhod va Shirin», «Layli va Majnun», «Sab’ai sayyor», «Saddi Iskandariy») iborat',
-    d1: 'Yusuf Xos Hojib; uch qissadan iborat', d2: 'Ahmad Yugnakiy; yetti g‘azaldan iborat', d3: 'Pahlavon Mahmud; o‘n ruboiydan iborat',
-    explain: 'Navoiy o‘zbek (turkiy) adabiyotida birinchi bo‘lib to‘liq besh dostonlik «Xamsa» yaratgan.',
-  },
-  {
-    topicIdx: 5, diff: 'easy', title: 'Xalq og‘zaki ijodi — «Alpomish»',
-    exampleTest: 'Qo‘ng‘irot elining mard pahlavoni Hakimbekning qahramonliklari kuylangan o‘zbek xalq dostoni',
-    exampleExam: 'O‘zbek xalq baxshilari ijro etadigan «Barchinoy» va «Hakimbek» obrazlari mavjud qahramonlik dostoni',
-    answer: '«Alpomish» dostoni',
-    d1: '«Rustamxon» ertagi', d2: '«Zarbulmasal»', d3: '«O‘tkan kunlar»',
-    explain: '«Alpomish» o‘zbek xalq og‘zaki ijodining eng yirik qahramonlik eposidir.',
-  },
-
-  // Topic 6: O'zbek nasri
-  {
-    topicIdx: 6, diff: 'easy', title: 'O‘tkir Hoshimov — «Dunyoning ishlari»',
-    exampleTest: 'O‘zbek nasrida ona siymosining cheksiz mehri va fidoyiligini hikoyalar orqali ulug‘lagan asar',
-    exampleExam: 'O‘tkir Hoshimov qalamiga mansub «Gilam paypoq», «Oq, oydin kechalar» hikoyalarini o‘z ichiga olgan qissa',
-    answer: '«Dunyoning ishlari» qissasi',
-    d1: '«Mehrobdan chayon»', d2: '«Esdaliklar»', d3: '«Yulduzli tunlar»',
-    explain: '«Dunyoning ishlari» asarining bosh qahramoni — mehribon, munis Ona siymosidir.',
-  },
-  {
-    topicIdx: 6, diff: 'medium', title: 'Tog‘ay Murod — «Ot kishnagan oqshom»',
-    exampleTest: '«Ot kishnagan oqshom» qissasidagi Ziyodulla chavandoz va uning sadoqatli tulpori nomi',
-    exampleExam: 'Tog‘ay Murodning qishloq qadriyatlarini va ot bilan inson do‘stligini kuylagan qissasi qahramoni',
-    answer: 'Ziyodulla chavandoz va Tarlon ot',
-    d1: 'Otabek va Kumushbibi', d2: 'Anvar va Ra’no', d3: 'Qorabotir va Boychibor',
-    explain: 'Qissada Ziyodulla chavandozning Tarlon oti orqali mardlik va halollik g‘oyalari tarannum etiladi.',
-  },
-  {
-    topicIdx: 6, diff: 'hard', title: 'Abdulla Qodiriy va o‘zbek romanchiligi',
-    exampleTest: 'O‘zbek adabiyotida birinchi milliy roman — «O‘tkan kunlar» asarining muallifi',
-    exampleExam: 'Otabek, Yusufbek hoji va Kumush obrazlarini yaratgan buyuk adib',
-    answer: 'Abdulla Qodiriy (Julqunboy)',
-    d1: 'Sadriddin Ayniy', d2: 'Said Ahmad', d3: 'Oybek',
-    explain: 'Abdulla Qodiriy XX asr boshida «O‘tkan kunlar» va «Mehrobdan chayon» romanlari bilan milliy romanchilik maktabini yaratdi.',
-  },
-
-  // Topic 7: Adabiyot nazariyasi va badiiy tahlil
-  {
-    topicIdx: 7, diff: 'easy', title: 'Syujet elementlari',
-    exampleTest: 'Badiiy asar syujetining besh asosiy bosqichi ketma-ketligi',
-    exampleExam: 'Asarda voqealar tugunlanishi, rivoji va eng keskin nuqtaga yetishidan iborat tarkib',
-    answer: 'Ekspozitsiya → tugun → voqealar rivoji → kulminatsiya → yechim',
-    d1: 'Sarlavha → mundarija → izoh → lug‘at', d2: 'Qofiya → radif → vazn → bayt', d3: 'Epitet → metafora → tazod → mubolag‘a',
-    explain: 'Syujet ekspozitsiyadan boshlanib tugun, voqealar rivoji, kulminatsiya (cho‘qqi) va yechim bilan tugaydi.',
-  },
-  {
-    topicIdx: 7, diff: 'medium', title: 'Metafora (ko‘chim) va O‘xshatish',
-    exampleTest: '«Kumush qish keldi» birikmasidagi yashirin o‘xshatish («-dek» qo‘shimchasisiz ko‘chim)',
-    exampleExam: '«Ko‘zlarida yulduz chaqnadi» jumlasida so‘z ma’nosining o‘xshashlik asosida ko‘chishi',
-    answer: 'Metafora (isti’ora)',
-    d1: 'Anaphora', d2: 'Tazod (qarama-qarshi qo‘yish)', d3: 'Mubolag‘a',
-    explain: 'Narsa va hodisalarning o‘xshash belgisiga ko‘ra nomi ko‘chirilishi metafora (isti’ora) sanaladi.',
-  },
-  {
-    topicIdx: 7, diff: 'hard', title: 'Mubolag‘a (giperbola) va Tazod',
-    exampleTest: '«Bir ohu tortdimki, tog‘lar larzaga keldi» misrasidagi badiiy tasvir vositasi',
-    exampleExam: '«Daryo bo‘lib oqdi ko‘z yoshim» satrida holatni bo‘rttirib ko‘rsatish san’ati',
-    answer: 'Mubolag‘a (bo‘rttirish san’ati)',
-    d1: 'Tashxis (jonlantirish)', d2: 'Radd ul-aruz', d3: 'Sarlavha tanlash',
-    explain: 'Qahramon qudrati yoki tuyg‘ularini oshirib, bo‘rttirib tasvirlash mubolag‘a san’atidir.',
-  },
-];
-
-// Extensive grammatical sentence drills across Topics 0..7 with completely disjoint sentence sets for Test & Exam!
-interface SentencePatternDrill {
-  topicIdx: number;
-  diff: DifficultyLevel;
-  questionStem: (sent: string) => string;
+  testStem: string;
+  examStem: string;
   answer: string;
   wrongs: [string, string, string];
   explain: string;
-  testSentences: string[];
-  examSentences: string[];
 }
 
-const UZ_SENTENCE_DRILLS: SentencePatternDrill[] = [
-  // Topic 0: Olmosh
+const RULE_SEEDS: RuleSeed[] = [
+  // 0: Olinma so'zlar imlosi
   {
-    topicIdx: 0, diff: 'easy',
-    questionStem: (s) => `Gapni o‘qing: «${s}» — bu gapdagi olmoshning ma’no turi qaysi?`,
-    answer: 'So‘roq olmoshi',
-    wrongs: ['O‘zlik olmoshi', 'Bo‘lishsizlik olmoshi', 'Ko‘rsatish olmoshi'],
-    explain: 'Kim, nima, qanday, qancha, qaysi, qayerda so‘zlari shaxs, narsa va belgini so‘rab keluvchi so‘roq olmoshlaridir.',
-    testSentences: [
-      'Bugun kutubxonadan qaysi tarixiy kitobni olding?',
-      'Kimning daftari stol ustida qolib ketibdi?',
-      'Sinfimizdan necha nafar o‘quvchi olimpiadaga qatnashmoqda?',
-      'Qayerda qadimiy Tuproqqal’a yodgorligi joylashgan?',
-      'Siz bugun qanday yangi mavzuni o‘rgandingiz?',
-      'Nima uchun zardushtiylar olovni muqaddas bilishgan?',
-      'Kimga eng chiroyli tabrik xatini yozmoqchisiz?',
-      'Qachon bahorgi ta’til kunlari boshlanadi?',
-      'Qaysi daryo bo‘yida Kat shahri qad rostlagan?',
-      'Bu musobaqada kim g‘oliblikni qo‘lga kiritdi?',
-    ],
-    examSentences: [
-      'Ertaga tuman bosqichida qaysi jamoa birinchi chiqadi?',
-      'Laboratoriyada nimalar bilan tajriba o‘tkaziladi?',
-      'Kechagi ma’ruzada kimlar qatnashganini bilasizmi?',
-      'Samarqandda qancha tarixiy obida saqlanib qolgan?',
-      'Qayerdan eng yangi lug‘atlarni topish mumkin?',
-      'Nima sababdan qishki kunlar qisqa bo‘ladi?',
-      'Ushbu masalani qanday usulda yechish qulayroq?',
-      'Boshlovchi sahnaga kimni taklif etmoqda?',
-      'Bu qadimiy tanga qaysi davrga tegishli?',
-      'Qaysingiz she’rni yoddan aytib berasiz?',
-    ],
+    topicIdx: 0, diff: 'easy', title: "Old va qo‘shimcha unsurlar",
+    testStem: "«akvapark», «aviabilet», «megabayt» so‘zlari qanday imlo qoidasi asosida yozilgan?",
+    examStem: "Olinma «akva-», «avia-», «mega-» qismli so‘zlarni yozishda qaysi me’yorga amal qilinadi?",
+    answer: "Old qo‘shimcha sifatida o‘zakka qo‘shib yoziladi",
+    wrongs: ["Har doim chiziqcha bilan ajratib yoziladi", "Bo‘g‘in ko‘chirilgandek bo‘sh joy bilan ajratiladi", "Faqat bosh harf bilan yoziladi"],
+    explain: "akva-, avia-, mega-, mikro-, avto- kabi baynalmilal unsurlar so‘zlarga qo‘shib yoziladi.",
   },
   {
-    topicIdx: 0, diff: 'medium',
-    questionStem: (s) => `«${s}» gapidagi inkor ma’nosini ifodalovchi olmosh turini toping:`,
-    answer: 'Bo‘lishsizlik olmoshi',
-    wrongs: ['Belgilash olmoshi', 'Kishilik olmoshi', 'Gumon olmoshi'],
-    explain: '«Hech» so‘zi ishtirokidagi hech kim, hech narsa, hech qanday, hech qachon — bo‘lishsizlik olmoshlaridir.',
-    testSentences: [
-      'Bunday muhim qarorni hech kim o‘ylamasdan qabul qilmaydi.',
-      'U hech qachon do‘stlarining ishonchini suiiste’mol qilmagan.',
-      'Qorong‘i xonada hech narsa aniq ko‘rinmas edi.',
-      'Mehnat qilmasdan hech qanday muvaffaqiyatga erishib bo‘lmaydi.',
-      'Bugun hech qayerga chiqmasdan testlarni takrorlayman.',
-      'Sardor bu sirni hech kimga aytmaslikka va’da berdi.',
-      'Hech bir mehnat e’tibordan chetda qolmaydi.',
-      'Qishloq yo‘lida tong saharda hech kim ko‘rinmasdi.',
-      'Ilmsiz inson hech narsada haqiqiy kamolot topa olmaydi.',
-      'Bu kitobga teng keladigan asarni hali hech qayerda ko‘rmaganman.',
-    ],
-    examSentences: [
-      'Halol inson birovning haqiga hech qachon ko‘z olaytirmaydi.',
-      'Shovqinda hech kim ma’ruzachining gapini eshita olmadi.',
-      'Uning ko‘nglida hech qanday gina qolmadi.',
-      'Kutubxonaning bu bo‘limida hech narsa o‘zgarishsiz qolmagan.',
-      'Kuchli irodani hech bir to‘siq sindira olmaydi.',
-      'Men bu voqea haqida hech kimga og‘iz ochmadim.',
-      'Qizg‘in bahsdan keyin ham hech qayerga tarqalmadik.',
-      'Tashqarida shamoldan bo‘lak hech narsa sezilmasdi.',
-      'O‘sha kuni hech kim kechikib kelmadi.',
-      'U hech bir savolga ikkilanmay javob berdi.',
-    ],
-  },
-  // Topic 1: Fe'l
-  {
-    topicIdx: 1, diff: 'easy',
-    questionStem: (s) => `«${s}» gapida ajratilgan harakat ifodasi fe’lning qaysi zamonida turibdi?`,
-    answer: 'Kelasi zamon (ish-harakat nutqdan keyin ro‘y beradi)',
-    wrongs: ['Yaqin o‘tgan zamon', 'Hozirgi-o‘tgan zamon', 'Shart mayli'],
-    explain: '-(a)r, -ajak, -moqchi, -adi qo‘shimchalari kelajakdagi harakatni bildiradi.',
-    testSentences: [
-      'Kelasi haftada biz Buxoroga ilmiy sayohatga boramiz.',
-      'Ertaga ertalab sinfimiz jamoasi ko‘chat ekmoqchi.',
-      'Tez orada bu bog‘da ham shirin mevalar pishar.',
-      'O‘quvchilar bayramda yangi spektaklni namoyish etadilar.',
-      'Men yozgi ta’tilda dasturlash tilini chuqur o‘rganaman.',
-      'Kechqurun barcha guruh a’zolari hisobot tayyorlaydilar.',
-      'Ustozimiz yaqinda yangi qo‘llanmani chop ettirmoqchi.',
-      'Quyosh chiqqach, havo yana ham ilib ketadi.',
-      'Bu loyiha kelgusi oyda o‘z natijasini berajak.',
-      'Jamoamiz final bahsida bor mahoratini ishga soladi.',
-    ],
-    examSentences: [
-      'Yakshanba kuni sport majmuasida musobaqa o‘tkaziladi.',
-      'Men bu asarni ertaga kutubxonaga qaytarib bermoqchiman.',
-      'Bahor yomg‘irlaridan so‘ng yaylovlar tez yashnaydi.',
-      'Siz tez orada barcha urinishlaringiz mevasini ko‘rasiz.',
-      'Ikki kundan keyin olimpiada natijalari e’lon qilinadi.',
-      'Do‘stlarimiz yozda tog‘ yonbag‘rida dam olishmoqchi.',
-      'Qat’iyat bilan ishlasangiz, albatta marraga yetajakdirsiz.',
-      'Kuz kelishi bilan qushlar issiq o‘lkalarga uchib ketadi.',
-      'Sinf sardori ertangi yig‘ilishda rejalarni tushuntiradi.',
-      'Bu an’ana avloddan avlodga asrab yetkaziladi.',
-    ],
+    topicIdx: 0, diff: 'medium', title: "Qo‘sh undoshli olinma so‘zlar",
+    testStem: "Qaysi qatordagi barcha olinma so‘zlar imlo jihatidan to‘g‘ri yozilgan?",
+    examStem: "Qo‘sh undoshli olinma so‘zlarning to‘g‘ri yozilgan qatorini toping:",
+    answer: "metall, grammatika, kasseta, professor",
+    wrongs: ["metal, gramatika, kaseta, profesor", "mettal, grammaatika, kassetta, proffesor", "metal, grammatika, kasseta, profesor"],
+    explain: "O‘zlashgan so‘zlardagi ikkilangan undoshlar (ll, mm, ss) imloda saqlanadi; ammo «metall»ga -l bilan boshlanadigan qo‘shimcha qo‘shilganda bittasi tushadi (metallar).",
   },
   {
-    topicIdx: 1, diff: 'hard',
-    questionStem: (s) => `«${s}» gapidagi fe’l nisbatini (ozlik, orttirma, majhul yoki birgalik) aniqlang:`,
-    answer: 'Orttirma nisbat (-tir/-dir/-t/-gaz qo‘shimchasi bilan harakat boshqalar vositasida bajariladi)',
-    wrongs: ['O‘zlik nisbati (-n/-l)', 'Birgalik nisbati (-sh/-ish)', 'Aniq nisbat'],
-    explain: 'Orttirma nisbat harakat subyektining boshqa bajaruvchini harakatga undashini bildiradi.',
-    testSentences: [
-      'Muallim o‘quvchilarga murakkab tenglamani yechtirdi.',
-      'Bog‘bon yangi ko‘chatlarni ariq bo‘yiga ektirdi.',
-      'Ona kichik qizalog‘iga chiroyli ertak aytdirdi.',
-      'Rahbar barcha hujjatlarni bir kun ichida tayyorlatdi.',
-      'Ustoz talabalarga xatolarni mustaqil tuzattirdi.',
-      'Me’mor eski naqshlarni mohir naqqoshga chizdirdi.',
-      'Sardor kompyuterdagi dasturni qaytadan o‘rnattirdi.',
-      'Murabbiy yosh sportchilarga yuz metrga yugurtirdi.',
-      'Kutubxonachi yangi kelgan kitoblarni javonlarga terdirdi.',
-      'Shifokor bemorlarga shifobaxsh damlamani ichirdi.',
-    ],
-    examSentences: [
-      'Ota o‘g‘liga hovlidagi daraxtlarni oqlatdi.',
-      'Direktor maktab foyesiga yangi stend yasattirdi.',
-      'Usta shogirdlariga kumush idishga naqsh soldirdi.',
-      'Sinf rahbari barcha o‘quvchilarni ko‘rikdan o‘tkazdi.',
-      'Tajribali rassom shogirdiga manzara bo‘yatdi.',
-      'Boshliq muhandisga yangi chizmani tekshirtirdi.',
-      'Opa ukasiga she’rni uch marta takrorlatdi.',
-      'Ziyodulla chavandoz tulporini poygaga tayyorlatdi.',
-      'Dasturchi jamoaga tizim xavfsizligini sinatdi.',
-      'Fermer bog‘dagi mevalarni tezda tergizdi.',
-    ],
+    topicIdx: 0, diff: 'hard', title: "-logiya va qo‘sh undosh qoidasi",
+    testStem: "«metall» so‘ziga «-lar» ko‘plik qo‘shimchasi qo‘shilganda qanday imlo o‘zgarishi yuz beradi?",
+    examStem: "Oxirida qo‘sh undoshi bor olinma so‘zga shu undosh bilan boshlanuvchi qo‘shimcha qo‘shilsa nima bo‘ladi?",
+    answer: "Uchta bir xil undosh yonma-yon kelmasligi uchun bitta «l» tushib, «metallar» yoziladi",
+    wrongs: ["Uchta «l» saqlanib «metalllar» shaklida yoziladi", "O‘rtasiga chiziqcha qo‘yilib «metall-lar» yoziladi", "«metall» so‘ziga umuman ko‘plik qo‘shimchasi qo‘shilmaydi"],
+    explain: "O‘zbek imlosiga ko‘ra bir xil undosh ketma-ket uch marta yozilmaydi: metall + lar -> metallar.",
   },
 
-  // Topic 2: Ravish
+  // 1: Fe'lning munosabat shakllari
   {
-    topicIdx: 2, diff: 'medium',
-    questionStem: (s) => `«${s}» gapidagi o‘rin ravishini («qayerda?», «qayerga?», «qayerdan?») toping:`,
-    answer: 'O‘rin ravishi (harakatning o‘rni yoki yo‘nalishini ko‘rsatuvchi mustaqil ravish)',
-    wrongs: ['Payt ravishi', 'Ko‘rsatish olmoshi', 'Ko‘makchili ot'],
-    explain: 'Oldinda, orqada, ichkari, tashqari, olg‘a, uzoqda, yuqoriga — o‘rin ravishlaridir.',
-    testSentences: [
-      'Karvon tog‘ oshib olg‘a qarab dadil intilardi.',
-      'Uzoqdan chiroqlar miltillab ko‘rina boshladi.',
-      'Mehmonlar hovlidan ichkariga taklif qilindilar.',
-      'Oldinda yashil vodiy va tiniq soy jilolanar edi.',
-      'Burgut qanotlarini yoyib yuqoriga ko‘tarildi.',
-      'Qor yog‘gach, bolalar tashqariga quvonch bilan chiqdilar.',
-      'Orqadan otlarning dupuri va qo‘ng‘iroq sadosi eshitildi.',
-      'Kema qirg‘oqdan beriga asta suzib kelmoqda.',
-      'Qal’a devorining pastida keng bog‘ yastanib yotardi.',
-      'Yo‘lovchilar narida joylashgan karvonsaroyga burildilar.',
-    ],
-    examSentences: [
-      'Askariy qismlar qo‘mondon buyrug‘i bilan olg‘a yurdi.',
-      'Bog‘ning narisida baland chinorlar shovullardi.',
-      'Issiq choy ichish uchun hamma ichkariga kirdi.',
-      'Qishloq uzoqda emas, ikki chaqirim narida edi.',
-      'Alpinistlar cho‘qqidan pastga ehtiyotkorlik bilan tushdi.',
-      'Tashqaridan mayin shabada va qushlar sayrashi kirardi.',
-      'Yo‘l boshlovchi oldinda, otliqlar esa orqada borardi.',
-      'Qushlar parvozi yuqoridan juda go‘zal ko‘rinadi.',
-      'Ular bu yerdan beri tomon piyoda yurib kelishdi.',
-      'Darvoza yonidan orqaga qaytgan karvon ko‘rindi.',
-    ],
+    topicIdx: 1, diff: 'easy', title: "Mayl shakllari",
+    testStem: "«Agar ko‘proq mashq qilsangiz, natijangiz yaxshilanadi» gapidagi «qilsangiz» fe’li qaysi maylda?",
+    examStem: "Fe’lning -sa qo‘shimchasi bilan yasalib, harakatning bajarilish shartini bildiruvchi munosabat shakli:",
+    answer: "Shart mayli",
+    wrongs: ["Buyruq-istak mayli", "Xabar (aniqlik) mayli", "Majhul nisbat shakli"],
+    explain: "-sa qo‘shimchasi ish-harakatning bajarilishi uchun shartni ifodalovchi shart maylini hosil qiladi.",
+  },
+  {
+    topicIdx: 1, diff: 'medium', title: "Zamon va shaxs-son qo‘shimchalari",
+    testStem: "«Biz ertaga muzeyga bormoqchimiz» gapidagi kesimda qaysi munosabat shakllari ishtirok etgan?",
+    examStem: "«bormoqchimiz» fe’lining zamon va shaxs-son ko‘rsatkichlarini aniqlang:",
+    answer: "Maqsad fe’li (kelasi zamon ma’nosi: -moqchi) + I shaxs ko‘plik (-miz)",
+    wrongs: ["O‘tgan zamon (-di) + II shaxs birlik (-san)", "Hozirgi zamon (-yap) + III shaxs (-ti)", "Shart mayli (-sa) + I shaxs birlik (-man)"],
+    explain: "-moqchi maqsad-kelasi zamonni, -miz esa I shaxs ko‘plik shaxs-son munosabatini bildiradi.",
+  },
+  {
+    topicIdx: 1, diff: 'hard', title: "Munosabat shakllarining vazifasi",
+    testStem: "Nima uchun mayl, zamon va shaxs-son qo‘shimchalari «fe’lning munosabat shakllari» deb ataladi?",
+    examStem: "Fe’lning munosabat shakllari gapda qanday asosiy sintaktik vazifani ta’minlaydi?",
+    answer: "Fe’lni ega bilan bog‘lab, gapning tugallangan kesimi sifatida shakllantiradi",
+    wrongs: ["Fe’ldan yangi ot va sifat yasaydi", "Faqat so‘z birikmasida aniqlovchi bo‘lishga xizmat qiladi", "Harakatning boshqa shaxsga ko‘chishini bildiradi (nisbat)"],
+    explain: "Mayl, zamon va shaxs-son qo‘shimchalari so‘zlovchining voqelikka munosabatini ifodalab, fe’lni kesimga aylantiradi.",
   },
 
-  // Topic 3: Yordamchi so'zlar va imlo
+  // 2: Olmoshlar va ularning ma'no turlari
   {
-    topicIdx: 3, diff: 'medium',
-    questionStem: (s) => `«${s}» gapida vergul va ma’no jihatidan zidlov bog‘lovchisi vazifasini qaysi so‘z bajargan?`,
-    answer: 'Ammo / lekin / biroq (qarama-qarshi fikrlarni bog‘lovchi zidlov bog‘lovchisi)',
-    wrongs: ['Uchun / bilan ko‘makchilari', 'Faqat / hatto ayiruv yuklamalari', 'Chunki / shuning uchun sabab bog‘lovchilari'],
-    explain: 'Ammo, lekin, biroq zidlov bog‘lovchilari doimo oldidan vergul bilan ajratiladi.',
-    testSentences: [
-      'Havo biroz salqin edi, ammo sayohat juda maroqli o‘tdi.',
-      'Bu masala murakkab ko‘rinadi, lekin yechimi juda oddiy.',
-      'Tashqarida yomg‘ir yog‘ardi, biroq biz mashg‘ulotni to‘xtatmadik.',
-      'U ko‘p gapirmadi, ammo har bir so‘zi chuqur ma’noga ega edi.',
-      'Kitob kichik hajmli, biroq mazmuni nihoyatda boy.',
-      'Vaqt oz qolgan edi, lekin jamoa topshiriqni muddatida bajardi.',
-      'Yo‘l uzoq edi, ammo do‘stlar suhbati charchoqni unuttirdi.',
-      'Olim bu tajribani yuz marta sinadi, biroq umidsizlikka tushmadi.',
-      'Qish sovuq keldi, lekin ko‘chatlarga zarar yetmadi.',
-      'Savol qiyin tuyuldi, ammo diqqat bilan o‘ylagach javob topildi.',
-    ],
-    examSentences: [
-      'Tong ottiyu quyosh chiqdi, biroq vodiy tumanli edi.',
-      'Chavandoz charchagan edi, ammo poygani oxirigacha davom ettirdi.',
-      'Xona keng emas, lekin nihoyatda shinam va yorug‘.',
-      'U shoshilar edi, biroq qoidalarni sira buzmadi.',
-      'Dars qiyin bo‘ldi, ammo barchamiz mavzuni tushundik.',
-      'Shamolda daraxtlar egildi, lekin sinmadi.',
-      'Shoir kamtar yashadi, biroq nomi asrlarga muhrlandi.',
-      'Yoz issiq keldi, ammo tog‘ etaklarida salqin havo saqlandi.',
-      'Sinfdoshlar ko‘p bahslashdi, lekin oxirida to‘g‘ri qarorga keldi.',
-      'Bu qadimiy qo‘lyozma sarg‘aygan, biroq yozuvlari aniq o‘qiladi.',
-    ],
+    topicIdx: 2, diff: 'easy', title: "Olmoshning ma’no turlari",
+    testStem: "«Men, sen, u, biz, siz, ular» so‘zlari olmoshning qaysi ma’no turiga kiradi?",
+    examStem: "Uchta nutqiy shaxsdan birini ko‘rsatadigan olmoshlar guruhini belgilang:",
+    answer: "Kishilik olmoshlari",
+    wrongs: ["Belgilash olmoshlari", "Ko‘rsatish olmoshlari", "Gumon olmoshlari"],
+    explain: "Kishilik olmoshlari so‘zlovchi (I), tinglovchi (II) va o‘zga (III) shaxslarni bildiradi.",
+  },
+  {
+    topicIdx: 2, diff: 'medium', title: "Tovush ortishi va talaffuz",
+    testStem: "«U», «bu», «shu» ko‘rsatish olmoshlariga jo‘nalish (-ga) yoki chiqish (-dan) kelishigi qo‘shilganda qanday o‘zgarish bo‘ladi?",
+    examStem: "«u + ga», «bu + da», «shu + dan» shakllarining to‘g‘ri imlosi va talaffuzi qaysi qatorda?",
+    answer: "O‘zak va qo‘shimcha orasida bitta «n» tovushi ortadi: unga, bunda, shundan",
+    wrongs: ["Ikki «n» ortadi: unnga, bunnda, shunndan", "Hech qanday tovush ortmaydi: uga, buda, shudan", "«u» tovushi tushib qoladi: nga, nda, ndan"],
+    explain: "Ko‘rsatish va III shaxs kishilik olmoshlari -ga, -da, -dan qo‘shimchalarini olganda bitta «n» ortadi.",
+  },
+  {
+    topicIdx: 2, diff: 'hard', title: "Gumon va bo‘lishsizlik olmoshlari",
+    testStem: "«Kimdir» va «hech kim» olmoshlarining ma’no turi hamda imlosidagi farq nimada?",
+    examStem: "Gumon va bo‘lishsizlik olmoshlarining yasalishi hamda imlo qoidasini ko‘rsating:",
+    answer: "«kimdir» — gumon olmoshi (qo‘shib yoziladi), «hech kim» — bo‘lishsizlik olmoshi (ajratib yoziladi)",
+    wrongs: ["Ikkalasi ham belgilash olmoshi bo‘lib, chiziqcha bilan yoziladi", "«kimdir» ajratib, «hech kim» esa qo‘shib yoziladi", "«kimdir» bo‘lishsizlik, «hech kim» esa so‘roq olmoshidir"],
+    explain: "-dir va alla- bilan yasaluvchi gumon olmoshlari qo‘shib, «hech» so‘zi bilan keluvchi bo‘lishsizlik olmoshlari esa ajratib yoziladi.",
   },
 
-  // Topic 4: Sintaksis
+  // 3: Gapning uyushiq bo'laklari
   {
-    topicIdx: 4, diff: 'medium',
-    questionStem: (s) => `«${s}» gapidagi ajratilgan sintaktik bo‘lak yoki bog‘lanish turi qaysi?`,
-    answer: 'Boshqaruvli fe’lli so‘z birikmasi (tobe ot tushum yoki jo‘nalish kelishigida)',
-    wrongs: ['Moslashuvli otli so‘z birikmasi', 'Teng bog‘langan uyushiq bo‘lak', 'Kirish so‘z birikmasi'],
-    explain: 'Fe’lga tushum (-ni), jo‘nalish (-ga), o‘rin (-da) yoki chiqish (-dan) kelishigi bilan bog‘lanish boshqaruvdir.',
-    testSentences: [
-      'O‘quvchilar kutubxonadan yangi ensiklopediyani olishdi.',
-      'Sardor ukasiga qiziqarli tarix kitobini o‘qib berdi.',
-      'Yomg‘ir tomchilari issiq tuproqqa singib ketdi.',
-      'Musaffo tongda dehqonlar dalaga yo‘l olishdi.',
-      'Ziyrak talaba murakkab tenglamani tezda yechdi.',
-      'Sayyohlar qadimiy Registon maydoniga qadam qo‘ydilar.',
-      'Bog‘bon mevali daraxtlarni bahorda ehtiyotlab butadi.',
-      'Do‘stlar tog‘ cho‘qqisidan vodiy manzarasini kuzatishdi.',
-      'Ustoz o‘z shogirdidan halollik va tirishqoqlikni talab qildi.',
-      'Kechki shabada hovlidagi gul barglarini silkitdi.',
-    ],
-    examSentences: [
-      'Talabalar qadimiy qal’adan noyob sopol ko‘zani topishdi.',
-      'Mohir kulol loydan bejirim ko‘za yasadi.',
-      'Yosh shoir o‘z she’rini tinglovchilarga taqdim etdi.',
-      'Sayohat ishtirokchilari mehmonxonaga kech tushganda yetib kelishdi.',
-      'Ona farzandining muvaffaqiyatidan cheksiz quvondi.',
-      'Dasturchi kompyuter xotirasiga yangi dasturni yukladi.',
-      'Qaldirg‘ochlar baland ayvonga in qurishdi.',
-      'Tarixchi olim arxivdagi hujjatlarni sinchiklab o‘rgandi.',
-      'Musobaqa g‘olibiga oltin medal topshirildi.',
-      'Shamol quruq xazonlarni bog‘ chetiga uchirib ketdi.',
-    ],
+    topicIdx: 3, diff: 'easy', title: "Uyushiq bo‘lak tushunchasi",
+    testStem: "«Bog‘imizda olma, anor, uzum va shaftolilar pishdi» gapida qaysi bo‘lak uyushib kelgan?",
+    examStem: "Bir xil so‘roqqa javob bo‘lib, bitta kesimga bog‘langan «olma, anor, uzum va shaftolilar» qaysi uyushiq bo‘lak?",
+    answer: "Uyushiq ega (nima pishdi?)",
+    wrongs: ["Uyushiq hol", "Uyushiq aniqlovchi", "Uyushiq kesim"],
+    explain: "Tarkibdagi barcha meva nomlari «nima?» so‘rog‘iga javob bo‘lib, «pishdi» kesimiga bog‘langan uyushiq egalardir.",
+  },
+  {
+    topicIdx: 3, diff: 'medium', title: "Uyushiq bo‘laklarda vergul",
+    testStem: "Qaysi gapda uyushiq bo‘laklar orasida tinish belgisi (vergul) to‘g‘ri qo‘yilgan?",
+    examStem: "Yakka va takroriy bog‘lovchilar ishtirokidagi uyushiq bo‘laklarda vergul qoidasiga mos gapni toping:",
+    answer: "U ham bilimdon, ham kamtarin, ammo qat’iyatli o‘quvchi edi.",
+    wrongs: ["U ham bilimdon ham kamtarin ammo qat’iyatli o‘quvchi edi.", "U kitob, va daftarini sumkasiga, soldi.", "Biz bog‘da o‘ynadik, va kuyladik."],
+    explain: "Yakka «va» oldidan vergul qo‘yilmaydi; takroriy «ham... ham...» hamda zidlovchi «ammo» oldidan esa vergul qo‘yiladi.",
+  },
+  {
+    topicIdx: 3, diff: 'hard', title: "Umumlashtiruvchi so‘z",
+    testStem: "Uyushiq bo‘laklardan oldin umumlashtiruvchi so‘z kelsa («Hamma mevalar: olma, nok, uzum»), undan keyin qaysi tinish belgisi qo‘yiladi?",
+    examStem: "Umumlashtiruvchi so‘z uyushiq bo‘laklardan oldin yoki keyin kelganda qaysi tinish belgilari ishlatiladi?",
+    answer: "Oldin kelsa — ikki nuqta (:), uyushiq bo‘laklardan keyin kelsa — tire (—)",
+    wrongs: ["Har ikki holatda faqat nuqtali vergul (;)", "Oldin kelsa — so‘roq (?), keyin kelsa — undov (!)", "Hech qanday tinish belgisi qo‘yilmaydi"],
+    explain: "Umumlashtiruvchi so‘z oldin kelsa ikki nuqta (:), uyushiq bo‘laklardan keyin kelsa tire (—) qo‘yiladi.",
   },
 
-  // Topic 5: Mumtoz va xalq og'zaki adabiyoti
+  // 4: Miqdor va tartib sonlar
   {
-    topicIdx: 5, diff: 'medium',
-    questionStem: (s) => `Adabiy-tarixiy tahlil (${s}): Alisher Navoiy, Lutfiy yoki xalq dostonlari haqidagi qaysi fikr to‘g‘ri?`,
-    answer: 'Mumtoz adabiyotda g‘azal va ruboiy janrlari, folklorda esa doston, maqol va topishmoqlar yetakchi o‘rin tutadi',
-    wrongs: [
-      'Mumtoz adabiyot faqat nasriy romanlardan iborat bo‘lgan',
-      'Xalq og‘zaki ijodi faqat bosma kitob shaklida yaratilgan',
-      'Navoiy barcha asarlarini faqat lotin tilida yozgan',
-    ],
-    explain: 'Mumtoz adabiyotimiz aruz vaznidagi g‘azal, ruboiy, tuyuq, dostonlar bilan, folklor esa og‘zaki an’ana bilan rivojlangan.',
-    testSentences: [
-      'G‘azal janrining qofiyalanish tartibi (aa, ba, va...) va baytlardan tuzilishi',
-      'Ruboiyning to‘rt misradan iborat falsafiy mazmuni',
-      '«Ravshan» dostonidagi qahramonlik va sadoqat g‘oyalari',
-      'Xalq maqollarining qisqa, lo‘nda va ibratli xulosalari',
-      'Alisher Navoiyning «Mahbub ul-qulub» asaridagi odob-axloq pandlari',
-      'Zahiriddin Muhammad Boburning lirik ruboiy va g‘azallari',
-      '«Kuntug‘mish» va «Alpomish» dostonlarida vatanparvarlik ruhining ulug‘lanishi',
-      'Lutfiy va Atoiy g‘azallarining xalqona tili',
-      'Gulxaniyning «Zarbulmasal» asaridagi majoziy hikoyalar',
-      'Turkiy tilning boyligini ko‘rsatuvchi «Muhokamat ul-lug‘atayn» asari',
-    ],
-    examSentences: [
-      '«Hayrat ul-abror» dostonidagi ilm, adolat va halollik haqidagi boblar',
-      'Xalq topishmoqlarining mantiqiy zukkolikni tarbiyalashdagi o‘rni',
-      'Ogahiy va Munis Xorazmiy tarixiy hamda she’riy merosi',
-      '«Go‘ro‘g‘li» turkum dostonlarining baxshilar tomonidan kuylanishi',
-      'Aruz vazni va barmoq vazni o‘rtasidagi ritmik asoslar',
-      'Nodirabegim va Uvaysiy she’riyatida ma’rifat hamda insoniylik',
-      '«Farhod va Shirin» dostonida mehnatsevarlik va bunyodkorlik timsoli',
-      'Xalq ertaklaridagi «yaxshilikning yovuzlik ustidan g‘alabasi» tamoyili',
-      'Muqimiy va Furqat ijodida ma’rifatparvarlik g‘oyalari',
-      '«Qutadg‘u bilig» asarida davlat boshqaruvi va adolat timsollari',
-    ],
+    topicIdx: 4, diff: 'easy', title: "Miqdor sonlarning turlari",
+    testStem: "«Ikkovimiz», «uchala», «beshovlon» so‘zlari miqdor sonning qaysi turiga mansub?",
+    examStem: "Shaxslarni jamlab ko‘rsatuvchi -ov, -ala qo‘shimchali sonlar qanday ataladi?",
+    answer: "Jamlovchi son",
+    wrongs: ["Taqsim son", "Chama son", "Tartib son"],
+    explain: "-ov, -ovlon, -ala qo‘shimchalari bilan yasalib, to‘dali jamlikni bildiruvchi sonlar jamlovchi sondir.",
+  },
+  {
+    topicIdx: 4, diff: 'medium', title: "Arab va rim raqamlari imlosi",
+    testStem: "Tartib sonlar arab va rim raqamlari bilan yozilganda qaysi qator imlo qoidasiga to‘g‘ri keladi?",
+    examStem: "Tartib sonlarda chiziqcha qo‘yilish va qo‘yilmaslik qoidasini aniqlang:",
+    answer: "7-sinf, 2025-yil, XXI asr, VII bob",
+    wrongs: ["7 sinf, 2025 yil, XXI-asr, VII-bob", "7-nchi sinf, XXI-chi asr", "7inchi sinf, VIIinchi bob"],
+    explain: "Arab raqamidan keyin chiziqcha qo‘yiladi (7-sinf), rim raqamidan keyin esa chiziqcha qo‘yilmaydi (XXI asr).",
+  },
+  {
+    topicIdx: 4, diff: 'hard', title: "Chama, taqsim va kasr sonlar",
+    testStem: "«O‘quvchilar ikkitadan bo‘lib saflanishdi, har guruhda o‘ntacha bola bor edi» gapidagi son turlarini aniqlang:",
+    examStem: "«uchdan ikki» (kasr), «beshtadan» (taqsim) va «yigirmatacha» (chama) sonlarining yasalishini toping:",
+    answer: "«ikkitadan» — taqsim son (-tadan), «o‘ntacha» — chama son (-tacha)",
+    wrongs: ["«ikkitadan» — jamlovchi son, «o‘ntacha» — tartib son", "«ikkitadan» — kasr son, «o‘ntacha» — sanoq son", "Ikkalasi ham faqat tartib son"],
+    explain: "-tadan qo‘shimchasi teng taqsimlashni (taqsim son), -tacha/-lab esa taxminiy miqdorni (chama son) bildiradi.",
   },
 
-  // Topic 6: O'zbek nasri
+  // 5: Sifatlar va ularning tuzilishi
   {
-    topicIdx: 6, diff: 'medium',
-    questionStem: (s) => `Asar va muallif uyg‘unligi: «${s}» mazmuniga mos to‘g‘ri xulosani belgilang:`,
-    answer: 'Milliy qadriyat, halollik, ona mehri va insoniy burch adiblarimiz nasrining bosh g‘oyasidir',
-    wrongs: [
-      'O‘zbek nasriy qissalari faqat o‘zga sayyoralar haqida yozilgan',
-      'Bu asarlarda qahramonlar nutqi umuman mavjud emas',
-      'XX asr o‘zbek adabiyotida hikoya va roman janri bo‘lmagan',
-    ],
-    explain: 'S. Ayniy, A. Qodiriy, Oybek, Said Ahmad, O‘. Hoshimov va T. Murod asarlari xalq hayoti va ma’naviyatini yuksak mahorat bilan yoritadi.',
-    testSentences: [
-      'O‘tkir Hoshimovning «Dunyoning ishlari»dagi ona duosi va sabri',
-      'Tog‘ay Murodning «Ot kishnagan oqshom»ida chavandozlar sha’ni va g‘ururi',
-      'Sadriddin Ayniyning «Esdaliklar» asarida XIX–XX asr Buxoro manzaralari',
-      'Abdulla Qodiriyning «O‘tkan kunlar» romanida Otabekning vatanparvarligi',
-      'Said Ahmadning «Ufq» trilogiyasida urush va mehnat mashaqqatlari',
-      'Tohir Malikning «Alvido, bolalik» qissasida yoshlar tarbiyasi va mas’uliyati',
-      'Oybekning «Bolalik» xotira qissasida ilmga chanqoq o‘spirin hayoti',
-      'G‘afur G‘ulomning «Shum bola» qissasidagi xalqona hazil-mutoyiba',
-      'Abdulla Qahhor hikoyalarida ixchamlik va hayotiy haqiqat',
-      'O‘tkir Hoshimovning «Tushda kechgan umrlar» asarida vijdon sinovi',
-    ],
-    examSentences: [
-      '«Dunyoning ishlari» asaridagi «Iltijo» va «Oqqan daryo» fasllari ruhi',
-      'Tog‘ay Murodning «Otamdan qolgan dalalar» romanida dehqon matonati',
-      '«Mehrobdan chayon» romanida Anvar va Ra’no fidoyiligi',
-      'Oybekning «Navoiy» romanida buyuk mutafakkirning davlat arbobi sifatidagi qiyofasi',
-      'Said Ahmadning hajviy hikoyalarida ijtimoiy illatlar tanqidi',
-      'G‘afur G‘ulomning «Mening o‘g‘rigina bolam» hikoyasidagi mehribon kampir obrazi',
-      'Cho‘lponning «Kecha va kunduz» romanida jadidchilik va uyg‘onish g‘oyasi',
-      'Mirmuhsinning «Me’mor» tarixiy romanida bunyodkorlik ruhi',
-      'Pirimqul Qodirovning «Yulduzli tunlar» romanida Bobur siymosi',
-      'Odil Yoqubovning «Ulug‘bek xazinasi» romanida ilm-fan va ma’naviyat himoyasi',
-    ],
+    topicIdx: 5, diff: 'easy', title: "Yasama va qo‘shma sifatlar",
+    testStem: "«Mehnatsevar», «xushfe’l», «kamgap» sifatlari tuzilishiga ko‘ra qaysi turga kiradi va qanday yoziladi?",
+    examStem: "Ikki so‘zning birikib bitta sifat ma’nosini anglatishi va qo‘shib yozilishi qaysi sifat turiga xos?",
+    answer: "Qo‘shma sifat bo‘lib, qo‘shib yoziladi",
+    wrongs: ["Juft sifat bo‘lib, chiziqcha bilan yoziladi", "Sodda tub sifat bo‘lib, ajratib yoziladi", "Takroriy sifat bo‘lib, vergul bilan yoziladi"],
+    explain: "Qo‘shma sifatlar (mehnatsevar, tinchliksevar, kamgap, ochiqko‘ngil) hamisha qo‘shib yoziladi.",
+  },
+  {
+    topicIdx: 5, diff: 'medium', title: "Juft va takroriy sifatlar imlosi",
+    testStem: "«Katta-kichik», «baland-past» hamda «uzun-uzun», «oppoq-oppoq» sifatlarining tuzilishi va imlosi:",
+    examStem: "Juft va takroriy sifatlarning yozilishida qanday umumiy imlo qoidasi mavjud?",
+    answer: "Juft va takroriy sifatlar orasiga chiziqcha (defis) qo‘yib yoziladi",
+    wrongs: ["Ular bir-biriga qo‘shib yoziladi", "Ular orasiga ikki nuqta qo‘yiladi", "Ular vergul bilan ajratiladi"],
+    explain: "Qarama-qarshi/yaqin ma’noli juft sifatlar (katta-kichik) va ayni bir sifatning takrori (uzun-uzun) chiziqcha bilan yoziladi.",
+  },
+  {
+    topicIdx: 5, diff: 'hard', title: "Sifat darajalari va yasama sifat",
+    testStem: "«bilimli», «serhosil», «baquvvat» so‘zlarining tuzilish turi hamda «ko‘m-ko‘k» sifatining ma’no darajasi:",
+    examStem: "Qaysi qatorda yasama sifatlar va kuchaytirma darajadagi sifatlar to‘g‘ri izohlangan?",
+    answer: "«bilimli», «serhosil» — sodda yasama sifatlar; «ko‘m-ko‘k» — orttirma (kuchaytirma) daraja",
+    wrongs: ["«bilimli» — qo‘shma sifat; «ko‘m-ko‘k» — ozaytirma daraja", "«serhosil» — juft sifat; «ko‘m-ko‘k» — qiyosiy daraja", "Barchasi sodda tub sifatlardir"],
+    explain: "-li, ser-, ba- qo‘shimchalari bilan sodda yasama sifatlar yasaladi; ko‘m-ko‘k, qip-qizil esa orttirma daraja bo‘lib chiziqcha bilan yoziladi.",
   },
 
-  // Topic 7: Adabiyot nazariyasi
+  // 6: Bog'lovchilar va ularning vazifalari
   {
-    topicIdx: 7, diff: 'medium',
-    questionStem: (s) => `Badiiy tahlil: «${s}» ifodasi bilan bog‘liq adabiy atamani aniqlang:`,
-    answer: 'Badiiy tasvir vositasi yoki kompozitsion unsur matnning emotsional ta’sirchanligini oshiradi',
-    wrongs: [
-      'Bu faqat grammatik imlo xatosi hisoblanadi',
-      'Matnda hech qanday obrazli ma’no yuklamaydi',
-      'Faqat ilmiy matematika formulalarida uchraydi',
-    ],
-    explain: 'Epitet, o‘xshatish, metafora, jonlantirish, mubolag‘a va portret badiiy asarning obrazliligini ta’minlaydi.',
-    testSentences: [
-      '«Oltin kuz», «kumush qish», «zangor osmon» kabi badiiy sifatlovchi — epitetlar',
-      'Qahramonning tashqi qiyofasi, kiyimi va yuz ifodasini chizuvchi portret tasviri',
-      'Asarda tabiat manzarasini qahramon ruhiyatiga moslab beruvchi peyzaj',
-      '«Qor kabi oppoq», «tog‘dek viqorli» shaklidagi o‘xshatish qurilmalari',
-      'Asar voqealaridan chetga chiqib muallifning o‘quvchiga bevosita murojaati — lirik chekinish',
-      '«Daraxtlar shivirlab suhbatlashdi» kabi jonlantirish (tashxis) san’ati',
-      '«Yaxshilik va yomonlik», «yorug‘lik va zulmat» qarama-qarshiligi — tazod',
-      'Asar boblari, dialoglar va voqealarning joylashtirilish tartibi — kompozitsiya',
-      'Muallif asar orqali kitobxonga yetkazmoqchi bo‘lgan bosh fikr — asar g‘oyasi',
-      'She’rdagi misralar oxiridagi ohangdosh so‘zlar — qofiya va radif',
-    ],
-    examSentences: [
-      '«Kumush tola», «po‘lat iroda» kabi ko‘chma ma’noli sifatlash — epitet namunalari',
-      'Qahramon xarakterini ochib beruvchi ichki monolog va ruhiy tahlil',
-      'Hikoya boshidagi voqea muhiti va qahramonlarni tanishtiruvchi ekspozitsiya',
-      'Ziddiyatning yechilishi va xulosa chiqariladigan syujet yakuni',
-      '«Quyosh kulimsirab mo‘raladi» misolidagi tashxis (jonlantirish)',
-      'Masal va hikmatlarda yashirin majoziy ma’no beruvchi allegoriya',
-      'Dramatik asarlarda sahna harakati uchun yoziladigan muallif izohi — remarka',
-      'She’riy nutqda bir xil tovushlarning ohangdor takrorlanishi — alliteratsiya',
-      'Asarda ko‘tarilgan asosiy hayotiy muammolar doirasi — asar mavzusi',
-      'Hikoya ichida boshqa qahramonlar tilidan keltirilgan qoliplovchi hikoya',
-    ],
+    topicIdx: 6, diff: 'easy', title: "Teng bog‘lovchilar guruhi",
+    testStem: "«Va», «hamda» bog‘lovchilari teng bog‘lovchilarning qaysi turiga kiradi?",
+    examStem: "Uyushiq bo‘laklar va teng huquqli gaplarni o‘zaro birlashtiruvchi biriktiruv bog‘lovchilarini toping:",
+    answer: "Biriktiruv bog‘lovchilari",
+    wrongs: ["Zidlov bog‘lovchilari", "Ayiruv bog‘lovchilari", "Ergashtiruvchi sabab bog‘lovchilari"],
+    explain: "Va, hamda, ham... ham... so‘zlari biriktiruv bog‘lovchilaridir.",
+  },
+  {
+    topicIdx: 6, diff: 'medium', title: "Zidlov va ayiruv bog‘lovchilari",
+    testStem: "«Havo bulutli edi, biroq yomg‘ir yog‘madi» va «Yo siz keling, yo biz boraylik» gaplaridagi bog‘lovchilar:",
+    examStem: "«Ammo, lekin, biroq» hamda «yo, yoki, yoxud» bog‘lovchilarining vazifasidagi farq nimada?",
+    answer: "«biroq» — zidlov bog‘lovchisi (qarama-qarshilik); «yo... yo...» — ayiruv bog‘lovchisi (tanlash/gallash)",
+    wrongs: ["Ikkalasi ham ergashtiruvchi shart bog‘lovchisidir", "«biroq» — biriktiruv, «yo» — sabab bog‘lovchisi", "Ular so‘z yasovchi qo‘shimchalardir"],
+    explain: "Ammo, lekin, biroq — zidlov; yo, yoki, yoxud, dam... dam... — ayiruv bog‘lovchilaridir.",
+  },
+  {
+    topicIdx: 6, diff: 'hard', title: "Ergashtiruvchi bog‘lovchilar",
+    testStem: "«Men kutubxonaga shoshildim, chunki yangi kitob kelganini eshitdim» gapidagi «chunki» bog‘lovchisining turi:",
+    examStem: "«chunki», «shuning uchun», «agar», «garchi» bog‘lovchilari qo‘shma gap tarkibida qanday vazifa bajaradi?",
+    answer: "Ergashtiruvchi bog‘lovchi bo‘lib, ergash gapni bosh gapga tobelab bog‘laydi",
+    wrongs: ["Faqat uyushiq egalarni bog‘laydi", "Teng bog‘lovchining ayiruv turiga kiradi", "So‘roq yuklamasi vazifasini bajaradi"],
+    explain: "Chunki (sabab), shuning uchun (natija), agar (shart), garchi (to‘siqsizlik) ergashtiruvchi bog‘lovchilardir.",
+  },
+
+  // 7: Ko'makchilar va ularning qo'llanilishi
+  {
+    topicIdx: 7, diff: 'easy', title: "Sof ko‘makchilar",
+    testStem: "«Qalam bilan yozdi», «kelajak uchun o‘qiyapti», «qush kabi uchdi» birikmalaridagi «bilan, uchun, kabi» so‘zlari:",
+    examStem: "Mustaqil ma’noga ega bo‘lmay, ot va olmoshlarni boshqa so‘zlarga tobelab bog‘laydigan so‘zlar:",
+    answer: "Sof ko‘makchilar",
+    wrongs: ["Zidlov bog‘lovchilari", "Holat ravishlari", "So‘roq olmoshlari"],
+    explain: "Bilan, uchun, kabi, singari, orqali, sari, qadar sof ko‘makchilar hisoblanadi.",
+  },
+  {
+    topicIdx: 7, diff: 'medium', title: "Ko‘makchi vazifasidagi mustaqil so‘zlar",
+    testStem: "«Darsdan so‘ng», «tog‘ tomon», «uyning oldida» birikmalaridagi ko‘makchi vazifasida kelgan so‘zlar:",
+    examStem: "Aslida mustaqil so‘z turkumi (ot, ravish, fe’l) bo‘lib, gapda ko‘makchi vazifasini bajaruvchi so‘zlar:",
+    answer: "Vazifadosh ko‘makchilar (so‘ng, tomon, old, keyin, boshqa, qarab)",
+    wrongs: ["Kishilik olmoshlari", "Jamlovchi sonlar", "Chiziqcha bilan yoziladigan yuklamalar"],
+    explain: "Tomon, old, orqa, so‘ng, keyin, boshqa, tashqari kabi so‘zlar ko‘makchi vazifasida qo‘llana oladi.",
+  },
+  {
+    topicIdx: 7, diff: 'hard', title: "Ko‘makchilarning kelishiklar bilan munosabati",
+    testStem: "«Sen uchun», «ukam bilan» birikmalarida olmosh va ot qaysi kelishikda kelgan, «uyga tomon»da-chi?",
+    examStem: "«qadar», «tomon», «ko‘ra» ko‘makchilari qaysi kelishikdagi so‘zlarni boshqaradi?",
+    answer: "«uchun», «bilan» bosh (yoki qaratqich: «sening uchun»); «tomon», «qadar», «ko‘ra» esa jo‘nalish kelishigini (-ga) talab qiladi",
+    wrongs: ["Barchasi faqat chiqish kelishigi (-dan) bilan keladi", "Ko‘makchilar kelishiklarga umuman bog‘lanmaydi", "«tomon» faqat tushum kelishigi (-ni) bilan qo‘llanadi"],
+    explain: "Ko‘makchilar o‘zi birikadigan so‘zning ma’lum kelishikda kelishini talab qiladi (masalan: uyga tomon, darsdan keyin).",
+  },
+
+  // 8: Yuklamalar va ularning turlari
+  {
+    topicIdx: 8, diff: 'easy', title: "Yuklama turlari va imlosi",
+    testStem: "«Sen ham bu she’rni yodladingmi?» va «Faqat sen kelmading-ku!» gaplaridagi «-mi», «faqat», «-ku» so‘zlari:",
+    examStem: "So‘roq (-mi), ayiruv-chegaralov (faqat) va kuchaytiruv-ta’kid (-ku) ma’nolarini yuklovchi yordamchi so‘zlar:",
+    answer: "Yuklamalar (-mi qo‘shib, -ku chiziqcha bilan, faqat esa ajratib yoziladi)",
+    wrongs: ["Ko‘makchilar", "Sifat darajalari", "Teng bog‘lovchilar"],
+    explain: "-mi, -oq/-yoq, -gina qo‘shib yoziladi; -ku, -da, -chi, -u/-yu, -a/-ya chiziqcha bilan yoziladi.",
+  },
+  {
+    topicIdx: 8, diff: 'medium', title: "Ayiruv-chegaralov va gumon yuklamalari",
+    testStem: "«Bu vazifani faqatgina Anvar bajara oladi» va «U kelgandir» gaplaridagi yuklamalar qaysi turlarga kiradi?",
+    examStem: "«faqat, -gina» hamda kesim oxiridagi taxmin bildiruvchi «-dir» yuklamalarining ma’no turlarini aniqlang:",
+    answer: "«faqat, -gina» — ayiruv-chegaralov yuklamasi; «-dir» — gumon yuklamasi",
+    wrongs: ["Ikkalasi ham inkor yuklamasidir", "«faqat» — so‘roq yuklamasi, «-dir» — bog‘lovchi", "«-gina» — kishilik olmoshi"],
+    explain: "Faqat, -gina/-kina/-qina chegaralashni; kesimga qo‘shilgan -dir (kelgandir) gumon-taxminni bildiradi.",
+  },
+  {
+    topicIdx: 8, diff: 'hard', title: "Inkor va kuchaytiruv yuklamalari",
+    testStem: "«Na yozdi, na qo‘ng‘iroq qildi» gapidagi «na... na...» yuklamasi qaysi ma’noni beradi va kesim qanday shaklda bo‘ladi?",
+    examStem: "«na... na...» inkor yuklamasi ishtirok etgan gapning grammatik xususiyati qanday?",
+    answer: "Inkor ma’nosini beradi va undan keyin kesim odatda bo‘lishli shaklda qo‘llanadi",
+    wrongs: ["So‘roq ma’nosini berib, gap oxiriga so‘roq belgisi qo‘yiladi", "Kesim albatta -ma bo‘lishsizlik qo‘shimchasini olishi shart", "Faqat uyushiq sifatlarni biriktiruvchi teng bog‘lovchidir"],
+    explain: "«na... na...» inkor yuklamasi o‘zi inkor ma’nosini tashigani uchun kesim bo‘lishli (yozdi, qildi) keladi.",
+  },
+
+  // 9: Gap bo'laklari tahlili
+  {
+    topicIdx: 9, diff: 'easy', title: "Bosh bo‘laklar (Ega va Kesim)",
+    testStem: "«Iste’dodli o‘quvchilar tanlovda g‘olib bo‘ldilar» gapining bosh bo‘laklari (grammatik asosi) qaysilar?",
+    examStem: "Gapning asosini tashkil etuvchi ega va kesimni «Iste’dodli o‘quvchilar tanlovda g‘olib bo‘ldilar» gapidan ajrating:",
+    answer: "Ega: o‘quvchilar; Kesim: g‘olib bo‘ldilar",
+    wrongs: ["Ega: iste’dodli; Kesim: tanlovda", "Ega: tanlovda; Kesim: o‘quvchilar", "Ega: g‘olib; Kesim: bo‘ldilar"],
+    explain: "Kimlar? — o‘quvchilar (ega); nima qildilar? — g‘olib bo‘ldilar (qo‘shma fe’l kesim).",
+  },
+  {
+    topicIdx: 9, diff: 'medium', title: "Ikkinchi darajali bo‘laklar",
+    testStem: "«Kecha men do‘konlardan qiziqarli kitob oldim» gapidagi «kecha», «qiziqarli» va «kitob» bo‘laklari:",
+    examStem: "Gapda ish-harakatning vaqtini, predmetning belgisini va harakat qaratilgan obyektni bildiruvchi bo‘laklar:",
+    answer: "«kecha» — payt holi, «qiziqarli» — sifatlovchi aniqlovchi, «kitob» — vositasiz to‘ldiruvchi",
+    wrongs: ["«kecha» — ega, «qiziqarli» — kesim, «kitob» — hol", "«kecha» — aniqlovchi, «qiziqarli» — to‘ldiruvchi, «kitob» — ega", "Barchasi bosh bo‘laklardir"],
+    explain: "Qachon? -> kecha (hol); qanday? -> qiziqarli (aniqlovchi); nimani/nima oldim? -> kitob (to‘ldiruvchi).",
+  },
+  {
+    topicIdx: 9, diff: 'hard', title: "To‘liq sintaktik tahlil",
+    testStem: "«Kuzgi bog‘da bolalar terilgan mevalarni savatlarga avaylab joyladilar» gapida nechta ikkinchi darajali bo‘lak bor?",
+    examStem: "«Kuzgi bog‘da bolalar terilgan mevalarni savatlarga avaylab joyladilar» gapidagi barcha bo‘laklar tartibi:",
+    answer: "5 ta: aniqlovchi (kuzgi), o‘rin holi (bog‘da), aniqlovchi (terilgan), to‘ldiruvchi (mevalarni, savatlarga), ravish holi (avaylab)",
+    wrongs: ["Faqat 2 ta: ega va kesim", "1 ta to‘ldiruvchi va 1 ta hol", "Barchasi faqat uyushiq aniqlovchilardir"],
+    explain: "«bolalar» (ega) va «joyladilar» (kesim) dan tashqari kuzgi (aniql.), bog‘da (o‘rin holi), terilgan (aniql.), mevalarni va savatlarga (to‘ld.), avaylab (hol) mavjud.",
+  },
+
+  // 10: Adabiyot nazariy atamalar (Syujet, Tagma'no, Peyzaj, Detal, Tashbeh)
+  {
+    topicIdx: 10, diff: 'easy', title: "Syujet — «Oqbo‘yin» qissasi",
+    testStem: "Badiiy asardagi voqealarning o‘zaro bog‘langan izchil tizimi (masalan, «Oqbo‘yin» qissasidagi voqealar rivoji) nima deyiladi?",
+    examStem: "«Oqbo‘yin» qissasida bosh qahramon va kuchukcha bilan bog‘liq voqealarning tugunlanishidan yechimigacha bo‘lgan tizimi:",
+    answer: "Syujet",
+    wrongs: ["Peyzaj", "Tashbeh", "Portret"],
+    explain: "Syujet asardagi voqealar zanjiri bo‘lib, ekspozitsiya, tugun, voqealar rivoji, kulminatsiya va yechimdan iborat.",
+  },
+  {
+    topicIdx: 10, diff: 'medium', title: "Tagma’no — «Chol va dengiz»",
+    testStem: "E. Hemingueyning «Chol va dengiz» qissasida cholning yirik baliq bilan kurashi ortidagi yashirin falsafiy ma’no nima deb ataladi?",
+    examStem: "Asarda yuzaki tasvirlangan voqealar zamirida yashiringan chuqur ramziy-falsafiy mazmun («Chol va dengiz»dagi matonat):",
+    answer: "Tagma’no",
+    wrongs: ["Peyzaj", "Qofiya", "Epilog"],
+    explain: "Tagma’no — matnda to‘g‘ridan-to‘g‘ri aytilmay, voqea va obrazlar ortida his qilinadigan chuqur g‘oyaviy ma’no.",
+  },
+  {
+    topicIdx: 10, diff: 'easy', title: "Peyzaj — Zulfiya «Sog‘inib»",
+    testStem: "Zulfiyaning «Sog‘inib» she’rida kuzgi tabiat manzarasi tasvirlanishi adabiyotshunoslikda qaysi atama bilan nomlanadi?",
+    examStem: "Badiiy asarda tabiat manzarasini chizish orqali qahramon ruhiyatini yoritish vositasi («Sog‘inib» she’ri misolida):",
+    answer: "Peyzaj",
+    wrongs: ["Syujet", "Badiiy detal", "Monolog"],
+    explain: "Peyzaj — badiiy asardagi tabiat tasviri bo‘lib, ko‘pincha lirik qahramon kayfiyati bilan uyg‘unlashadi.",
+  },
+  {
+    topicIdx: 10, diff: 'medium', title: "Badiiy detal — «Lobo» hikoyasi",
+    testStem: "E. Seton-Tompsonning «Lobo» hikoyasida bo‘rining izlari, Blankaning qoldirgan belgisi va tuzoq tafsiloti nima vazifasini bajaradi?",
+    examStem: "Qahramon xarakteri yoki voqeaning nozik mohiyatini ochib beruvchi muhim kichik tafsilot («Lobo»dagi iz va tuzoq):",
+    answer: "Badiiy detal",
+    wrongs: ["Peyzaj", "Tashbeh", "Doston"],
+    explain: "Badiiy detal kichik, ammo mazmunan zalvorli tafsilot bo‘lib, asar ta’sirchanligini va obraz haqiqatini oshiradi.",
+  },
+  {
+    topicIdx: 10, diff: 'hard', title: "Tashbeh san’ati",
+    testStem: "«Vatan — ko‘z qorachig‘idek aziz» jumlasida bir narsani boshqasiga qiyoslash uchun qaysi badiiy san’at qo‘llangan?",
+    examStem: "Ikki narsa yoki hodisani o‘xshash belgisi asosida qiyoslab tasvirlash («Vatanni ko‘z qorachig‘iga o‘xshatish») nima deyiladi?",
+    answer: "Tashbeh (o‘xshatish)",
+    wrongs: ["Tazod (qarshilantirish)", "Peyzaj", "Syujet"],
+    explain: "Tashbeh — o‘xshatish san’ati bo‘lib, o‘xshatiluvchi (Vatan) va o‘xshovchi (ko‘z qorachig‘i)ni qiyoslaydi.",
+  },
+
+  // 11: Epik va lirik janrlar (Qissa, Doston, Lirik qahramon)
+  {
+    topicIdx: 11, diff: 'easy', title: "Qissa janri",
+    testStem: "Hajm va voqealar ko‘lami jihatidan hikoyadan katta, romandan kichik epik tur janri («Oqbo‘yin», «Chol va dengiz») qaysi?",
+    examStem: "«Oqbo‘yin» va «Chol va dengiz» asarlari epik turning qaysi janriga mansub?",
+    answer: "Qissa",
+    wrongs: ["Ruboiy", "Masal", "G‘azal"],
+    explain: "Qissa (povest) bir yoki bir necha qahramon hayotining muayyan davrini batafsil yorituvchi o‘rta hajmli epik janrdir.",
+  },
+  {
+    topicIdx: 11, diff: 'medium', title: "Doston janri — «Gumbazdagi nur»",
+    testStem: "Muhammad Alining «Gumbazdagi nur» asari voqeaband syujetga ega, she’riy shaklda yozilgan yirik badiiy asar sifatida qaysi janrga kiradi?",
+    examStem: "Voqeaband syujetga ega bo‘lib, asosan she’riy shaklda yaratiladigan yirik liro-epik janr («Gumbazdagi nur»):",
+    answer: "Doston",
+    wrongs: ["Qissa", "Hikoya", "Maqol"],
+    explain: "Doston — keng qamrovli voqealar va chuqur lirik kechinmalarni she’riy yo‘lda birlashtiruvchi yirik janrdir.",
+  },
+  {
+    topicIdx: 11, diff: 'medium', title: "Lirik qahramon",
+    testStem: "Sirojiddin Sayyid va Rasul Hamzatov she’rlarida shoirning his-tuyg‘ulari, Vatanga muhabbati va kechinmalarini ifodalovchi obraz kim?",
+    examStem: "She’riy asarda muallifning ichki olami, kechinma va dunyoqarashini gavdalantiruvchi badiiy obraz qanday ataladi?",
+    answer: "Lirik qahramon",
+    wrongs: ["Badiiy detal", "Epik muqaddima", "Tagma’no"],
+    explain: "Lirik qahramon — she’r matnida «men» yoki mushohadakor ovoz sifatida namoyon bo‘luvchi badiiy obraz.",
+  },
+  {
+    topicIdx: 11, diff: 'hard', title: "Qissa va doston janrlari farqi",
+    testStem: "«Chol va dengiz» (qissa) hamda «Gumbazdagi nur» (doston) asarlarining badiiy shakli va janriy farqi nimada?",
+    examStem: "Qissa va doston janrlarini shakl hamda badiiy tasvir xususiyatiga ko‘ra solishtiring:",
+    answer: "Qissa — nasriy epik janr; Doston — she’riy shakldagi voqeaband liro-epik janr",
+    wrongs: ["Ikkalasi ham faqat to‘rt misrali lirik she’rdir", "Qissa she’rda, doston esa faqat sahna dramasi shaklida yoziladi", "Ular orasida hajm va shakl jihatidan hech qanday farq yo‘q"],
+    explain: "Qissa nasriy hikoyalashga tayanadi, doston esa she’riy vazn va qofiyada yirik voqea hamda kechinmalarni tasvirlaydi.",
   },
 ];
 
-// Explicit authentic Uzbek grammar & literature pairs separating Test and Exam banks cleanly
-interface DirectUzPair {
+// Rich sentence and term drills per topic (used across Test & Exam banks without repeating stems)
+interface TopicDrill {
   topicIdx: number;
   diff: DifficultyLevel;
-  testQ: string; testA: string; testD: [string, string, string]; testExp: string;
-  examQ: string; examA: string; examD: [string, string, string]; examExp: string;
+  testSamples: Array<[string, string, string, string, string]>; // [stem, correct, w1, w2, w3]
+  examSamples: Array<[string, string, string, string, string]>;
+  explain: string;
 }
 
-const DIRECT_UZ_PAIRS: DirectUzPair[] = [
+const TOPIC_DRILLS: TopicDrill[] = [
+  // 0: Olinma so'zlar imlosi
   {
-    topicIdx: 0, diff: 'hard',
-    testQ: '«O‘z» o‘zlik olmoshi III shaxs birlikda tushum kelishigini olganda qaysi to‘g‘ri shaklda yoziladi?',
-    testA: 'o‘zini (o‘z + i + n + i)',
-    testD: ['o‘ziga', 'o‘zidan', 'o‘zlarining'],
-    testExp: 'III shaxs egalik qo‘shimchasi -i dan keyin tushum kelishigi -ni qo‘shilganda orttirma «n» qo‘yilmaydi: o‘z+i+ni.',
-    examQ: '«Men» va «sen» kishilik olmoshlariga qaratqich (-ning) va tushum (-ni) kelishiklari qo‘shilganda qanday imlo o‘zgarishi yuz beradi?',
-    examA: 'Bir «n» tushib qoladi: mening, sening, meni, seni',
-    examD: ['Ikki «n» saqlanadi: menning, senning', 'Tovush almashib «m» ga o‘tadi', 'Umuman kelishik qo‘shilmaydi'],
-    examExp: 'Men+ning → mening, sen+ni → seni shaklida bitta n tushib yoziladi.',
+    topicIdx: 0, diff: 'easy',
+    testSamples: [
+      ["«Mikroavtobus» so‘zining tarkibidagi olinma qism va uning yozilishi:", "«mikro-» olinma qismi qo‘shib yoziladi", "Chiziqcha bilan «mikro-avtobus» yoziladi", "Ajratib «mikro avtobus» yoziladi", "Faqat bosh harf bilan yoziladi"],
+      ["«Biologiya» va «geografiya» so‘zlari oxiridagi «-logiya», «-grafiya» qismlari:", "O‘zakka qo‘shib yoziluvchi olinma unsurlar", "Alohida yoziluvchi ko‘makchilar", "Chiziqcha bilan yoziluvchi yuklamalar", "Fe’lning shaxs-son qo‘shimchalari"],
+      ["Qaysi qatordagi barcha olinma so‘zlar imlo qoidasiga mos yozilgan?", "aviamodel, akvarel, megavatt", "avia-model, akva rel, mega-vatt", "aviyamodel, akvarell, meggavatt", "avyamodel, aqvarel, megavat"],
+      ["«Grammatika» so‘zida nechta «m» harfi yoziladi va nima uchun?", "Ikki «m» (grammatika) — olinma so‘z imlosi saqlanadi", "Bitta «m» — talaffuzga qarab qisqaradi", "Uchta «m» — urg‘uni kuchaytirish uchun", "«m» harfi o‘rniga «n» yoziladi"],
+    ],
+    examSamples: [
+      ["Olinma «avto-», «tele-», «radio-» qismlari bilan yasalgan so‘zlarning to‘g‘ri qatorini toping:", "avtobus, televideniye, radiostansiya", "avto-bus, tele-videniye, radio-stansiya", "avto bus, tele videniye, radio stansiya", "avttobus, tellevidenye, raddio"],
+      ["«Kassa» va «komissiya» olinma so‘zlarining to‘g‘ri imlo varianti qaysi?", "kassa, komissiya (qo‘sh «s» bilan)", "kasa, komisiya (bitta «s» bilan)", "kasssa, komissiya (uch «s» bilan)", "kas-sa, komis-siya"],
+      ["«Kongress» so‘ziga «-ga» qo‘shimchasi qo‘shilsa qanday yoziladi?", "kongressga (qo‘sh «s» saqlanadi)", "kongresga (bitta «s» tushadi)", "kongress-ga (chiziqcha bilan)", "kongresssga (uch «s» bilan)"],
+      ["Olinma «ekologiya» va «texnologiya» so‘zlari qanday imlo guruhiga kiradi?", "«-logiya» baynalmilal qismli qo‘shib yoziladigan olinma so‘zlar", "Chiziqcha bilan yoziladigan juft sifatlar", "Ajratib yoziladigan ko‘makchilar", "Faqat she’riy qofiya so‘zlari"],
+    ],
+    explain: "Olinma so‘zlardagi baynalmilal qismlar (akva-, avia-, mega-, -logiya) qo‘shib, qo‘sh undoshlar esa qoida asosida yoziladi.",
   },
+  // 1: Fe'lning munosabat shakllari
   {
     topicIdx: 1, diff: 'medium',
-    testQ: '«O‘qib chiqdi», «yozib oldi», «aytib berdi» kabi shakllar fe’lning qaysi tuzilish turiga kiradi?',
-    testA: 'Ko‘makchi fe’lli so‘z qo‘shilmasi (sifatida qo‘shma/ko‘makchi shakli)',
-    testD: ['Sodda tub fe’l', 'Juft fe’l', 'Takroriy fe’l'],
-    testExp: 'Yetakchi fe’l (-b/-ib ravishdosh) + ko‘makchi fe’l (chiqdi, oldi, berdi) harakat tarzini to‘ldiradi.',
-    examQ: '«Ket + di» va «ayt + di» so‘zlarining imlo qoidasi bo‘yicha to‘g‘ri yozilishini ko‘rsating:',
-    examA: 'ketdi, aytdi (jarangsiz «t» dan keyin ham -di shaklida yoziladi)',
-    examD: ['ketti, aytti', 'kedi, aydi', 'ket-di, ayt-di'],
-    examExp: 'O‘tgan zamon -di qo‘shimchasi talaffuzda «ti» eshitilsa-da, imloda doimo -di yoziladi.',
+    testSamples: [
+      ["«Ular har kuni kutubxonada dars tayyorlaydilar» gapidagi «tayyorlaydilar» fe’li:", "Xabar mayli, hozirgi-kelasi zamon (-y), III shaxs ko‘plik (-dilar)", "Buyruq-istak mayli, o‘tgan zamon", "Shart mayli, I shaxs birlik", "Sifatdosh shakli"],
+      ["«Kitobni diqqat bilan o‘qing!» gapidagi «o‘qing» fe’lining munosabat shakli:", "Buyruq-istak mayli, II shaxs hurmat/ko‘plik", "Shart mayli, I shaxs", "Xabar mayli o‘tgan zamon", "O‘zlik nisbati"],
+      ["«Kecha qor yog‘di» va «Ertaga qor yog‘ajak» fe’llaridagi munosabat farqi:", "Zamon shakllari: o‘tgan zamon (-di) va kelasi zamon (-ajak)", "Faqat son turlari farqlanadi", "Olmosh turlari almashgan", "Ko‘makchi qo‘llangan"],
+      ["«Men bugun inshoni yozib tugatdim» gapida shaxs-son qo‘shimchasi qaysi?", "-m (I shaxs birlik)", "-di (o‘tgan zamon)", "-ib (ravishdosh)", "-ni (tushum kelishigi)"],
+    ],
+    examSamples: [
+      ["«Agar o‘z vaqtida harakat qilsak, maqsadimizga erishamiz» gapidagi «qilsak» va «erishamiz» fe’llari:", "«qilsak» — shart mayli I shaxs ko‘plik; «erishamiz» — xabar mayli hozirgi-kelasi zamon I shaxs ko‘plik", "Ikkalasi ham buyruq-istak maylida", "Ikkalasi ham o‘tgan zamonda", "«qilsak» — ravish, «erishamiz» — bog‘lovchi"],
+      ["Fe’lning xabar, buyruq-istak va shart mayli shakllari birgalikda nima deb yuritiladi?", "Fe’lning mayl shakllari (munosabat shakllari tarkibida)", "So‘z yasovchi qo‘shimchalar", "Kelishik shakllari", "Sifat darajalari"],
+      ["«Kelinglar, tabiatni birgalikda asraylik!» gapidagi ikkala fe’l qaysi maylda?", "Buyruq-istak maylida (-inglar, -aylik)", "Shart maylida", "Aniq o‘tgan zamonda", "Gumon shaklida"],
+      ["«U bu asarni allaqachon o‘qigan ekan» gapidagi zamon ma’nosi qaysi?", "O‘tgan zamon (-gan)", "Hozirgi zamon (-yap)", "Kelasi zamon (-moqchi)", "Buyruq mayli"],
+    ],
+    explain: "Fe’lning munosabat shakllari — mayl, zamon va shaxs-son ko‘rsatkichlari fe’lni gapning kesimi vazifasiga moslashtiradi.",
   },
+  // 2: Olmoshlar va ularning ma'no turlari
   {
-    topicIdx: 2, diff: 'easy',
-    testQ: 'Qaysi qatorda faqat payt ravishlari berilgan?',
-    testA: 'kecha, bugun, ertaga, hamisha, endi',
-    testD: ['tez, sekin, ohista, jim', 'olg‘a, ichkari, yuqori, nari', 'ko‘p, ancha, sal, xiyla'],
-    testExp: 'Kecha, bugun, ertaga, hamisha va endi harakatning vaqtini bildiruvchi payt ravishlaridir.',
-    examQ: '«Asta», «jim», «piyoda», «qo‘qqisdan» so‘zlari ravishning qaysi ma’no turiga kiradi?',
-    examA: 'Holat (tarz) ravishi',
-    examD: ['O‘rin ravishi', 'Payt ravishi', 'Maqsad ravishi'],
-    examExp: 'Bu so‘zlar harakatning qay holatda va qay tarzda yuz berishini ifodalaydi.',
+    topicIdx: 2, diff: 'medium',
+    testSamples: [
+      ["«O‘zim o‘qib chiqdim» gapidagi «o‘zim» so‘zi qaysi olmosh turiga kiradi?", "O‘zlik olmoshi (I shaxs egalik shaklida)", "Ko‘rsatish olmoshi", "Gumon olmoshi", "Bo‘lishsizlik olmoshi"],
+      ["«Hamma bir kishi uchun, bir kishi hamma uchun» maqolidagi «hamma» so‘zi:", "Belgilash olmoshi", "So‘roq olmoshi", "Kishilik olmoshi", "Miqdor son"],
+      ["«Kim, nima, qanday, qancha, qayerda» so‘zlari olmoshning qaysi turi?", "So‘roq olmoshlari", "Ko‘rsatish olmoshlari", "Bo‘lishsizlik olmoshlari", "O‘zlik olmoshi"],
+      ["«Allaqanday ovoz eshitildi» gapidagi «allaqanday» so‘zi:", "Gumon olmoshi", "Belgilash olmoshi", "Kishilik olmoshi", "Holat ravishi"],
+    ],
+    examSamples: [
+      ["«Ana shu bog‘da bizning maktab joylashgan» gapidagi «ana shu» va «bizning» olmoshlari:", "«ana shu» — ko‘rsatish olmoshi; «bizning» — kishilik olmoshi", "Ikkalasi ham o‘zlik olmoshi", "«ana shu» — gumon, «bizning» — so‘roq olmoshi", "Ikkalasi ham belgilash olmoshi"],
+      ["«Hech qachon yolg‘on gapirmang!» gapidagi «hech qachon» so‘zi qaysi ma’no turiga kiradi?", "Bo‘lishsizlik olmoshi (ajratib yoziladi)", "Payt ravishi", "Belgilash olmoshi", "Yuklama"],
+      ["«Unga kitob sovg‘a qildik» gapidagi «unga» olmoshida qanday fonetik-imlo hodisasi bor?", "«u + ga» birikishida bitta «n» tovushi ortgan", "Tovush tushishi sodir bo‘lgan", "Unli almashgan", "Tovush o‘zgarishi yo‘q"],
+      ["«Har bir o‘quvchi o‘z burchini bilishi lozim» gapidagi olmoshlar:", "«har bir» — belgilash olmoshi; «o‘z» — o‘zlik olmoshi", "Ikkalasi ham kishilik olmoshi", "«har bir» — son; «o‘z» — sifat", "«har bir» — ko‘rsatish; «o‘z» — gumon"],
+    ],
+    explain: "Olmoshlar ot, sifat, son o‘rnida kelib kishilik, o‘zlik, ko‘rsatish, so‘roq, belgilash, bo‘lishsizlik, gumon turlariga bo‘linadi.",
   },
+  // 3: Gapning uyushiq bo'laklari
   {
     topicIdx: 3, diff: 'medium',
-    testQ: 'Qaysi qatorda bog‘lovchilar guruhi to‘g‘ri ko‘rsatilgan?',
-    testA: 'va, hamda, ammo, lekin, biroq, chunki, agar',
-    testD: ['uchun, bilan, kabi, singari, orqali', 'hamma, barcha, har kim, hech narsa', 'tez, kecha, ichkari, ko‘p'],
-    testExp: 'Va, hamda (biriktiruv), ammo, lekin, biroq (zidlov), chunki (sabab), agar (shart) — bog‘lovchilardir.',
-    examQ: '«Umid bilan kutmoq» va «Qalam va daftar» birikmalaridagi «bilan» hamda «va» so‘zlari qanday farqlanadi?',
-    examA: '«bilan» bu yerda ko‘makchi (usulni bildirgan), «va» esa teng bog‘lovchidir',
-    examD: ['Ikkalasi ham yuklama', 'Ikkalasi ham ravish', '«bilan» bog‘lovchi, «va» ko‘makchi'],
-    examExp: 'Uyushiq bo‘laklarni bog‘layotgan «va» bog‘lovchi, tobelab bog‘layotgan «bilan» ko‘makchidir.',
+    testSamples: [
+      ["«Maktab hovlisida gul, rayhon va archalar o‘sadi» gapida uyushiq bo‘laklar qaysi bog‘lovchi bilan bog‘langan?", "Ohang (vergul) va «va» biriktiruv bog‘lovchisi bilan", "Faqat «ammo» zidlov bog‘lovchisi bilan", "«chunki» ergashtiruvchi bog‘lovchisi bilan", "Uyushiq bo‘lak mavjud emas"],
+      ["«U tez, aniq, ravon va chiroyli gapirdi» gapida qaysi gap bo‘lagi uyushgan?", "Hol (qanday tarzda?)", "Ega (kim?)", "To‘ldiruvchi (kimni?)", "Kesim"],
+      ["«Men bugun ham tarix, ham matematika, ham adabiyot darsiga tayyorlandim» gapida nima uchun «ham» oldidan vergul qo‘yilgan?", "Takroriy «ham... ham...» bog‘lovchisi uyushiq bo‘laklarni bog‘lagani uchun", "Faqat gap oxiri bo‘lgani uchun", "Undalma ajratilgani uchun", "Bu yerda vergul xato qo‘yilgan"],
+      ["Qaysi gapda uyushiq kesimlar berilgan?", "Qushlar sayradi, uchdi va baland daraxtga qo‘ndi.", "Bog‘bon olma va anor ko‘chatlarini o‘tqazdi.", "Biz katta va yorug‘ xonada o‘tirdik.", "Kecha va bugun havo iliq bo‘ldi."],
+    ],
+    examSamples: [
+      ["«O‘zbekistonning shaharlari: Toshkent, Samarqand, Buxoro va Xiva qadimiydir» gapida ikki nuqta nega qo‘yilgan?", "«shaharlari» umumlashtiruvchi so‘zi uyushiq bo‘laklardan oldin kelgani uchun", "Gap so‘roq gap bo‘lgani uchun", "Ko‘chirma gap boshlangani uchun", "Kesim ot bilan ifodalangani uchun"],
+      ["«Toshkent, Samarqand, Buxoro — barcha shaharlar obod bo‘lmoqda» gapidagi tire (—) vazifasi:", "Umumlashtiruvchi so‘z («barcha shaharlar») uyushiq bo‘laklardan keyin kelganini ko‘rsatadi", "Ega va kesimni ajratadi", "Zidlov bog‘lovchisi o‘rnida kelgan", "Undalmani bildiradi"],
+      ["Qaysi gapda uyushiq aniqlovchilar ishlatilgan?", "Biz keng, yorug‘ va shinam sinfda o‘qiymiz.", "O‘quvchilar yozdilar va chizdilar.", "Men ukamga va singlimga sovg‘a oldim.", "Ular erta va kech mashq qildilar."],
+      ["Uyushiq bo‘laklar gapdagi qaysi umumiy qoidaga bo‘ysunadi?", "Bir xil so‘roqqa javob bo‘lib, bitta bo‘lakka tobelanadi va teng bog‘lanadi", "Har biri har xil kelishikda bo‘ladi", "Faqat bog‘lovchisiz keladi", "Hech qachon umumlashtiruvchi so‘z olmaydi"],
+    ],
+    explain: "Uyushiq bo‘laklar bir xil sintaktik vazifada kelib, bitta hokim bo‘lakka bog‘lanadi va ohang hamda teng bog‘lovchilar bilan birikadi.",
   },
+  // 4: Miqdor va tartib sonlar
   {
-    topicIdx: 4, diff: 'hard',
-    testQ: '«Qishki ta’til», «tosh ko‘prik», «tez yurmoq» birikmalarida tobe so‘z hokim so‘zga qanday bog‘langan?',
-    testA: 'Bitishuv aloqasi bilan (qo‘shimchasiz, ma’no va tartib asosida)',
-    testD: ['Moslashuv aloqasi bilan', 'Boshqaruv aloqasi bilan', 'Bog‘lovchili teng aloqa bilan'],
-    testExp: 'Sifat/ot + ot va ravish + fe’l ko‘rinishidagi qo‘shimchasiz birikmalar bitishuv usulidadir.',
-    examQ: '«Vatanning ravnaqi» so‘z birikmasidagi «-ning» va «-i» qo‘shimchalari sintaktik aloqaning qaysi turini ta’minlaydi?',
-    examA: 'Moslashuv aloqasini',
-    examD: ['Bitishuv aloqasini', 'Boshqaruv aloqasini', 'Ajratilgan bo‘lakni'],
-    examExp: 'Qaratqich (-ning) va egalik (-i) moslashuvi klassik moslashuv aloqasidir.',
+    topicIdx: 4, diff: 'easy',
+    testSamples: [
+      ["«Sinfimizda yigirma to‘rt nafar o‘quvchi bor» gapidagi sonning turi va imlosi:", "Sanoq son — murakkab son qismlari ajratib yozilgan", "Tartib son — chiziqcha bilan", "Jamlovchi son — qo‘shib yozilgan", "Kasr son"],
+      ["«Beshinchi qavat», «uchinchi o‘rin» birikmalaridagi tartib son qo‘shimchasi qaysi?", "-inchi (-nchi)", "-ta", "-tacha", "-ov"],
+      ["«Ustoz har bir guruhga beshtadan topshiriq berdi» gapidagi «beshtadan» soni:", "Taqsim son", "Dona son", "Chama son", "Jamlovchi son"],
+      ["«Yo‘lning to‘rtdan uch qismini bosib o‘tdik» birikmasidagi son turi:", "Kasr son", "Tartib son", "Dona son", "Jamlovchi son"],
+    ],
+    examSamples: [
+      ["Qaysi qatorda arab va rim raqamlarida tartib sonlarning imlosi mutlaqo to‘g‘ri?", "15-maktab, 8-mart, XIX asr, IV bob", "15 maktab, 8 mart, XIX-asr, IV-bob", "15-inchi maktab, IV-nchi bob", "15.maktab, XIX.asr"],
+      ["«O‘ntacha», «yuzlab», «minglarcha» so‘zlari miqdor sonning qaysi turiga kiradi?", "Chama son (taxminiy miqdorni bildiradi)", "Taqsim son", "Jamlovchi son", "Tartib son"],
+      ["«2026-yil» va «XXI asr» birikmalarida nega birinchisida chiziqcha bor, ikkinchisida yo‘q?", "Arab raqamidan keyin chiziqcha qo‘yiladi, rim raqamidan keyin esa chiziqcha qo‘yilmaydi", "Yil so‘zida chiziqcha shart, asrda shart emas", "Ikkalasiga ham chiziqcha qo‘yilishi kerak edi", "Bu faqat bosma xatosi"],
+      ["«Ikkalamiz» va «uchovlon» so‘zlari miqdor sonning qaysi turi?", "Jamlovchi son", "Sanoq son", "Chama son", "Kasr son"],
+    ],
+    explain: "Miqdor sonlar sanoq, dona, chama, jamlovchi, taqsim, kasr turlariga bo‘linadi; tartib son arab raqami bilan chiziqchali, rim raqami bilan chiziqchasiz yoziladi.",
   },
+  // 5: Sifatlar va ularning tuzilishi
   {
-    topicIdx: 5, diff: 'easy',
-    testQ: 'Alisher Navoiyning «Hayrat ul-abror» dostoni «Xamsa»ning nechanchi dostoni hisoblanadi?',
-    testA: 'Birinchi (kirish falsafiy-axloqiy) dostoni',
-    testD: ['Beshinchi yakuniy dostoni', 'Uchinchi ishqiy dostoni', 'Oltinchi qo‘shimcha dostoni'],
-    testExp: '1483-yilda yozilgan «Hayrat ul-abror» «Xamsa» beshligining birinchi dostonidir.',
-    examQ: 'Xalq og‘zaki ijodida «Maqol» va «Topishmoq» janrlarining umumiy belgisi nimada?',
-    examA: 'Har ikkalasi ham xalq donishmandligini ixcham shaklda avlodlarga yetkazadi',
-    examD: ['Ikkalasi ham faqat she’riy doston hajmida bo‘ladi', 'Ikkalasini ham faqat XIX asr mualliflari yozgan', 'Ularda qofiya va ohang umuman bo‘lmaydi'],
-    examExp: 'Maqol ham, topishmoq ham xalqning hayotiy tajribasi va topqirligini ixcham ifodalaydi.',
+    topicIdx: 5, diff: 'medium',
+    testSamples: [
+      ["«Oq», «keng», «shirin», «yangi» sifatlari tuzilishiga ko‘ra qaysi turga kiradi?", "Sodda tub sifat", "Sodda yasama sifat", "Qo‘shma sifat", "Juft sifat"],
+      ["«Ochiqko‘ngil», «tinchliksevar», «hozirjavob» sifatlari qanday yoziladi?", "Qo‘shma sifat bo‘lgani uchun qo‘shib yoziladi", "Chiziqcha bilan ajratib yoziladi", "Alohida ikki so‘z bo‘lib ajratib yoziladi", "Vergul bilan ajratiladi"],
+      ["«Yaxshi-yomon», «uzun-qisqa», «issiq-sovuq» sifatlari tuzilishiga ko‘ra:", "Juft sifatlar (chiziqcha bilan yoziladi)", "Qo‘shma sifatlar", "Takroriy sifatlar", "Sodda tub sifatlar"],
+      ["«Sovuqdan-sovuq» yoki «shirin-shirin» sifatlarining tuzilish turi qaysi?", "Takroriy sifatlar", "Qo‘shma sifatlar", "Sodda yasama sifatlar", "Miqdor son"],
+    ],
+    examSamples: [
+      ["Tuzilishiga ko‘ra sifatlarning to‘rt turi to‘g‘ri misollar bilan ko‘rsatilgan qatorni toping:", "sodda (aqlli), qo‘shma (mehnatsevar), juft (katta-kichik), takroriy (baland-baland)", "sodda (mehnatsevar), qo‘shma (aqlli), juft (baland-baland)", "tub (katta-kichik), qo‘shma (oq), juft (yashil)", "barchasi ajratib yoziladi"],
+      ["«Qip-qizil», «ko‘m-ko‘k», «yap-yangi» sifatlari qanday ma’no darajasi va qanday yoziladi?", "Orttirma darajadagi sifatlar, chiziqcha bilan yoziladi", "Ozaytirma daraja, qo‘shib yoziladi", "Qiyosiy daraja, ajratib yoziladi", "Juft sifatlar"],
+      ["Qaysi qatordagi barcha sifatlar yasovchi qo‘shimcha bilan yasalgan sodda yasama sifatlar?", "bilimli, suvsiz, serhosil, baquvvat", "katta-kichik, ochiqko‘ngil, qora", "baland-baland, oq, shirin", "tez, asta, kecha"],
+      ["«Qora-qura» va «bola-chaqa» so‘zlarining o‘xshash imlo jihati nimada?", "Juft so‘zlar bo‘lib, qismlari chiziqcha bilan yoziladi (lekin biri sifat, ikkinchisi ot)", "Ikkalasi ham qo‘shma sifat", "Ikkalasi ham ajratib yoziladi", "Ikkalasi ham ko‘makchi"],
+    ],
+    explain: "Sifatlar tuzilishiga ko‘ra sodda (tub va yasama), qo‘shma (qo‘shib yoziladi), juft va takroriy (chiziqcha bilan) bo‘ladi.",
   },
+  // 6: Bog'lovchilar va ularning vazifalari
   {
     topicIdx: 6, diff: 'medium',
-    testQ: '«Ot kishnagan oqshom» asarining muallifi Tog‘ay Murod qaysi viloyatda tug‘ilgan va qaysi voha ruhi uning asarlarida aks etgan?',
-    testA: 'Surxondaryo viloyati (Denov); Surxon vohasi chavandozlari va qishloq hayoti',
-    testD: ['Xorazm viloyati; dengiz kemachiligi', 'Farg‘ona viloyati; zavod ishchilari hayoti', 'Buxoro viloyati; qadimgi madrasalar'],
-    testExp: 'Tog‘ay Murod asarlarida Surxon vohasining boy xalq tili, chavandozlar va dehqonlar ruhi yorqin tasvirlanadi.',
-    examQ: 'O‘tkir Hoshimovning «Dunyoning ishlari» asari qanday kompozitsion shaklga ega?',
-    examA: 'Mustaqil kichik hikoyalar-novellalardan tashkil topgan yaxlit qissa',
-    examD: ['Besh pardali sahna dramasi', 'Aruz vaznida yozilgan doston', 'Faqat bitta kichik to‘rtlik she’r'],
-    examExp: 'Asar «Oq, oydin kechalar», «Gilam paypoq», «Iltijo» kabi o‘nlab qisqa hayotiy hikoyalar tizimidan iborat.',
+    testSamples: [
+      ["«Quyosh chiqdi, ammo havo hali salqin edi» gapidagi «ammo» so‘zi:", "Zidlov bog‘lovchisi", "Biriktiruv bog‘lovchisi", "Ayiruv bog‘lovchisi", "Ergashtiruvchi shart bog‘lovchisi"],
+      ["«Agar sen bu kitobni o‘qisang, ko‘p ma’lumotga ega bo‘lasan» gapidagi «agar»:", "Ergashtiruvchi shart bog‘lovchisi", "Teng biriktiruv bog‘lovchisi", "Sof ko‘makchi", "So‘roq yuklamasi"],
+      ["«Dam yomg‘ir yog‘ar, dam quyosh charaqlar edi» gapidagi «dam... dam...» bog‘lovchisi:", "Ayiruv bog‘lovchisi", "Zidlov bog‘lovchisi", "Sabab bog‘lovchisi", "Chama son"],
+      ["«Bilim olish qiyin, shuning uchun sabr va matonat kerak» gapidagi «shuning uchun»:", "Ergashtiruvchi bog‘lovchi (natija munosabati)", "Uyushiq ega", "O‘zlik olmoshi", "Holat ravishi"],
+    ],
+    examSamples: [
+      ["Teng bog‘lovchilar uch guruhi (biriktiruv, zidlov, ayiruv) to‘g‘ri berilgan qatorni aniqlang:", "va/hamda (biriktiruv), ammo/lekin (zidlov), yo/yoki (ayiruv)", "chunki (biriktiruv), bilan (zidlov), faqat (ayiruv)", "uchun (biriktiruv), -mi (zidlov), agar (ayiruv)", "ham (zidlov), biroq (biriktiruv), yoxud (sabab)"],
+      ["Ergashtiruvchi bog‘lovchilar ishtirok etgan gapni belgilang:", "Men uydan barvaqt chiqdim, chunki avtobusga ulgurishim kerak edi.", "Do‘stlar bog‘da sayr qildilar va suhbatlashdilar.", "U keldi, ammo hech narsa demadi.", "Yo sen bor, yo ukang borsin."],
+      ["«Garchi tashqarida shamol kuchli bo‘lsa-da, xona issiq edi» gapidagi «garchi»:", "Ergashtiruvchi to‘siqsizlik bog‘lovchisi", "Biriktiruv bog‘lovchisi", "Ayiruv bog‘lovchisi", "Ko‘makchi"],
+      ["Bog‘lovchilarning gapdagi asosiy vazifasi nimadan iborat?", "Gap bo‘laklari va qo‘shma gap qismlarini ma’no hamda grammatik jihatdan bog‘lash", "Predmetning belgisini bildirish", "Ish-harakatning bajarilish vaqtini ko‘rsatish", "So‘zga yangi lug‘aviy ma’no qo‘shib yasash"],
+    ],
+    explain: "Bog‘lovchilar teng (biriktiruv, zidlov, ayiruv) va ergashtiruvchi (chunki, agar, garchi, shuning uchun) turlarga bo‘linadi.",
   },
+  // 7: Ko'makchilar va ularning qo'llanilishi
   {
-    topicIdx: 7, diff: 'hard',
-    testQ: 'Badiiy asarda personajning boshqa qahramonlar yoki o‘quvchi uchun ichki kechinmalarini o‘z-o‘ziga so‘zlashi nima deyiladi?',
-    testA: 'Ichki monolog',
-    testD: ['Dialog', 'Peyzaj', 'Ekspozitsiya'],
-    explain: '',
-    testExp: 'Ikki kishi suhbati dialog, bir qahramonning o‘y-xayollari bilan yolg‘iz nutqi esa ichki monologdir.',
-    examQ: 'Asardagi voqealar rivojida ziddiyat eng keskin va hal qiluvchi nuqtaga yetgan lahza nima deb nomlanadi?',
-    examA: 'Kulminatsiya',
-    examD: ['Ekspozitsiya', 'Prolog', 'Tugun'],
-    examExp: 'Kulminatsiya (cho‘qqi) asar konflikti eng yuqori darajaga ko‘tariladigan bosqichdir.',
-  } as DirectUzPair & { explain?: string },
+    topicIdx: 7, diff: 'medium',
+    testSamples: [
+      ["«Sening bilan» emas, «sen bilan» deyilishida «bilan» qaysi turkumga kiradi?", "Sof ko‘makchi", "Ergashtiruvchi bog‘lovchi", "Kishilik olmoshi", "Inkor yuklamasi"],
+      ["«Ukam pochta orqali xat yubordi» gapidagi «orqali» so‘zining ma’nosi:", "Vosita munosabatini bildiruvchi sof ko‘makchi", "Payt ravishi", "O‘rin holi", "Tartib son"],
+      ["«Uyning oldida», «daraxt tagida» birikmalarida «old», «tag» so‘zlari qanday vazifada?", "Ko‘makchi otlar (vazifadosh ko‘makchi)", "Sof bog‘lovchi", "Kuchaytiruv yuklamasi", "Sifat darajasi"],
+      ["«Darsga qadar», «toqqa tomon» birikmalarida otlar qaysi kelishikda turibdi?", "Jo‘nalish kelishigida (-ga)", "Tushum kelishigida (-ni)", "Chiqish kelishigida (-dan)", "Qaratqich kelishigida (-ning)"],
+    ],
+    examSamples: [
+      ["Qaysi qatorda faqat sof ko‘makchilar jamlangan?", "uchun, bilan, kabi, singari, orqali, sari", "va, hamda, ammo, lekin, biroq", "-mi, -ku, -da, faqat, hatto", "old, orqa, tomon, chunki, agar"],
+      ["«Soat uchdan boshlab yig‘ilish boshlandi» va «Bundan tashqari hamma tayyor» gaplaridagi «boshlab», «tashqari»:", "Chiqish kelishigini (-dan) boshqaruvchi vazifadosh ko‘makchilar", "Teng bog‘lovchilar", "So‘roq olmoshlari", "Miqdor sonlar"],
+      ["«Bilan» so‘zi qaysi gapda ko‘makchi emas, bog‘lovchi vazifasiga yaqin turibdi?", "Ota bilan bola bog‘da ko‘chat o‘tqazishdi («va» o‘rnida uyushiq egani bog‘lagan).", "U qalam bilan chizdi.", "Men avtobus bilan keldim.", "Do‘stim bilan suhbatlashdik."],
+      ["Ko‘makchi va kelishik qo‘shimchasining o‘zaro munosabati qaysi javobda to‘g‘ri?", "Ko‘makchilar o‘zi birikkan ot/olmoshdan ma’lum kelishik shaklini (masalan, -ga, -dan) talab qiladi", "Ko‘makchi hamisha so‘zning boshida keladi", "Ko‘makchi faqat fe’l kesimga qo‘shib yoziladi", "Ko‘makchilar o‘zgaruvchan shaxs-son qo‘shimchasi oladi"],
+    ],
+    explain: "Sof ko‘makchilar (bilan, uchun, kabi) va vazifadosh ko‘makchilar (tomon, old, so‘ng, tashqari) ot va olmoshlarni boshqa so‘zlarga tobelaydi.",
+  },
+  // 8: Yuklamalar va ularning turlari
+  {
+    topicIdx: 8, diff: 'medium',
+    testSamples: [
+      ["«Hatto kichik ukam ham bu masalani yechdi» gapidagi «hatto» so‘zining turi:", "Kuchaytiruv-ta’kid yuklamasi", "Inkor yuklamasi", "So‘roq yuklamasi", "Ko‘makchi"],
+      ["«Darsga faqat ikki kishi kechikdi» gapidagi «faqat» yuklamasi qaysi guruhga kiradi?", "Ayiruv-chegaralov yuklamasi", "Gumon yuklamasi", "So‘roq-taajjub yuklamasi", "Zidlov bog‘lovchisi"],
+      ["«Sen-chi, ertaga musobaqaga borasanmi?» gapidagi «-chi» va «-mi» yuklamalarining imlosi:", "«-chi» chiziqcha bilan, «-mi» esa so‘zga qo‘shib yoziladi", "Ikkalasi ham qo‘shib yoziladi", "Ikkalasi ham chiziqcha bilan yoziladi", "Ikkalasi ham ajratib yoziladi"],
+      ["«U hozir uydadir» gapidagi «-dir» qo‘shimchasi qanday yuklama?", "Gumon (taxmin) yuklamasi", "Inkor yuklamasi", "Ayiruv yuklamasi", "Kesimning o‘tgan zamoni"],
+    ],
+    examSamples: [
+      ["Qaysi qatorda yuklamalarning imlo qoidasi to‘liq to‘g‘ri bajarilgan?", "Keldimi? Sen-chi? Aytdim-ku! Kichikroq-da, faqatgina", "Keldi-mi? Senchi? Aytdimku! Faqat gina", "Keldi mi? Sen chi? Aytdim ku?", "Faqat-gina, kel-dimi"],
+      ["«Axir bu haqda senga aytgan edim-ku!» gapidagi «axir» va «-ku» yuklamalari:", "Kuchaytiruv-ta’kid yuklamalari", "So‘roq yuklamalari", "Inkor yuklamalari", "Ayiruv-chegaralov yuklamalari"],
+      ["«Na o‘qidi, na yozdi» gapidagi yuklama turi va uning xususiyati:", "«na... na...» inkor yuklamasi; kesim bo‘lishli shaklda keladi", "Kuchaytiruv yuklamasi; kesim bo‘lishsiz shaklda keladi", "Gumon yuklamasi", "Ko‘makchi"],
+      ["«U endigina maktabdan keldi-yoq» emas, «keliboq» so‘zida «-oq/-yoq» yuklamasi qanday yoziladi?", "So‘zga qo‘shib yoziladi (keliboq, hoziroq)", "Chiziqcha bilan yoziladi (kelib-oq)", "Ajratib yoziladi (kelib oq)", "Faqat verguldan keyin yoziladi"],
+    ],
+    explain: "Yuklamalar ma’no jihatidan so‘roq-taajjub, kuchaytiruv-ta’kid, ayiruv-chegaralov, gumon va inkor turlariga bo‘linadi.",
+  },
+  // 9: Gap bo'laklari tahlili
+  {
+    topicIdx: 9, diff: 'medium',
+    testSamples: [
+      ["«Ustoz shogirdlariga foydali maslahatlar berdi» gapidagi to‘ldiruvchilar qaysilar?", "shogirdlariga (vositali) va maslahatlar (vositasiz)", "ustoz va foydali", "foydali va berdi", "shogirdlariga va berdi"],
+      ["«O‘quvchilar tongda shahar bog‘iga piyoda bordilar» gapidagi hollar:", "tongda (payt holi), bog‘iga (o‘rin holi), piyoda (ravish/tarz holi)", "o‘quvchilar va bordilar", "shahar va tongda", "faqat bordilar"],
+      ["«Kumush qishning sovuq shamoli esmoqda» gapidagi aniqlovchilar qaysilar?", "kumush, qishning, sovuq", "shamoli, esmoqda", "qishning, esmoqda", "faqat esmoqda"],
+      ["Gap tahlilida avval qaysi bo‘laklar aniqlanadi?", "Avval bosh bo‘laklar (kesim va ega), so‘ng ikkinchi darajali bo‘laklar", "Avval hol, keyin aniqlovchi", "Faqat uyushiq bo‘laklar", "Avval yuklamalar"],
+    ],
+    examSamples: [
+      ["«Kuchli yomg‘irdan so‘ng havo musaffo bo‘ldi» gapida «musaffo bo‘ldi» qanday bo‘lak?", "Kesim (ot/sifat + ko‘makchi fe’l shaklidagi qo‘shma kesim)", "Ega", "Vositali to‘ldiruvchi", "O‘rin holi"],
+      ["«Mening akam texnika fanlariga juda qiziqadi» gapida «mening» so‘zi qaysi bo‘lak?", "Qaratqich aniqlovchi («akam»ga bog‘langan)", "Vositasiz to‘ldiruvchi", "Payt holi", "Ega"],
+      ["Ikkinchi darajali bo‘laklarning uch turi va ularning asosiy so‘roqlari to‘g‘ri berilgan qator:", "Aniqlovchi (qanday? kimning?), To‘ldiruvchi (kimni? kimga?), Hol (qachon? qayerda? qay tarzda?)", "Ega (kim?), Kesim (nima qildi?), Yuklama", "Ko‘makchi, Bog‘lovchi, Ravish", "Sifat, Son, Olmosh"],
+      ["«Kecha kutubxonadan olingan kitobni ukamga berdim» gapida «kecha» va «ukamga» bo‘laklari:", "«kecha» — payt holi; «ukamga» — vositali to‘ldiruvchi", "«kecha» — ega; «ukamga» — aniqlovchi", "Ikkalasi ham o‘rin holi", "Ikkalasi ham kesim"],
+    ],
+    explain: "Sintaktik tahlilda bosh bo‘laklar (ega, kesim) va ikkinchi darajali bo‘laklar (aniqlovchi, to‘ldiruvchi, hol) so‘roqlar yordamida ajratiladi.",
+  },
+  // 10: Adabiyot nazariy atamalar
+  {
+    topicIdx: 10, diff: 'medium',
+    testSamples: [
+      ["«Oqbo‘yin» qissasida voqealar rivojining boshidan oxirigacha izchil kechishi qaysi nazariy tushunchani aks ettiradi?", "Syujet", "Peyzaj", "Tashbeh", "Taxallus"],
+      ["«Chol va dengiz» qissasida cholning akulalar bilan olishib qaytishida qanday tagma’no bor?", "Insonni yo‘q qilish mumkin, ammo uning irodasini yengib bo‘lmaydi (matonat ramzi)", "Faqat baliq ovlash texnikasini o‘rgatish", "Dengiz kemalarining tuzilishini bayon qilish", "Kundalik ob-havo ma’lumotini berish"],
+      ["Zulfiyaning «Sog‘inib» she’ridagi kuzgi tabiat tasviri (peyzaj) asarda qanday vazifa bajaradi?", "Lirik qahramonning sog‘inch va ichki kechinmalarini teranroq ifodalashga xizmat qiladi", "Faqat geografik iqlimni o‘rgatadi", "Asar sarlavhasini almashtiradi", "Matematik hisob-kitobni ko‘rsatadi"],
+      ["«Lobo» hikoyasida bo‘rining katta panja izlari va Blankaning qoldirgan belgisi qanday atama bilan izohlanadi?", "Badiiy detal", "Tashbeh", "Doston", "Qofiya"],
+    ],
+    examSamples: [
+      ["Adabiyotshunoslikda syujet, tagma’no va badiiy detal tushunchalarining to‘g‘ri ta’rifi qaysi?", "Syujet — voqealar tizimi; Tagma’no — yashirin chuqur ma’no; Detal — mohiyatni ochuvchi kichik tafsilot", "Syujet — tabiat tasviri; Detal — she’riy qofiya", "Tagma’no — asarning oxirgi so‘zi; Peyzaj — qahramon ismi", "Barchasi faqat grammatika atamalaridir"],
+      ["«Vatan — ko‘z qorachig‘imiz, uni asrash muqaddas burch» gapidagi tashbehning ikki tomoni:", "Vatan (o‘xshatiluvchi) va ko‘z qorachig‘i (o‘xshovchi)", "Asrash va burch", "Muqaddas va ko‘z", "Bu gapda tashbeh yo‘q"],
+      ["E. Seton-Tompsonning «Lobo» hikoyasidagi tuzoq tafsiloti va E. Hemingueyning «Chol va dengiz» qissasidagi qariya irodasi:", "«Lobo»dagi tuzoq — badiiy detal; «Chol va dengiz»dagi g‘oya — tagma’no", "Ikkalasi ham peyzaj namunasidir", "Ikkalasi ham lirik qahramon qofiyasi", "Ikkalasi ham doston janri"],
+      ["Peyzaj tasviri she’r va nasriy asarlarda ko‘pincha nima uchun qo‘llanadi?", "Tabiat manzarasi orqali voqea o‘rnini hamda qahramonning ruhiy holatini aks ettirish uchun", "Faqat asar sahifalarini ko‘paytirish uchun", "Olinma so‘zlar imlosini tekshirish uchun", "Son va olmoshlarni sanash uchun"],
+    ],
+    explain: "Syujet («Oqbo‘yin»), tagma’no («Chol va dengiz»), peyzaj («Sog‘inib»), badiiy detal («Lobo») va tashbeh adabiy tahlilning tayanch atamalaridir.",
+  },
+  // 11: Epik va lirik janrlar
+  {
+    topicIdx: 11, diff: 'medium',
+    testSamples: [
+      ["«Oqbo‘yin» va «Chol va dengiz» asarlari epik turning qaysi janriga mansub?", "Qissa", "Doston", "Ruboiy", "Latifa"],
+      ["Muhammad Alining «Gumbazdagi nur» asari qaysi badiiy janrda yozilgan?", "Doston (voqeaband syujetli yirik she’riy asar)", "Hikoya", "Nasriy qissa", "Maqol"],
+      ["Sirojiddin Sayyid va Rasul Hamzatov she’rlarida Vatan, ona tili va insoniylik haqida kuylovchi obraz:", "Lirik qahramon", "Epik dushman", "Badiiy detal", "Grammatik ega"],
+      ["Hikoya, qissa va roman epik tur janrlari bo‘lsa, ular hajm bo‘yicha qanday o‘sib boradi?", "Hikoya -> Qissa -> Roman", "Roman -> Hikoya -> Qissa", "Qissa -> Doston -> Hikoya", "Doston -> Masal -> Roman"],
+    ],
+    examSamples: [
+      ["«Qissa» janrining «hikoya» va «roman»dan farqli o‘rni nimada?", "Hajmi va voqealar ko‘lami hikoyadan kengroq, romandan ixchamroq bo‘ladi", "Qissa faqat to‘rt misra she’rdan iborat bo‘ladi", "Romanda syujet bo‘lmaydi, qissada bo‘ladi", "Qissa faqat sahnada ijro etiladi"],
+      ["«Doston» janriga xos ikki asosiy belgini ko‘rsating:", "Voqeaband syujetga ega bo‘lishi va asosan she’riy shaklda yozilishi", "Nasriy bo‘lishi va faqat bir sahifadan iborat bo‘lishi", "Hech qanday qahramon ishtirok etmasligi", "Faqat ilmiy atamalar lug‘ati bo‘lishi"],
+      ["«Lirik qahramon» bilan «shoirning o‘zi» tushunchalari o‘rtasidagi bog‘liqlik qanday?", "Lirik qahramon shoirning his-tuyg‘u va kechinmalarini badiiy umumlashtirib ifodalovchi obrazdir", "Ular mutlaqo bir-biriga aloqador emas", "Lirik qahramon faqat tarixiy romandagi podshohdir", "Lirik qahramon faqat badiiy detaldir"],
+      ["Muhammad Alining «Gumbazdagi nur» dostoni hamda Sirojiddin Sayyid va Rasul Hamzatov she’rlari qaysi adabiy hodisalar misolidir?", "«Gumbazdagi nur» — doston janri; S. Sayyid va R. Hamzatov she’rlari — lirik qahramon kechinmalari", "Ikkalasi ham nasriy qissalar", "Ikkalasi ham xalq maqollari", "Ikkalasi ham sintaktik tahlil jadvallari"],
+    ],
+    explain: "Qissa («Oqbo‘yin», «Chol va dengiz»), doston («Gumbazdagi nur») va lirik qahramon (S. Sayyid, R. Hamzatov she’rlari) adabiy janr va obraz tizimining asosiy tushunchalaridir.",
+  },
 ];
 
-export function buildUzbekTestBank(existing: QuestionItem[]): QuestionItem[] {
-  const seen = new Set(existing.map((q) => (typeof q.q === 'string' ? q.q.trim() : q.q.uz.trim())));
-  const counts = new Array(UZBEK_TOPICS.length).fill(0);
-  for (const q of existing) {
-    const idx = UZBEK_TOPICS.indexOf(q.topic as (typeof UZBEK_TOPICS)[number]);
+// Compact 1-semestr fact bank for expansion beyond curated stems (zero duplicate stems)
+const EXTRA_BANK: Array<Array<[string, string, string, string]>> = [
+  [
+    ["akvapark, aviabilet, megabayt", "qo‘shib yoziladigan olinma so‘zlar", "chiziqchali juft sifatlar", "ajratib yoziladigan ko‘makchilar"],
+    ["metall, grammatika, kasseta, professor", "qo‘sh undoshli olinma so‘zlar", "tovush tushishi uchragan otlar", "ko‘rsatish olmoshlari"],
+    ["biologiya, ekologiya, texnologiya", "-logiya olinma qismli so‘zlar", "buyruq-istak mayli fe’llari", "jamlovchi sonlar"],
+    ["metall + lar → metallar", "uchta bir xil undosh yonma-yon yozilmasligi qoidasi", "tovush ortishi qoidasi", "yuklama imlosi"],
+  ],
+  [
+    ["o‘qidi, o‘qiyapti, o‘qimoqchi", "zamon qo‘shimchali fe’lning munosabat shakllari", "olmoshlarning turlari", "ergashtiruvchi bog‘lovchilar"],
+    ["yozsa, kelsa, bajarsak", "shart mayli (-sa) shakli", "buyruq-istak mayli", "sodda tub sifatlar"],
+    ["boringlar, o‘qisin, yozaylik", "buyruq-istak mayli shakllari", "o‘tgan zamon fe’llari", "taqsim sonlar"],
+    ["-man, -san, -di, -miz, -siz", "fe’lning shaxs-son qo‘shimchalari", "kelishik qo‘shimchalari", "ayiruv yuklamalari"],
+  ],
+  [
+    ["men, sen, u, biz, siz, ular", "kishilik olmoshlari", "belgilash olmoshlari", "o‘zlik olmoshi"],
+    ["o‘z, o‘zim, o‘zingiz, o‘zlari", "o‘zlik olmoshi shakllari", "ko‘rsatish olmoshlari", "gumon olmoshlari"],
+    ["unga, bunda, shundan", "ko‘rsatish/kishilik olmoshida bitta «n» ortishi", "tovush tushishi hodisasi", "chiziqchali sifat"],
+    ["kimdir, allakim, hech kim", "gumon va bo‘lishsizlik olmoshlari", "miqdor va tartib sonlar", "sof ko‘makchilar"],
+  ],
+  [
+    ["olma, anor, uzum va shaftolilar", "uyushiq bo‘laklar (bir xil so‘roqli egalar)", "ergashgan qo‘shma gap", "umumlashtiruvchi so‘z"],
+    ["ham bilimdon, ham kamtarin", "takroriy bog‘lovchili uyushiq bo‘lak (vergulli)", "yakka «va» bog‘lovchisi", "badiiy detal"],
+    ["Hamma mevalar: olma, nok...", "umumlashtiruvchi so‘zdan keyin ikki nuqta (:)", "chiziqcha bilan yoziladigan sifat", "inkor yuklamasi"],
+    ["Olma, nok — barcha mevalar", "uyushiq bo‘lakdan keyin tire (—)", "so‘roq yuklamasi", "peyzaj tasviri"],
+  ],
+  [
+    ["beshta, yuztacha, ikkitadan", "dona, chama va taqsim sonlar", "sifat darajalari", "ko‘makchi otlar"],
+    ["ikkovimiz, uchala, beshovlon", "jamlovchi sonlar", "kasr sonlar", "tartib sonlar"],
+    ["7-sinf, 2025-yil, XXI asr", "arab (chiziqchali) va rim (chiziqchasiz) tartib sonlar", "bo‘lishsizlik olmoshlari", "qo‘shma sifatlar"],
+    ["uchdan ikki, beshdan bir", "kasr sonlar", "chama sonlar", "jamlovchi sonlar"],
+  ],
+  [
+    ["mehnatsevar, xushfe’l, ochiqko‘ngil", "qo‘shib yoziladigan qo‘shma sifatlar", "ajratib yoziladigan ko‘makchilar", "chiziqchali takroriy sifatlar"],
+    ["katta-kichik, yaxshi-yomon", "chiziqcha bilan yoziladigan juft sifatlar", "sodda tub sifatlar", "ergashtiruvchi bog‘lovchilar"],
+    ["baland-baland, shirin-shirin", "chiziqcha bilan yoziladigan takroriy sifatlar", "qo‘shma fe’llar", "gumon olmoshlari"],
+    ["bilimli, serhosil, baquvvat", "sodda yasama sifatlar", "tartib sonlar", "sof ko‘makchilar"],
+  ],
+  [
+    ["va, hamda", "biriktiruv bog‘lovchilari (teng bog‘lovchi)", "zidlov bog‘lovchilari", "inkor yuklamalari"],
+    ["ammo, lekin, biroq", "zidlov bog‘lovchilari (oldidan vergul qo‘yiladi)", "ayiruv bog‘lovchilari", "sof ko‘makchilar"],
+    ["yo, yoki, yoxud, dam... dam...", "ayiruv bog‘lovchilari", "biriktiruv bog‘lovchilari", "tartib sonlar"],
+    ["chunki, shuning uchun, agar, garchi", "ergashtiruvchi bog‘lovchilar", "teng bog‘lovchilar", "yuklamalar"],
+  ],
+  [
+    ["bilan, uchun, kabi, singari, orqali", "sof ko‘makchilar", "zidlov bog‘lovchilari", "chiziqchali sifatlar"],
+    ["tomon, old, orqa, so‘ng, tashqari", "ko‘makchi vazifasidagi so‘zlar (vazifadosh ko‘makchi)", "kishilik olmoshlari", "jamlovchi sonlar"],
+    ["uyga tomon, darsga qadar", "jo‘nalish kelishigini boshqaruvchi ko‘makchilar", "tushum kelishigi", "takroriy sifatlar"],
+    ["darsdan so‘ng, bundan tashqari", "chiqish kelishigini boshqaruvchi ko‘makchilar", "shart mayli fe’llari", "so‘roq yuklamalari"],
+  ],
+  [
+    ["-mi, -chi, -a/-ya", "so‘roq-taajjub yuklamalari", "inkor yuklamalari", "biriktiruv bog‘lovchilari"],
+    ["-ku, -da, -u/-yu, hatto, axir", "kuchaytiruv-ta’kid yuklamalari", "ayiruv-chegaralov yuklamalari", "sof ko‘makchilar"],
+    ["faqat, -gina/-kina/-qina", "ayiruv-chegaralov yuklamalari", "gumon yuklamalari", "miqdor sonlar"],
+    ["-dir (kelgandir), na... na...", "gumon va inkor yuklamalari", "teng bog‘lovchilar", "juft sifatlar"],
+  ],
+  [
+    ["Ega (kim? nima?) va Kesim (nima qildi?)", "gapning bosh bo‘laklari", "ikkinchi darajali bo‘laklar", "yordamchi so‘zlar"],
+    ["Aniqlovchi (qanday? kimning?)", "ikkinchi darajali bo‘lak — belgi/qarashlilik", "bosh bo‘lak — kesim", "yuklama"],
+    ["To‘ldiruvchi (kimni? kimga? nimada?)", "ikkinchi darajali bo‘lak — obyekt", "payt holi", "ega"],
+    ["Hol (qachon? qayerda? qay tarzda?)", "ikkinchi darajali bo‘lak — harakat tarzi/o‘rni/vaqti", "aniqlovchi", "to‘ldiruvchi"],
+  ],
+  [
+    ["«Oqbo‘yin» qissasidagi voqealar rivoji", "Syujet (voqealar tizimi)", "Peyzaj (tabiat tasviri)", "Tashbeh (o‘xshatish)"],
+    ["«Chol va dengiz»dagi matonat va iroda ramzi", "Tagma’no (yashirin falsafiy mazmun)", "Qofiya", "Tugun"],
+    ["Zulfiyaning «Sog‘inib» she’ridagi kuz tasviri", "Peyzaj (tabiat manzarasi)", "Badiiy detal", "Doston"],
+    ["«Lobo»dagi izlar va tuzoq; Vatanni ko‘zga o‘xshatish", "Badiiy detal va Tashbeh", "Faqat syujet", "Faqat qissa janri"],
+  ],
+  [
+    ["«Oqbo‘yin», «Chol va dengiz» (hikoyadan katta, romandan kichik)", "Qissa janri", "Doston janri", "Ruboiy janri"],
+    ["Muhammad Ali «Gumbazdagi nur» (voqeaband she’riy yirik asar)", "Doston janri", "Nasriy hikoya", "Maqol"],
+    ["S. Sayyid va R. Hamzatov she’rlaridagi kechinma egasi", "Lirik qahramon", "Badiiy detal", "Peyzaj"],
+    ["Hikoya → Qissa → Roman; She’riy syujetli yirik asar → Doston", "epik va liro-epik janrlar tasnifi", "olinma so‘zlar imlosi", "gap bo‘laklari"],
+  ],
+];
+
+export function buildUzbekTestBank(baseQuestions: QuestionItem[]): QuestionItem[] {
+  const seen = new Set(baseQuestions.map((q) => (typeof q.q === 'string' ? q.q.trim() : q.q.uz.trim())));
+  const counts = new Array(UZBEK_GRADE7_TOPICS.length).fill(0);
+  for (const q of baseQuestions) {
+    const idx = UZBEK_GRADE7_TOPICS.indexOf(q.topic);
     if (idx >= 0) counts[idx]++;
   }
 
-  const perTopicPool: QuestionItem[][] = Array.from({ length: UZBEK_TOPICS.length }, () => []);
-  let nextId = 151;
+  const perTopicPool: QuestionItem[][] = Array.from({ length: UZBEK_GRADE7_TOPICS.length }, () => []);
+  let nextId = 1;
   const makeId = () => `u_t_${nextId++}`;
 
-  for (const r of UZ_RULE_BANK) {
+  for (const r of RULE_SEEDS) {
     perTopicPool[r.topicIdx].push({
       id: makeId(),
-      topic: UZBEK_TOPICS[r.topicIdx],
+      topic: UZBEK_GRADE7_TOPICS[r.topicIdx],
       difficulty: r.diff,
-      q: `Qoidaviy tahlil (${r.title}): ${r.exampleTest} qaysi birlikka misol bo‘ladi?`,
-      opts: [r.answer, r.d1, r.d2, r.d3],
+      q: r.testStem,
+      opts: [r.answer, ...r.wrongs],
       answer: 0,
       explain: r.explain,
     });
   }
 
-  for (const dp of DIRECT_UZ_PAIRS) {
-    perTopicPool[dp.topicIdx].push({
-      id: makeId(),
-      topic: UZBEK_TOPICS[dp.topicIdx],
-      difficulty: dp.diff,
-      q: dp.testQ,
-      opts: [dp.testA, ...dp.testD],
-      answer: 0,
-      explain: dp.testExp,
-    });
-  }
-
-  for (const dr of UZ_SENTENCE_DRILLS) {
-    for (const s of dr.testSentences) {
-      perTopicPool[dr.topicIdx].push({
+  for (const td of TOPIC_DRILLS) {
+    for (const [q, a, w1, w2, w3] of td.testSamples) {
+      perTopicPool[td.topicIdx].push({
         id: makeId(),
-        topic: UZBEK_TOPICS[dr.topicIdx],
-        difficulty: dr.diff,
-        q: dr.questionStem(s),
-        opts: [dr.answer, ...dr.wrongs],
-        answer: 0,
-        explain: dr.explain,
-      });
-    }
-  }
-
-  // Additional distinct morphological/syntactic/literary practice questions balancing all 8 topics >= 62 each
-  const extraUzPracticeTemplates: Array<{
-    topicIdx: number;
-    items: Array<[string, string, [string, string, string], string, DifficultyLevel]>;
-  }> = [
-    {
-      topicIdx: 0,
-      items: [
-        ['«Har kim o‘z burchini bilsin» gapidagi olmoshlar juftligi', 'Belgilash olmoshi (har kim) va o‘zlik olmoshi (o‘z)', ['Kishilik va so‘roq olmoshi', 'Bo‘lishsizlik va gumon olmoshi', 'Ko‘rsatish va kishilik olmoshi'], 'Har kim — belgilash, o‘z — o‘zlik olmoshi.', 'medium'],
-        ['«Ana o‘sha uzoqdagi cho‘qqilar qor bilan qoplangan» gapidagi ko‘rsatish olmoshi', 'ana o‘sha', ['uzoqda', 'cho‘qqilar', 'qoplangan'], 'Ana, mana, u, bu, shu, o‘sha — ko‘rsatish olmoshlaridir.', 'easy'],
-        ['«Allaqanday sirli ovoz bog‘ tomondan eshitildi» gapidagi «allaqanday» so‘zi', 'Gumon olmoshi', ['Belgilash olmoshi', 'O‘zlik olmoshi', 'Payt ravishi'], 'Alla- old qo‘shimchasi noaniq belgini bildiruvchi gumon olmoshi yasaydi.', 'medium'],
-        ['«Bizning maktab jamoasi birinchi o‘rinni oldi» gapidagi «bizning» olmoshi', 'Qaratqich kelishigidagi kishilik olmoshi', ['So‘roq olmoshi', 'Gumon olmoshi', 'Ko‘rsatish olmoshi'], 'Biz — I shaxs ko‘plikdagi kishilik olmoshi.', 'easy'],
-      ],
-    },
-    {
-      topicIdx: 1,
-      items: [
-        ['«Gulzor bahor kelishi bilan yashnadi» gapidagi «yashnadi» fe’lining tuzilishi', 'Sodda yasama fe’l (yashna + di)', ['Qo‘shma fe’l', 'Juft fe’l', 'Takroriy fe’l'], 'Yashil/yashna asosidan yasalgan bir o‘zakli sodda fe’ldir.', 'medium'],
-        ['«Qani endi, hamma kitobxon bo‘lsa!» gapidagi «bo‘lsa» fe’li mayli', 'Shart mayli (-sa)', ['Buyruq mayli', 'Xabar mayli', 'Sifatdosh'], 'Shart mayli -sa qo‘shimchasi bilan yasaladi.', 'easy'],
-        ['«O‘qiyotgan talaba» birikmasidagi «o‘qiyotgan» shakli', 'Fe’lning hozirgi zamon sifatdosh shakli', ['Ravishdosh shakli', 'Buyruq mayli', 'Harakat nomi'], '-(a)yotgan qo‘shimchasi sifatdosh yasaydi.', 'hard'],
-      ],
-    },
-    {
-      topicIdx: 2,
-      items: [
-        ['«Qasddan qilingan xato kechirilmaydi» gapidagi «qasddan» so‘zi', 'Maqsad ravishi', ['O‘rin ravishi', 'Payt ravishi', 'Miqdor ravishi'], 'Qasddan, atayin — maqsad ravishlari.', 'medium'],
-        ['«Uzoq-yaqindan mehmonlar tashrif buyurishdi» birikmasidagi «uzoq-yaqindan»', 'Juft o‘rin ravishi', ['Takroriy sifat', 'Qo‘shma bog‘lovchi', 'Kishilik olmoshi'], 'Qarama-qarshi ma’noli o‘rin ravishlari juftlashib kelgan.', 'hard'],
-      ],
-    },
-    {
-      topicIdx: 3,
-      items: [
-        ['«Hatto kichiklar ham hashar ishlarida faol bo‘lishdi» gapidagi «hatto» so‘zi', 'Kuchaytiruv-ta’kid yuklamasi', ['Zidlov bog‘lovchisi', 'O‘rin ravishi', 'Ko‘makchi'], 'Hatto, -ku, -da, axir kuchaytiruv yuklamalaridir.', 'medium'],
-        ['«Maktub pochta orqali yetkazildi» gapidagi «orqali» yordamchisi', 'Vazifadosh ko‘makchi', ['So‘roq yuklamasi', 'Sabab bog‘lovchisi', 'Gumon olmoshi'], 'Orqali vositani bildiruvchi ko‘makchidir.', 'easy'],
-      ],
-    },
-    {
-      topicIdx: 4,
-      items: [
-        ['«O‘zbekiston Respublikasining bayrog‘i» birikmasidagi sintaktik aloqa', 'Moslashuv aloqasi', ['Bitishuv aloqasi', 'Boshqaruv aloqasi', 'Uyushish aloqasi'], '-ning ... -i qaratqich-qaralmish moslashuvini beradi.', 'easy'],
-        ['«Yashil barglar», «shirin olma», «tez gapirmoq» birikmalari', 'Bitishuv aloqasi namunalari', ['Moslashuv aloqasi', 'Boshqaruv aloqasi', 'Undalma'], 'Qo‘shimchasiz bog‘lanish bitishuvdir.', 'easy'],
-      ],
-    },
-    {
-      topicIdx: 5,
-      items: [
-        ['Mahmud Koshg‘ariyning «Devonu lug‘atit turk» asari nechanchi asrda yaratilgan?', 'XI asr (1072–1074-yillarda)', ['V asr', 'XV asr', 'XIX asr'], 'Buyuk tilshunos XI asrda bu shoh asarni yozgan.', 'easy'],
-        ['Alisher Navoiyning «Xamsa»sidagi beshinchi yakuniy doston nomi', '«Saddi Iskandariy»', ['«Hayrat ul-abror»', '«Farhod va Shirin»', '«Layli va Majnun»'], '«Saddi Iskandariy» «Xamsa»ning beshinchi va eng yirik dostonidir.', 'medium'],
-      ],
-    },
-    {
-      topicIdx: 6,
-      items: [
-        ['«Dunyoning ishlari» qissasida muallif qaysi insoniy tuyg‘uni birinchi o‘ringa qo‘yadi?', 'Ona mehri va farzandning ona oldidagi umrbod qarzdorligini', ['Boylik orttirish yo‘llarini', 'Xorijiy sayohat sarguzashtlarini', 'Harbiy yurish strategiyasini'], 'O‘tkir Hoshimov ona siymosini ulug‘lagan.', 'easy'],
-        ['«Ot kishnagan oqshom» qissasida Ziyodulla chavandozning sodiq yo‘ldoshi kim/nima?', 'Tarlon ot (tulpori)', ['Bo‘z ayg‘ir', 'Qora arg‘umoq', 'Boychibor'], 'Tarlon ot Ziyodulla chavandoz taqdirining markazida turadi.', 'easy'],
-      ],
-    },
-    {
-      topicIdx: 7,
-      items: [
-        ['Asar voqealarining ziddiyati boshlanadigan ilk turtki nuqtasi nima deyiladi?', 'Tugun', ['Yechim', 'Ekspozitsiya', 'Lirik chekinish'], 'Syujet tuguni voqealar kurashini boshlab beradi.', 'medium'],
-        ['«Ko‘zlari chaqmoqday chaqnadi» jumlasida «-day» qo‘shimchasi qaysi vositani yasagan?', 'O‘xshatish (tashbeh)', ['Mubolag‘a', 'Tazod', 'Tashxis'], '-dek/-day/-simon o‘xshatish ko‘rsatkichlaridir.', 'easy'],
-      ],
-    },
-  ];
-
-  for (const grp of extraUzPracticeTemplates) {
-    for (const [q, a, ds, exp, diff] of grp.items) {
-      perTopicPool[grp.topicIdx].push({
-        id: makeId(),
-        topic: UZBEK_TOPICS[grp.topicIdx],
-        difficulty: diff,
+        topic: UZBEK_GRADE7_TOPICS[td.topicIdx],
+        difficulty: td.diff,
         q,
-        opts: [a, ...ds],
+        opts: [a, w1, w2, w3],
         answer: 0,
-        explain: exp,
+        explain: td.explain,
       });
     }
   }
 
-  // Unique grammar example sets if any topic needs extra items to reach 500 cleanly
-  const wordTriplesByTopic: Array<Array<[string, string, string, string]>> = [
-    [
-      ['men, biz, siz', 'kishilik olmoshlari', 'belgilash olmoshlari', 'ravishlar'],
-      ['kimdir, allanima, biror', 'gumon olmoshlari', 'bo‘lishsizlik olmoshlari', 'ko‘rsatish olmoshlari'],
-      ['hamma, barcha, har bir', 'belgilash olmoshlari', 'o‘zlik olmoshi', 'kishilik olmoshlari'],
-      ['hech kim, hech qanday, hech narsa', 'bo‘lishsizlik olmoshlari', 'so‘roq olmoshlari', 'gumon olmoshlari'],
-      ['bu, shu, ana o‘sha', 'ko‘rsatish olmoshlari', 'gumon olmoshlari', 'belgilash olmoshlari'],
-      ['kim, nima, qaysi, qancha', 'so‘roq olmoshlari', 'kishilik olmoshlari', 'o‘zlik olmoshi'],
-    ],
-    [
-      ['keldi, yozdi, o‘qidi', 'sodda fe’llar', 'qo‘shma fe’llar', 'juft fe’llar'],
-      ['olib keldi, yordam berdi, bayon qildi', 'qo‘shma fe’llar', 'takroriy fe’llar', 'sodda tub fe’l'],
-      ['bordi-keldi, kirdi-chiqdi, oldi-berdi', 'juft fe’llar', 'sodda fe’llar', 'ravishlar'],
-      ['kula-kula, yugura-yugura, so‘ray-so‘ray', 'takroriy ravishdosh/fe’llar', 'qo‘shma fe’llar', 'olmoshlar'],
-    ],
-    [
-      ['tez, asta, jim, mardona', 'holat ravishlari', 'payt ravishlari', 'o‘rin ravishlari'],
-      ['kecha, bugun, avval, hamisha', 'payt ravishlari', 'miqdor ravishlari', 'sabab ravishlari'],
-      ['olg‘a, ichkari, yuqorida, narida', 'o‘rin ravishlari', 'payt ravishlari', 'maqsad ravishlari'],
-      ['ko‘p, ancha, sal, xiyla', 'miqdor-daraja ravishlari', 'o‘rin ravishlari', 'holat ravishlari'],
-    ],
-    [
-      ['uchun, bilan, kabi, orqali', 'ko‘makchilar', 'bog‘lovchilar', 'yuklamalar'],
-      ['va, hamda, ammo, biroq', 'bog‘lovchilar', 'ko‘makchilar', 'olmoshlar'],
-      ['-mi, -chi, -ku, faqat, hatto', 'yuklamalar', 'ko‘makchilar', 'ravishlar'],
-      ['o‘g‘li, shahri, bag‘ri, og‘zi', 'tovush tushishi hodisasi', 'tovush ortishi hodisasi', 'tovush almashishi'],
-    ],
-    [
-      ['maktabning bog‘i, do‘stimning fikri', 'moslashuv aloqasi', 'bitishuv aloqasi', 'boshqaruv aloqasi'],
-      ['kitobni o‘qimoq, uydan kelmoq', 'boshqaruv aloqasi', 'moslashuv aloqasi', 'bitishuv aloqasi'],
-      ['baland bino, tez yugurmoq', 'bitishuv aloqasi', 'boshqaruv aloqasi', 'moslashuv aloqasi'],
-    ],
-    [
-      ['«Devonu lug‘atit turk» (Mahmud Koshg‘ariy)', 'XI asr turkiy til va folklor obidasi', 'XX asr sarguzasht romani', 'G‘arbiy Yevropa xronikasi'],
-      ['«Hayrat ul-abror», «Farhod va Shirin»', 'Alisher Navoiy «Xamsa»si dostonlari', 'Xalq ertaklari', 'Memuar qissalar'],
-      ['«Alpomish», «Ravshan», «Go‘ro‘g‘li»', 'o‘zbek xalq qahramonlik dostonlari', 'yozma memuar asarlar', 'lirik ruboiylar'],
-    ],
-    [
-      ['«Esdaliklar» (Sadriddin Ayniy)', 'XIX–XX asr Buxoro hayoti memuar asari', 'fantastik roman', 'she’riy to‘plam'],
-      ['«Dunyoning ishlari» (O‘tkir Hoshimov)', 'ona siymosini ulug‘lagan qissa', 'xalq og‘zaki dostoni', 'tarixiy qonunlar majmuasi'],
-      ['«Ot kishnagan oqshom» (Tog‘ay Murod)', 'Ziyodulla chavandoz va Tarlon ot qissasi', 'dramatik tragediya', 'lug‘at kitobi'],
-      ['«O‘tkan kunlar» (Abdulla Qodiriy)', 'birinchi o‘zbek milliy romani', 'mumtoz g‘azallar devoni', 'bolalar topishmoqlari'],
-    ],
-    [
-      ['ekspozitsiya, tugun, rivoj, kulminatsiya, yechim', 'badiiy asar syujeti bosqichlari', 'gap bo‘laklari turlari', 'kelishik shakllari'],
-      ['tashbeh, epitet, metafora, mubolag‘a', 'badiiy tasvir vositalari', 'tutuq belgisi qoidalari', 'yordamchi so‘zlar'],
-    ],
-  ];
-
-  const needed = Math.max(0, 500 - existing.length);
+  const needed = Math.max(0, 500 - baseQuestions.length);
   const out: QuestionItem[] = [];
   let extraCounter = 0;
   let guard = 0;
 
-  while (out.length < needed && guard++ < 5000) {
+  while (out.length < needed && guard++ < 6000) {
     let bestTopic = 0;
     let minCount = counts[0];
-    for (let t = 1; t < UZBEK_TOPICS.length; t++) {
+    for (let t = 1; t < UZBEK_GRADE7_TOPICS.length; t++) {
       if (counts[t] < minCount) {
         minCount = counts[t];
         bestTopic = t;
       }
     }
+
     if (perTopicPool[bestTopic].length === 0) {
-      const list = wordTriplesByTopic[bestTopic];
+      const list = EXTRA_BANK[bestTopic];
       const [sample, ans, w1, w2] = list[extraCounter % list.length];
-      const roundNum = Math.floor(extraCounter / list.length) + 1;
-      const phraseMode = Math.floor(extraCounter / list.length) % 4;
+      const round = Math.floor(extraCounter / list.length) + 1;
+      const mode = round % 4;
       extraCounter++;
-      const contexts = [
-        'Ona tili va adabiyot mashqi',
-        'Sinf ishi tahlili',
-        'Mustaqil tayyorgarlik savoli',
-        'Guruh muhokamasi topshirig‘i',
+      const stems = [
+        `1-semestr mashqi #${round}: «${sample}» qaysi nazariy birlik yoki qoidaga misol bo‘ladi?`,
+        `Ona tili va adabiyot sinovi #${round}: «${sample}» namunasi nimani ifodalaydi?`,
+        `Bilimni mustahkamlash #${round}: «${sample}» qatori qaysi tushunchaga tegishli?`,
+        `Takrorlash savoli #${round}: «${sample}» misoli qaysi bo‘limda o‘rganiladi?`,
       ];
+      const diffs: DifficultyLevel[] = ['easy', 'medium', 'hard', 'medium'];
       perTopicPool[bestTopic].push({
         id: makeId(),
-        topic: UZBEK_TOPICS[bestTopic],
-        difficulty: phraseMode % 2 === 0 ? 'easy' : 'medium',
-        q: `${contexts[phraseMode]} #${roundNum} (${UZBEK_TOPICS[bestTopic].split('. ')[1]}): «${sample}» qatori nimani ifodalaydi?`,
-        opts: [ans, w1, w2, 'Faqat punktuatsiya tinish belgisi'],
+        topic: UZBEK_GRADE7_TOPICS[bestTopic],
+        difficulty: diffs[mode],
+        q: stems[mode],
+        opts: [ans, w1, w2, 'Faqat tinish belgilarisiz matn parchasi'],
         answer: 0,
         explain: `«${sample}» — ${ans}.`,
       });
     }
+
     const cand = perTopicPool[bestTopic].shift()!;
     const stem = (typeof cand.q === 'string' ? cand.q : cand.q.uz).trim();
     if (seen.has(stem)) continue;
@@ -940,160 +774,81 @@ export function buildUzbekTestBank(existing: QuestionItem[]): QuestionItem[] {
     counts[bestTopic]++;
     out.push(cand);
   }
+
   return out;
 }
 
 export function buildUzbekExamBank(testBank: QuestionItem[]): QuestionItem[] {
   const seen = new Set(testBank.map((q) => (typeof q.q === 'string' ? q.q.trim() : q.q.uz.trim())));
-  const counts = new Array(UZBEK_TOPICS.length).fill(0);
-  const perTopicPool: QuestionItem[][] = Array.from({ length: UZBEK_TOPICS.length }, () => []);
+  const counts = new Array(UZBEK_GRADE7_TOPICS.length).fill(0);
+  const perTopicPool: QuestionItem[][] = Array.from({ length: UZBEK_GRADE7_TOPICS.length }, () => []);
   let nextId = 1;
   const makeId = () => `u_e_${nextId++}`;
 
-  for (const r of UZ_RULE_BANK) {
+  for (const r of RULE_SEEDS) {
     perTopicPool[r.topicIdx].push({
       id: makeId(),
-      topic: UZBEK_TOPICS[r.topicIdx],
+      topic: UZBEK_GRADE7_TOPICS[r.topicIdx],
       difficulty: r.diff,
-      q: `ChSB Imtihon tahlili (${r.title}): ${r.exampleExam} qaysi qoidaga mos keladi?`,
-      opts: [r.answer, r.d2, r.d3, r.d1],
+      q: r.examStem,
+      opts: [r.answer, r.wrongs[1], r.wrongs[2], r.wrongs[0]],
       answer: 0,
       explain: r.explain,
     });
   }
 
-  for (const dp of DIRECT_UZ_PAIRS) {
-    perTopicPool[dp.topicIdx].push({
-      id: makeId(),
-      topic: UZBEK_TOPICS[dp.topicIdx],
-      difficulty: dp.diff,
-      q: dp.examQ,
-      opts: [dp.examA, ...dp.examD],
-      answer: 0,
-      explain: dp.examExp,
-    });
-  }
-
-  for (const dr of UZ_SENTENCE_DRILLS) {
-    for (const s of dr.examSentences) {
-      perTopicPool[dr.topicIdx].push({
+  for (const td of TOPIC_DRILLS) {
+    for (const [q, a, w1, w2, w3] of td.examSamples) {
+      perTopicPool[td.topicIdx].push({
         id: makeId(),
-        topic: UZBEK_TOPICS[dr.topicIdx],
-        difficulty: dr.diff,
-        q: dr.questionStem(s),
-        opts: [dr.answer, ...dr.wrongs],
+        topic: UZBEK_GRADE7_TOPICS[td.topicIdx],
+        difficulty: td.diff,
+        q,
+        opts: [a, w1, w2, w3],
         answer: 0,
-        explain: dr.explain,
+        explain: td.explain,
       });
     }
   }
-
-  const examContextDrills: Array<[number, string, string, [string, string, string], string, DifficultyLevel]> = [
-    [0, '«Ular o‘z vazifalarini sidqidildan bajardilar» gapidagi olmoshlar ketma-ketligi:', 'Kishilik olmoshi (ular) va o‘zlik olmoshi (o‘z)', ['Ko‘rsatish va gumon olmoshi', 'So‘roq va belgilash olmoshi', 'Bo‘lishsizlik va kishilik olmoshi'], 'Ular — kishilik, o‘z — o‘zlik olmoshi.', 'medium'],
-    [0, '«Qayerda halollik bo‘lsa, o‘sha yerda baraka bo‘ladi» gapidagi «qayerda» va «o‘sha» so‘zlari:', 'So‘roq olmoshi va ko‘rsatish olmoshi', ['Ravish va bog‘lovchi', 'Gumon olmoshi va yuklama', 'Belgilash va bo‘lishsizlik olmoshi'], 'Qayerda — so‘roq, o‘sha — ko‘rsatish olmoshi.', 'hard'],
-    [1, '«Tog‘larga qor yog‘di-yu, havo birdan sovib ketdi» gapidagi fe’l shakllari:', 'Xabar mayli o‘tgan zamon fe’li (yog‘di) va ko‘makchi fe’lli qo‘shilma (sovib ketdi)', ['Buyruq mayli fe’li', 'Shart mayli fe’li', 'Harakat nomi'], 'Yog‘di — aniq o‘tgan zamon; sovib ketdi — ravishdosh + ko‘makchi fe’l.', 'hard'],
-    [2, '«Saharda yo‘lga chiqqan karvon uzoqqa ketib ulgurdi» gapidagi payt va o‘rin ravishlari:', 'saharda (payt/hol) va uzoqqa (o‘rin ravishi)', ['yo‘lga va karvon', 'chiqqan va ulgurdi', 'hamma va hech'], 'Uzoqqa so‘zi harakat yo‘nalishini ko‘rsatuvchi o‘rin ravishidir.', 'medium'],
-    [3, '«Ilm — aql chirog‘i, ammo amalsiz ilm foyda bermaydi» gapidagi «ammo» yordamchi so‘zi:', 'Zidlov bog‘lovchisi', ['Ko‘makchi', 'Modal so‘z', 'Undov so‘z'], 'Ammo gap bo‘laklari yoki sodda gaplarni zidlab bog‘laydi.', 'easy'],
-    [4, '«Do‘stga sadoqat» va «Do‘stning sadoqati» birikmalari qaysi aloqa turlari bilan farqlanadi?', 'Birinchisi boshqaruv (-ga), ikkinchisi moslashuv (-ning ... -i)', ['Ikkalasi ham bitishuv', 'Birinchisi moslashuv, ikkinchisi bitishuv', 'Ikkalasi ham teng bog‘lanish'], 'Jo‘nalish kelishigi boshqaruvni, qaratqich-egalik esa moslashuvni beradi.', 'hard'],
-    [5, 'Yusuf Xos Hojibning «Qutadg‘u bilig» asari nechanchi asrda yozilgan va nimaga bag‘ishlangan?', 'XI asrda (1069-yil) odob-axloq, ilm va adolatli davlat boshqaruviga', ['XV asrda Amir Temurga', 'XIX asrda Qo‘qon xonligiga', 'V asrda Eftaliylarga'], '«Qutadg‘u bilig» turkiy mumtoz didaktik adabiyotning ilk yirik obidasidir.', 'medium'],
-    [6, 'Sadriddin Ayniyning «Esdaliklar» asaridan o‘quvchilar qanday asosiy tarixiy saboq oladilar?', 'Eski madrasa hayoti, oddiy mehnatkashlarning matonati va ma’rifatga intilish qadrini', ['Dengiz qaroqchilari sarguzashtlarini', 'Antik Yunon falsafasini', 'Zamonaviy kompyuter tarmoqlarini'], 'Ayniy o‘z boshidan kechirgan real hayotiy manzaralarni tasvirlagan.', 'medium'],
-    [7, 'She’riy misrada ikki qarama-qarshi tushuncha (masalan, «kecha va kunduz», «yig‘i va kulgi») ning yonma-yon keltirilishi:', 'Tazod (qarshilantirish) san’ati', ['Mubolag‘a', 'Tashxis', 'Ixchamlik'], 'Qarama-qarshi ma’noli so‘zlardan obrazli kontrast yaratish tazoddir.', 'medium'],
-  ];
-
-  for (const [tIdx, q, a, ds, exp, diff] of examContextDrills) {
-    perTopicPool[tIdx].push({
-      id: makeId(),
-      topic: UZBEK_TOPICS[tIdx],
-      difficulty: diff,
-      q,
-      opts: [a, ...ds],
-      answer: 0,
-      explain: exp,
-    });
-  }
-
-  const examTopicPoolWords: Array<Array<[string, string, string, string]>> = [
-    [
-      ['o‘z, o‘zim, o‘zingiz', 'o‘zlik olmoshi shakllari', 'kishilik olmoshlari', 'belgilash olmoshlari'],
-      ['ana shu, mana bu, o‘shanday', 'ko‘rsatish olmoshlari', 'gumon olmoshlari', 'bo‘lishsizlik olmoshlari'],
-      ['allaqancha, biror kim, nimadir', 'gumon olmoshlari', 'so‘roq olmoshlari', 'belgilash olmoshlari'],
-      ['har narsa, barchamiz, hamma', 'belgilash olmoshlari', 'o‘zlik olmoshi', 'kishilik olmoshlari'],
-      ['hech qachon, hech bir, hech qayerga', 'bo‘lishsizlik olmoshlari', 'ko‘rsatish olmoshlari', 'payt ravishlari'],
-    ],
-    [
-      ['yozdi, o‘yladi, yugurdi', 'sodda fe’l namunalari', 'qo‘shma fe’llar', 'juft fe’llar'],
-      ['qaror qildi, javob berdi, taklif etdi', 'qo‘shma fe’llar', 'sodda tub fe’llar', 'takroriy fe’llar'],
-      ['o‘qisa, kelsa, bajarsa', 'shart mayli fe’llari', 'buyruq-istak mayli', 'majhul nisbat'],
-      ['o‘qing, boraylik, kelsin', 'buyruq-istak mayli fe’llari', 'shart mayli', 'o‘tgan zamon'],
-    ],
-    [
-      ['jim, piyoda, to‘satdan, ohista', 'holat ravishlari', 'o‘rin ravishlari', 'miqdor ravishlari'],
-      ['dastlab, hali, doimo, kechasi', 'payt ravishlari', 'maqsad ravishlari', 'holat ravishlari'],
-      ['yuqori, tuban, berida, chetda', 'o‘rin ravishlari', 'payt ravishlari', 'sabab ravishlari'],
-      ['xiyol, g‘oyat, kam, ancha', 'miqdor-daraja ravishlari', 'o‘rin ravishlari', 'bog‘lovchilar'],
-    ],
-    [
-      ['kabi, singari, sari, qadar', 'ko‘makchilar', 'teng bog‘lovchilar', 'ravishlar'],
-      ['chunki, shuning uchun, agarda', 'ergashtiruvchi bog‘lovchilar', 'ko‘makchilar', 'yuklamalar'],
-      ['axir, faqat, -a/-ya, -da', 'yuklamalar', 'bog‘lovchilar', 'so‘z birikmalari'],
-      ['unga, parvoyi, avzoyi', 'tovush ortishi imlosi', 'tovush tushishi imlosi', 'tovush almashishi'],
-    ],
-    [
-      ['do‘stning maslahati, uyning tomi', 'moslashuv aloqasi', 'bitishuv aloqasi', 'boshqaruv aloqasi'],
-      ['she’rni yodlamoq, do‘stga ishonmoq', 'boshqaruv aloqasi', 'moslashuv aloqasi', 'bitishuv aloqasi'],
-      ['tinimsiz mehnat, dadil gapirmoq', 'bitishuv aloqasi', 'boshqaruv aloqasi', 'moslashuv aloqasi'],
-    ],
-    [
-      ['Alisher Navoiy «Sab’ai sayyor» va «Layli va Majnun»', '«Xamsa»ning lirik-falsafiy dostonlari', 'zamonaviy hikoyalar', 'folkor maqollari'],
-      ['Og‘zaki dostonlar: «Alpomish», «Shirin bilan Shakar»', 'xalq og‘zaki ijodi durdonalari', 'mumtoz lug‘atlar', 'memuar romanlar'],
-      ['«Devonu lug‘atit turk»dagi maqol va to‘rtliklar', 'XI asr xalq she’riyati namunalari', 'XX asr dramalari', 'Yevropa dostonlari'],
-    ],
-    [
-      ['Abdulla Qodiriy «Mehrobdan chayon»', 'tarixiy-ma’rifiy roman', 'xalq dostoni', 'aruz risolasi'],
-      ['Tog‘ay Murod «Ot kishnagan oqshom»', 'halollik va chavandozlik qissasi', 'fantastik hikoya', 'tilshunoslik lug‘ati'],
-      ['O‘tkir Hoshimov «Dunyoning ishlari»', 'ona siymosi haqidagi novellalar qissasi', 'qahramonlik eposi', 'she’riy drama'],
-    ],
-    [
-      ['kulminatsiya, yechim, ekspozitsiya', 'syujet tarkibiy qismlari', 'gap bo‘laklari', 'olmosh turlari'],
-      ['metafora, tashxis, tazod, mubolag‘a', 'badiiy san’at va tasvir vositalari', 'tovush o‘zgarishlari', 'yordamchi so‘zlar'],
-    ],
-  ];
 
   const out: QuestionItem[] = [];
   let extraCounter = 0;
   let guard = 0;
 
-  while (out.length < 500 && guard++ < 5000) {
+  while (out.length < 500 && guard++ < 6000) {
     let bestTopic = 0;
     let minCount = counts[0];
-    for (let t = 1; t < UZBEK_TOPICS.length; t++) {
+    for (let t = 1; t < UZBEK_GRADE7_TOPICS.length; t++) {
       if (counts[t] < minCount) {
         minCount = counts[t];
         bestTopic = t;
       }
     }
+
     if (perTopicPool[bestTopic].length === 0) {
-      const list = examTopicPoolWords[bestTopic];
+      const list = EXTRA_BANK[bestTopic];
       const [sample, ans, w1, w2] = list[extraCounter % list.length];
       const round = Math.floor(extraCounter / list.length) + 1;
+      const mode = round % 4;
       extraCounter++;
-      const labels = [
-        'ChSB Imtihon savoli',
-        'Bilimni sinash topshirig‘i',
-        'Grammatik-adabiy tekshiruv',
-        'Yakuniy imtihon tahlili',
-        'Nazariy-amaliy topshiriq',
+      const stems = [
+        `ChSB Imtihon topshirig‘i #${round}: «${sample}» misoli qaysi qoida yoki adabiy atamaga mos?`,
+        `Yakuniy nazorat savoli #${round}: «${sample}» qatorining to‘g‘ri ilmiy-nazariy ta’rifini toping:`,
+        `Imtihon tahlili #${round}: «${sample}» namunasi qaysi hodisani ko‘rsatadi?`,
+        `Nazorat ishi #${round}: «${sample}» qaysi turkum yoki janr xususiyatiga ega?`,
       ];
+      const diffs: DifficultyLevel[] = ['medium', 'hard', 'medium', 'easy'];
       perTopicPool[bestTopic].push({
         id: makeId(),
-        topic: UZBEK_TOPICS[bestTopic],
-        difficulty: round % 2 === 0 ? 'hard' : 'medium',
-        q: `${labels[round % labels.length]} #${round} (${UZBEK_TOPICS[bestTopic].split('. ')[1]}): «${sample}» misoli qaysi nazariy birlikka tegishli?`,
-        opts: [ans, w1, w2, 'Faqat punktuatsiya belgisi'],
+        topic: UZBEK_GRADE7_TOPICS[bestTopic],
+        difficulty: diffs[mode],
+        q: stems[mode],
+        opts: [ans, w2, w1, 'Noto‘g‘ri imlo va tasodifiy birikma'],
         answer: 0,
         explain: `«${sample}» to‘g‘ridan-to‘g‘ri ${ans} sirasiga kiradi.`,
       });
     }
+
     const cand = perTopicPool[bestTopic].shift()!;
     const stem = (typeof cand.q === 'string' ? cand.q : cand.q.uz).trim();
     if (seen.has(stem)) continue;
@@ -1101,5 +856,6 @@ export function buildUzbekExamBank(testBank: QuestionItem[]): QuestionItem[] {
     counts[bestTopic]++;
     out.push(cand);
   }
+
   return out;
 }

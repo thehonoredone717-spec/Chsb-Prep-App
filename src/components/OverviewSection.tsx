@@ -39,6 +39,7 @@ interface OverviewSectionProps {
     grade?: GradeLevel
   ) => void;
   onOpenSubjectGuide: (id: SubjectId) => void;
+  onViewProfile?: (uid: string) => void;
 }
 
 const SUBJECT_ICONS: Record<SubjectId, typeof Calculator> = {
@@ -63,6 +64,7 @@ export function OverviewSection({
   lockedGrade = null,
   onStartSubjectQuiz,
   onOpenSubjectGuide,
+  onViewProfile,
 }: OverviewSectionProps) {
   const uz = lang === 'uz';
   const copy = UI_COPY[lang];
@@ -371,6 +373,7 @@ export function OverviewSection({
           prohibitedSubjects={prohibitedSubjects}
           onClose={() => setLeaderboardSubjectId(null)}
           onStartQuiz={onStartSubjectQuiz}
+          onViewProfile={onViewProfile}
         />
       )}
     </section>

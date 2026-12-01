@@ -9,6 +9,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   Award,
+  Eye,
   MessageCircle,
   Search,
   Send,
@@ -51,6 +52,7 @@ interface MessengerViewProps {
   history: AttemptRecord[];
   initialThreadId?: string | null;
   onStartSubjectQuiz: (subjectId: SubjectId) => void;
+  onViewProfile?: (uid: string) => void;
 }
 
 function formatMsgTime(ms: number): string {
@@ -69,6 +71,7 @@ export function MessengerView({
   history,
   initialThreadId,
   onStartSubjectQuiz,
+  onViewProfile,
 }: MessengerViewProps) {
   const uz = lang === 'uz';
 
@@ -509,55 +512,107 @@ export function MessengerView({
                   </div>
                 </>
               ) : activeDmPartner ? (
-                <>
-                  <UserAvatarFrame
-                    name={activeDmPartner.displayName}
-                    isTeacher={activeDmPartner.role !== 'student'}
-                    frameId={cosmeticsMap[activeDmPartner.uid]?.equippedFrame || ''}
-                    photoUrl={activeDmPartner.photoUrl}
-                    size="sm"
-                  />
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <h2 className="truncate font-display text-sm font-extrabold text-slate-900">
-                        {activeDmPartner.displayName}
-                      </h2>
-                      {activeDmPartner.role !== 'student' && (
-                        <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-teal-700" />
+                onViewProfile ? (
+                  <button
+                    type="button"
+                    onClick={() => onViewProfile(activeDmPartner.uid)}
+                    title={uz ? 'Profilni ko‘rish' : 'View profile'}
+                    className="flex min-w-0 items-center gap-3 rounded-lg text-left transition-colors hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+                  >
+                    <UserAvatarFrame
+                      name={activeDmPartner.displayName}
+                      isTeacher={activeDmPartner.role !== 'student'}
+                      frameId={cosmeticsMap[activeDmPartner.uid]?.equippedFrame || ''}
+                      photoUrl={activeDmPartner.photoUrl}
+                      size="sm"
+                    />
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <h2 className="truncate font-display text-sm font-extrabold text-slate-900 hover:text-teal-700 hover:underline">
+                          {activeDmPartner.displayName}
+                        </h2>
+                        {activeDmPartner.role !== 'student' && (
+                          <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-teal-700" />
+                        )}
+                      </div>
+                      {cosmeticsMap[activeDmPartner.uid]?.equippedTitle ? (
+                        <UserTitleLabel
+                          titleId={cosmeticsMap[activeDmPartner.uid].equippedTitle}
+                          lang={lang}
+                          className="text-[11px]"
+                        />
+                      ) : (
+                        <p className="truncate text-xs text-slate-500">
+                          {getRoleLabel(activeDmPartner)} · @{activeDmPartner.username}
+                        </p>
                       )}
                     </div>
-                    {cosmeticsMap[activeDmPartner.uid]?.equippedTitle ? (
-                      <UserTitleLabel
-                        titleId={cosmeticsMap[activeDmPartner.uid].equippedTitle}
-                        lang={lang}
-                        className="text-[11px]"
-                      />
-                    ) : (
-                      <p className="truncate text-xs text-slate-500">
-                        {getRoleLabel(activeDmPartner)} · @{activeDmPartner.username}
-                      </p>
-                    )}
-                  </div>
-                </>
+                  </button>
+                ) : (
+                  <>
+                    <UserAvatarFrame
+                      name={activeDmPartner.displayName}
+                      isTeacher={activeDmPartner.role !== 'student'}
+                      frameId={cosmeticsMap[activeDmPartner.uid]?.equippedFrame || ''}
+                      photoUrl={activeDmPartner.photoUrl}
+                      size="sm"
+                    />
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <h2 className="truncate font-display text-sm font-extrabold text-slate-900">
+                          {activeDmPartner.displayName}
+                        </h2>
+                        {activeDmPartner.role !== 'student' && (
+                          <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-teal-700" />
+                        )}
+                      </div>
+                      {cosmeticsMap[activeDmPartner.uid]?.equippedTitle ? (
+                        <UserTitleLabel
+                          titleId={cosmeticsMap[activeDmPartner.uid].equippedTitle}
+                          lang={lang}
+                          className="text-[11px]"
+                        />
+                      ) : (
+                        <p className="truncate text-xs text-slate-500">
+                          {getRoleLabel(activeDmPartner)} · @{activeDmPartner.username}
+                        </p>
+                      )}
+                    </div>
+                  </>
+                )
               ) : null}
             </div>
 
-            {isFullAdmin &&
-              activeDmPartner &&
-              activeDmPartner.role === 'student' &&
-              activeDmPartner.uid !== 'student_ibrohimbek_profile' && (
+            <div className="flex shrink-0 items-center gap-2">
+              {onViewProfile && activeDmPartner && (
                 <button
                   type="button"
-                  onClick={() => setPendingDeleteUser(activeDmPartner)}
-                  title={uz ? 'O‘quvchi hisobini o‘chirish' : 'Delete student account'}
-                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600"
+                  onClick={() => onViewProfile(activeDmPartner.uid)}
+                  title={uz ? 'Profilni ko‘rish' : 'View profile'}
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
                 >
-                  <UserX className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="hidden sm:inline">
-                    {uz ? 'Hisobni o‘chirish' : 'Delete Account'}
-                  </span>
+                  <Eye className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
+                  <span className="hidden sm:inline">{uz ? 'Profil' : 'Profile'}</span>
                 </button>
               )}
+
+              {isFullAdmin &&
+                activeDmPartner &&
+                activeDmPartner.role === 'student' &&
+                activeDmPartner.uid !== 'student_ibrohimbek_profile' && (
+                  <button
+                    type="button"
+                    onClick={() => setPendingDeleteUser(activeDmPartner)}
+                    title={uz ? 'O‘quvchi hisobini o‘chirish' : 'Delete student account'}
+                    className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600"
+                  >
+                    <UserX className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="hidden sm:inline">
+                      {uz ? 'Hisobni o‘chirish' : 'Delete Account'}
+                    </span>
+                  </button>
+                )}
+            </div>
           </div>
 
           {/* Messages Stream */}
@@ -600,13 +655,30 @@ export function MessengerView({
                     }`}
                   >
                     {!isMine && selectedThreadId === STUDY_LOUNGE_ID && (
-                      <UserAvatarFrame
-                        name={msg.senderName}
-                        isTeacher={msg.senderRole !== 'student'}
-                        frameId={senderCosmetics?.equippedFrame || ''}
-                        photoUrl={userMap[msg.senderUid]?.photoUrl}
-                        size="xs"
-                      />
+                      onViewProfile && msg.senderUid ? (
+                        <button
+                          type="button"
+                          onClick={() => onViewProfile(msg.senderUid)}
+                          title={uz ? 'Profilni ko‘rish' : 'View profile'}
+                          className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+                        >
+                          <UserAvatarFrame
+                            name={msg.senderName}
+                            isTeacher={msg.senderRole !== 'student'}
+                            frameId={senderCosmetics?.equippedFrame || ''}
+                            photoUrl={userMap[msg.senderUid]?.photoUrl}
+                            size="xs"
+                          />
+                        </button>
+                      ) : (
+                        <UserAvatarFrame
+                          name={msg.senderName}
+                          isTeacher={msg.senderRole !== 'student'}
+                          frameId={senderCosmetics?.equippedFrame || ''}
+                          photoUrl={userMap[msg.senderUid]?.photoUrl}
+                          size="xs"
+                        />
+                      )
                     )}
 
                     <div
@@ -618,9 +690,19 @@ export function MessengerView({
                     >
                       {!isMine && selectedThreadId === STUDY_LOUNGE_ID && (
                         <div className="mb-1 flex items-center gap-1.5">
-                          <span className="text-[11px] font-extrabold text-teal-800">
-                            {msg.senderName}
-                          </span>
+                          {onViewProfile && msg.senderUid ? (
+                            <button
+                              type="button"
+                              onClick={() => onViewProfile(msg.senderUid)}
+                              className="text-left text-[11px] font-extrabold text-teal-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+                            >
+                              {msg.senderName}
+                            </button>
+                          ) : (
+                            <span className="text-[11px] font-extrabold text-teal-800">
+                              {msg.senderName}
+                            </span>
+                          )}
                           {msg.senderRole !== 'student' && (
                             <span className="rounded bg-amber-100 px-1.5 py-0.2 text-[9px] font-bold uppercase text-amber-800">
                               {getRoleLabel({ role: msg.senderRole, displayName: msg.senderName })}

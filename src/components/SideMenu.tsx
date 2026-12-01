@@ -18,6 +18,7 @@ import {
   UserCheck,
   UserCog,
   UserX,
+  Users,
   X,
 } from 'lucide-react';
 import { formatSchoolLocation } from '../data/schools';
@@ -80,6 +81,7 @@ export function SideMenu({
     { id: 'messenger', label: copy.navMessenger, icon: MessageCircle },
     { id: 'store', label: copy.navStore, icon: ShoppingBag },
     { id: 'profile', label: copy.navProfile, icon: User },
+    { id: 'people', label: copy.navPeople, icon: Users },
     { id: 'feedback', label: copy.navFeedback, icon: MessageSquarePlus },
     ...(isAnyTeacher
       ? [

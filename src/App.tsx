@@ -59,6 +59,12 @@ const StoreView = lazy(() =>
 const ProfileView = lazy(() =>
   import('./components/ProfileView').then((m) => ({ default: m.ProfileView }))
 );
+const PeopleDirectoryView = lazy(() =>
+  import('./components/PeopleDirectoryView').then((m) => ({ default: m.PeopleDirectoryView }))
+);
+const PublicProfileModal = lazy(() =>
+  import('./components/PublicProfileModal').then((m) => ({ default: m.PublicProfileModal }))
+);
 const MessengerView = lazy(() =>
   import('./components/MessengerView').then((m) => ({ default: m.MessengerView }))
 );
@@ -141,6 +147,7 @@ import {
   ConversationDoc,
   SharedResultPayload,
   isConversationUnread,
+  makeConversationId,
 } from './utils/messenger';
 import { deleteOwnAccount } from './utils/accountDeletion';
 import { useWarningsPaused } from './utils/warningPause';
@@ -249,6 +256,7 @@ export default function App() {
     nonce: number;
   } | null>(null);
   const [initialMessengerThreadId, setInitialMessengerThreadId] = useState<string | null>(null);
+  const [viewedProfileUserId, setViewedProfileUserId] = useState<string | null>(null);
   const [sharingPayload, setSharingPayload] = useState<{
     result: SharedResultPayload;
     studentName: string;
@@ -279,6 +287,12 @@ export default function App() {
   const handleRegisterFinishQuiz = useCallback((fn: (() => void) | null) => {
     finishQuizRef.current = fn;
   }, []);
+
+  const viewedProfileUser = useMemo(() => {
+    if (!viewedProfileUserId) return null;
+    if (userProfile && viewedProfileUserId === userProfile.uid) return userProfile;
+    return usersList.find((u) => u.uid === viewedProfileUserId) ?? null;
+  }, [viewedProfileUserId, userProfile, usersList]);
 
   if (fatalError) {
     throw fatalError;
@@ -356,6 +370,7 @@ export default function App() {
         setXpOrders([]);
         setRequestedStoreTab(null);
         setInitialMessengerThreadId(null);
+        setViewedProfileUserId(null);
         setSharingPayload(null);
         setConfirmDeleteSelfOpen(false);
         setDeleteSelfError(null);
@@ -2563,6 +2578,7 @@ export default function App() {
               onNavigate={handleSelectView}
               onStartSubjectQuiz={handleStartSubjectQuiz}
               onOpenSubjectGuide={handleOpenSubjectGuide}
+              onViewProfile={(uid) => setViewedProfileUserId(uid)}
             />
           )}
 
@@ -2578,6 +2594,7 @@ export default function App() {
               lockedGrade={studentLockedGrade}
               onStartSubjectQuiz={handleStartSubjectQuiz}
               onOpenSubjectGuide={handleOpenSubjectGuide}
+              onViewProfile={(uid) => setViewedProfileUserId(uid)}
             />
           )}
 
@@ -2640,6 +2657,7 @@ export default function App() {
               onDeleteAttempt={handleDeleteAttempt}
               onClearAllAttempts={handleClearAllAttempts}
               onOpenSubjectQuiz={handleStartSubjectQuiz}
+              onViewProfile={(uid) => setViewedProfileUserId(uid)}
               onShareAttempt={(item) =>
                 setSharingPayload({
                   result: {
@@ -2675,6 +2693,7 @@ export default function App() {
               history={history}
               initialThreadId={initialMessengerThreadId}
               onStartSubjectQuiz={(subjectId) => handleStartSubjectQuiz(subjectId, 'test')}
+              onViewProfile={(uid) => setViewedProfileUserId(uid)}
             />
           )}
 
@@ -2732,6 +2751,22 @@ export default function App() {
             />
           )}
 
+          {activeView === 'people' && (
+            <PeopleDirectoryView
+              lang={lang}
+              currentUser={userProfile}
+              usersList={usersList}
+              cosmeticsMap={cosmeticsMap}
+              history={history}
+              blitzBest={blitzBest}
+              onViewProfile={(uid) => setViewedProfileUserId(uid)}
+              onOpenMessengerThread={(convId) => {
+                setInitialMessengerThreadId(convId);
+                handleSelectView('messenger');
+              }}
+            />
+          )}
+
           {activeView === 'feedback' && (
             <FeedbackView
               lang={lang}
@@ -2762,6 +2797,7 @@ export default function App() {
                 setInitialMessengerThreadId(convId);
                 handleSelectView('messenger');
               }}
+              onViewProfile={(uid) => setViewedProfileUserId(uid)}
             />
           )}
         </Suspense>
@@ -2798,6 +2834,33 @@ export default function App() {
             onOpenMessenger={(targetId) => {
               setInitialMessengerThreadId(targetId);
               handleSelectView('messenger');
+            }}
+          />
+        </Suspense>
+      )}
+
+      {viewedProfileUser && (
+        <Suspense fallback={null}>
+          <PublicProfileModal
+            lang={lang}
+            targetUser={viewedProfileUser}
+            currentUser={userProfile}
+            cosmetics={cosmeticsMap[viewedProfileUser.uid]}
+            userAttempts={history.filter(
+              (h) =>
+                h.userId === viewedProfileUser.uid ||
+                (!h.userId && viewedProfileUser.uid === authUser.uid)
+            )}
+            blitzBest={viewedProfileUser.uid === authUser.uid ? blitzBest : 0}
+            onClose={() => setViewedProfileUserId(null)}
+            onSendMessage={(uid) => {
+              setViewedProfileUserId(null);
+              setInitialMessengerThreadId(makeConversationId(userProfile.uid, uid).convId);
+              handleSelectView('messenger');
+            }}
+            onEditOwnProfile={() => {
+              setViewedProfileUserId(null);
+              handleSelectView('profile');
             }}
           />
         </Suspense>

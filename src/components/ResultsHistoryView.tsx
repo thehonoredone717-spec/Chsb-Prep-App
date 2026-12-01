@@ -36,6 +36,7 @@ interface ResultsHistoryViewProps {
   onClearAllAttempts: () => void;
   onOpenSubjectQuiz: (id: SubjectId, kind?: QuizSectionKind) => void;
   onShareAttempt?: (attempt: AttemptRecord) => void;
+  onViewProfile?: (uid: string) => void;
 }
 
 export function ResultsHistoryView({
@@ -50,6 +51,7 @@ export function ResultsHistoryView({
   onClearAllAttempts,
   onOpenSubjectQuiz,
   onShareAttempt,
+  onViewProfile,
 }: ResultsHistoryViewProps) {
   const copy = UI_COPY[lang];
   const isAnyTeacher = teacherScope !== 'none';
@@ -595,7 +597,18 @@ export function ResultsHistoryView({
                             size="sm"
                           />
                           <div className="min-w-0">
-                            <p className="truncate font-bold text-slate-900">{scholarName}</p>
+                            {onViewProfile && top.userId ? (
+                              <button
+                                type="button"
+                                onClick={() => onViewProfile(top.userId!)}
+                                title={uz ? 'Profilni ko‘rish' : 'View profile'}
+                                className="block max-w-full truncate text-left font-bold text-slate-900 transition-colors hover:text-teal-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+                              >
+                                {scholarName}
+                              </button>
+                            ) : (
+                              <p className="truncate font-bold text-slate-900">{scholarName}</p>
+                            )}
                             {scholarCosmetics?.equippedTitle && (
                               <UserTitleLabel
                                 titleId={scholarCosmetics.equippedTitle}
@@ -779,7 +792,18 @@ export function ResultsHistoryView({
                         return (
                           <td className="px-4 py-3">
                             <div className="flex flex-wrap items-center gap-1.5 font-semibold text-slate-900">
-                              <span>{item.studentName || item.username || 'Student'}</span>
+                              {onViewProfile && item.userId ? (
+                                <button
+                                  type="button"
+                                  onClick={() => onViewProfile(item.userId!)}
+                                  title={uz ? 'Profilni ko‘rish' : 'View profile'}
+                                  className="text-left font-semibold text-slate-900 transition-colors hover:text-teal-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+                                >
+                                  {item.studentName || item.username || 'Student'}
+                                </button>
+                              ) : (
+                                <span>{item.studentName || item.username || 'Student'}</span>
+                              )}
                               {isAttemptNavPs(item) ? (
                                 <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
                                   NavPS

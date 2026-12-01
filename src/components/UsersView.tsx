@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   Check,
   Crown,
+  Eye,
   GraduationCap,
   Lock,
   MessageCircle,
@@ -48,6 +49,7 @@ interface UsersViewProps {
   usersList: UserProfile[];
   cosmeticsMap: Record<string, UserCosmetics>;
   onOpenMessengerThread: (convId: string) => void;
+  onViewProfile?: (uid: string) => void;
 }
 
 type RoleFilter = 'all' | 'student' | 'teacher' | 'owner';
@@ -58,6 +60,7 @@ export function UsersView({
   usersList,
   cosmeticsMap,
   onOpenMessengerThread,
+  onViewProfile,
 }: UsersViewProps) {
   const uz = lang === 'uz';
 
@@ -724,6 +727,18 @@ export function UsersView({
                           </select>
                         )}
                       </>
+                    )}
+
+                    {onViewProfile && (
+                      <button
+                        type="button"
+                        onClick={() => onViewProfile(user.uid)}
+                        title={uz ? 'Profilni ko‘rish' : 'View profile'}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+                      >
+                        <Eye className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
+                        <span className="hidden sm:inline">{uz ? 'Profil' : 'Profile'}</span>
+                      </button>
                     )}
 
                     {user.uid !== currentUser.uid && (

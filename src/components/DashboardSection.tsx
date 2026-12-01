@@ -68,6 +68,7 @@ interface DashboardSectionProps {
     grade?: GradeLevel
   ) => void;
   onOpenSubjectGuide: (id: SubjectId) => void;
+  onViewProfile?: (uid: string) => void;
 }
 
 const SUBJECT_ICONS: Record<SubjectId, typeof Calculator> = {
@@ -96,6 +97,7 @@ export function DashboardSection({
   onNavigate,
   onStartSubjectQuiz,
   onOpenSubjectGuide,
+  onViewProfile,
 }: DashboardSectionProps) {
   const uz = lang === 'uz';
   const copy = UI_COPY[lang];
@@ -517,6 +519,7 @@ export function DashboardSection({
         history={history}
         blitzBest={blitzBest}
         onNavigateStore={() => onNavigate('store')}
+        onViewProfile={onViewProfile}
       />
 
       {/* Weekly Subject Quiz Goals with Circular Progress */}

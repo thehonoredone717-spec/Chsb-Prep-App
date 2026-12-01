@@ -21,7 +21,7 @@ import { UITheme } from '../utils/theme';
 import { AppNotification, NotificationBell } from './NotificationBell';
 import { UserAvatarFrame, UserTitleLabel } from './UserAvatarFrame';
 
-export type AppView = 'dashboard' | 'subjects' | 'test' | 'exam' | 'guide' | 'results' | 'messenger' | 'store' | 'profile' | 'feedback' | 'permission' | 'assign' | 'preview' | 'users' | 'privacy';
+export type AppView = 'dashboard' | 'subjects' | 'test' | 'exam' | 'guide' | 'results' | 'messenger' | 'store' | 'profile' | 'people' | 'feedback' | 'permission' | 'assign' | 'preview' | 'users' | 'privacy';
 export type TeacherScope = 'none' | 'computing' | 'math' | 'science' | 'english' | 'history' | 'uzbek' | 'all';
 
 interface TopBarProps {

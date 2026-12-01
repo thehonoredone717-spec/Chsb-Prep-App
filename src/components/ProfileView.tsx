@@ -38,6 +38,7 @@ import {
   TrendingUp,
   User,
   UserX,
+  Users,
   Zap,
 } from 'lucide-react';
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from 'react';
@@ -851,6 +852,15 @@ export function ProfileView({
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5 sm:pt-3">
+              <button
+                type="button"
+                onClick={() => onNavigate('people')}
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border border-teal-200 bg-teal-50/80 px-3.5 text-xs font-bold text-teal-800 transition-colors hover:bg-teal-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:border-teal-800 dark:bg-teal-950/50 dark:text-teal-200 dark:hover:bg-teal-950/80"
+              >
+                <Users className="h-4 w-4 text-teal-700 dark:text-teal-400" aria-hidden="true" />
+                <span>{uz ? 'Barcha profillar' : 'Browse Profiles'}</span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => onNavigate('store')}

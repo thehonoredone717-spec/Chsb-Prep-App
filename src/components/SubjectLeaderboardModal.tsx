@@ -33,6 +33,7 @@ interface SubjectLeaderboardModalProps {
   prohibitedSubjects?: ReadonlySet<SubjectId>;
   onClose: () => void;
   onStartQuiz?: (id: SubjectId, kind?: QuizSectionKind) => void;
+  onViewProfile?: (uid: string) => void;
 }
 
 interface SubjectLeaderboardEntry {
@@ -72,6 +73,7 @@ export function SubjectLeaderboardModal({
   prohibitedSubjects,
   onClose,
   onStartQuiz,
+  onViewProfile,
 }: SubjectLeaderboardModalProps) {
   const uz = lang === 'uz';
   const [groupFilter, setGroupFilter] = useState<'all' | 'navps'>('all');
@@ -424,9 +426,20 @@ export function SubjectLeaderboardModal({
 
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">
-                            {entry.displayName}
-                          </span>
+                          {onViewProfile ? (
+                            <button
+                              type="button"
+                              onClick={() => onViewProfile(entry.uid)}
+                              title={uz ? 'Profilni ko‘rish' : 'View profile'}
+                              className="truncate text-left text-sm font-bold text-slate-900 transition-colors hover:text-teal-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:text-slate-100 dark:hover:text-teal-300"
+                            >
+                              {entry.displayName}
+                            </button>
+                          ) : (
+                            <span className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">
+                              {entry.displayName}
+                            </span>
+                          )}
                           {entry.isNavPs ? (
                             <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
                               NavPS

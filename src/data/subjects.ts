@@ -155,8 +155,8 @@ export const SUBJECTS: SubjectConfig[] = [
     title: { uz: 'Ona tili va Adabiyot (5–7-sinf)', en: 'Uzbek Language & Literature (G5–G7)' },
     shortLabel: { uz: 'Ona tili va Adabiyot', en: 'Ona tili' },
     subtitle: {
-      uz: "5–6-sinf (fonetika, leksikologiya, ot, sifat, folklor, Navoiy, Bobur) va 7-sinf sintaksis/adabiyot",
-      en: 'Grades 5–6 (phonetics, lexicology, nouns, adjectives, folklore, Bobur) & Grade 7 curriculum',
+      uz: "5–6-sinf (fonetika, leksikologiya, ot, sifat, folklor, Navoiy, Bobur) va 7-sinf 1-semestr (olinma so‘zlar imlosi, fe’l, olmosh, uyushiq bo‘lak, son, sifat, bog‘lovchi, ko‘makchi, yuklama, gap bo‘laklari va adabiyot nazariyasi)",
+      en: 'Grades 5–6 (phonetics, lexicology, nouns, adjectives, folklore, Bobur) & Grade 7 Term 1 (grammar rules, syntax, and literature terms)',
     },
     questionLangNote: { uz: "Savollar tili: O'zbekcha", en: 'Question language: Uzbek' },
     topics: uzbekTopics,
@@ -193,6 +193,7 @@ export const UI_COPY: Record<
     navMessenger: string;
     navStore: string;
     navProfile: string;
+    navPeople: string;
     navFeedback: string;
     navPermission: string;
     navAssign: string;
@@ -291,6 +292,7 @@ export const UI_COPY: Record<
     navMessenger: 'Messenger',
     navStore: "Do'kon",
     navProfile: 'Profil',
+    navPeople: 'Profillar',
     navFeedback: 'Fikr-mulohaza',
     navPermission: 'Permission',
     navAssign: 'Assign Variant',
@@ -389,6 +391,7 @@ export const UI_COPY: Record<
     navMessenger: 'Messenger',
     navStore: 'Store',
     navProfile: 'Profile',
+    navPeople: 'Profiles',
     navFeedback: 'Feedback',
     navPermission: 'Permission',
     navAssign: 'Assign Variant',
