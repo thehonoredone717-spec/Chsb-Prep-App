@@ -180,7 +180,7 @@ export function InteractiveFlashcards({ subject, lang }: InteractiveFlashcardsPr
                 </p>
               )}
               <h3 className="whitespace-pre-line font-display text-lg font-bold leading-snug text-slate-900 sm:text-2xl">
-                {getLocalizedField(currentCard.q, lang)}
+                <FormattedMathText text={getLocalizedField(currentCard.q, lang)} />
               </h3>
               {subject.id === 'math' && currentCard.diagram && (
                 <div className="mt-3">
@@ -227,7 +227,7 @@ export function InteractiveFlashcards({ subject, lang }: InteractiveFlashcardsPr
                   {uz ? 'Javob' : 'Correct Answer'}
                 </p>
                 <p className="mt-1 font-display text-lg font-bold text-slate-900 sm:text-xl">
-                  {correctAnswerText}
+                  <FormattedMathText text={correctAnswerText} />
                 </p>
               </div>
 

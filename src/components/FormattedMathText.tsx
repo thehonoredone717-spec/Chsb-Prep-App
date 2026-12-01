@@ -5,7 +5,7 @@ interface FormattedMathTextProps {
 }
 
 const MATH_TOKEN_RE =
-  /(\^(?:\((?:[^()]|\([^()]*\))*\)|[a-zA-Z0-9−+\-]+)|\b[a-zA-Z]_[a-zA-Z0-9]+\b)/g;
+  /(\^(?:\((?:[^()]|\([^()]*\))*\)|[−+\-]?[0-9]+|[a-zA-Z](?![a-zA-Z0-9]))|\b[a-zA-Z]_[a-zA-Z0-9]+\b)/g;
 
 export function FormattedMathText({ text }: FormattedMathTextProps) {
   const parts: Array<{ kind: 'text' | 'sup' | 'sub'; value: string }> = [];
@@ -42,14 +42,14 @@ export function FormattedMathText({ text }: FormattedMathTextProps) {
       {parts.map((part, i) => {
         if (part.kind === 'sup') {
           return (
-            <sup key={i} className="ml-0.5 text-[0.75em] font-semibold text-teal-800">
+            <sup key={i} className="text-[0.72em] font-semibold leading-none">
               {part.value}
             </sup>
           );
         }
         if (part.kind === 'sub') {
           return (
-            <sub key={i} className="ml-0.5 text-[0.75em] font-semibold text-teal-800">
+            <sub key={i} className="text-[0.72em] font-semibold leading-none">
               {part.value}
             </sub>
           );

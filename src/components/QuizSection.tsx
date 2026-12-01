@@ -3309,7 +3309,7 @@ export function QuizSection({
                     )}
 
                     <p className="mt-2 whitespace-pre-line font-display text-base font-semibold text-slate-900">
-                      {getLocalizedField(q.source.q, lang)}
+                      <FormattedMathText text={getLocalizedField(q.source.q, lang)} />
                     </p>
 
                     {subject.id === 'math' && (
@@ -3325,12 +3325,14 @@ export function QuizSection({
                       <p className="text-slate-700">
                         <span className="font-semibold text-slate-900">{copy.yourAnswer}: </span>
                         <span className={isOk ? 'text-emerald-700' : 'text-rose-700'}>
-                          {selectedText}
+                          <FormattedMathText text={selectedText} />
                         </span>
                       </p>
                       <p className="text-slate-700">
                         <span className="font-semibold text-slate-900">{copy.correctAnswer}: </span>
-                        <span className="font-medium text-emerald-700">{correctText}</span>
+                        <span className="font-medium text-emerald-700">
+                          <FormattedMathText text={correctText} />
+                        </span>
                       </p>
                     </div>
 
@@ -3454,7 +3456,7 @@ export function QuizSection({
               )}
 
               <h2 className="mt-3 whitespace-pre-line font-display text-xl font-bold leading-snug text-slate-900 sm:text-2xl">
-                {getLocalizedField(activeQuestion.source.q, lang)}
+                <FormattedMathText text={getLocalizedField(activeQuestion.source.q, lang)} />
               </h2>
 
               {subject.id === 'math' && (
@@ -3505,7 +3507,9 @@ export function QuizSection({
                         <span className="font-mono-num text-sm font-bold text-slate-500">
                           {OPTION_LETTERS[dispIdx]}.
                         </span>
-                        <span>{opts[origIdx]}</span>
+                        <span>
+                          <FormattedMathText text={opts[origIdx]} />
+                        </span>
                       </span>
 
                       {stateTag === 'correct' && (

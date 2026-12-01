@@ -362,7 +362,7 @@ export function DailyWarmupCard({
       ) : activeItem ? (
         <div className="mt-4 space-y-4">
           <p className="whitespace-pre-line font-display text-base font-bold text-slate-900 sm:text-lg">
-            {getLocalizedField(activeItem.q.source.q, lang)}
+            <FormattedMathText text={getLocalizedField(activeItem.q.source.q, lang)} />
           </p>
 
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -421,7 +421,9 @@ export function DailyWarmupCard({
                   }}
                   className={`flex min-h-[44px] items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5 text-left text-sm transition-colors ${btnClass}`}
                 >
-                  <span>{opts[origIdx]}</span>
+                  <span>
+                    <FormattedMathText text={opts[origIdx]} />
+                  </span>
                   {revealed && isCorrectOpt && (
                     <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
                   )}

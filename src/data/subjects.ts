@@ -80,8 +80,8 @@ export const SUBJECTS: SubjectConfig[] = [
     title: { uz: 'Matematika (5–7-sinf)', en: 'Mathematics (G5–G7)' },
     shortLabel: { uz: 'Matematika', en: 'Math' },
     subtitle: {
-      uz: "5–6-sinf (1–2-chorak: natural sonlar, daraja, bo‘linish, EKUB/EKUK, kasrlar) va 7-sinf Unit 9.1–9.3",
-      en: "Grades 5–6 (natural numbers, divisibility, GCD/LCM, fractions) & Grade 7 Units 9.1–9.3",
+      uz: "5–6-sinf (1–2-chorak: natural sonlar, daraja, bo‘linish, EKUB/EKUK, kasrlar) va 7-sinf (daraja, standart shakl, tenglama, ketma-ketlik, grafik, burchak, yuzalar)",
+      en: "Grades 5–6 (natural numbers, divisibility, GCD/LCM, fractions) & Grade 7 (powers, standard form, equations, brackets, circles, sequences, graphs, angles, formulas, %, area)",
     },
     questionLangNote: { uz: 'Savollar tili: O‘zbekcha / Inglizcha', en: 'Question language: EN / UZ' },
     topics: mathTopics,
