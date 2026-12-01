@@ -18,6 +18,7 @@ export interface StoreTitleItem {
 export const EGOIST_TITLE_ID = 'title_egoist';
 const EGOIST_OWNER_EMAIL = 'ibrohimbekxujanazarov@gmail.com';
 const EGOIST_OWNER_UID = 'student_ibrohimbek_profile';
+const EGOIST_PARTNER_USERNAME = 'jaxongirazamatov150';
 
 export interface StoreTitleAccessSubject {
   uid?: string | null;
@@ -35,12 +36,10 @@ export function canAccessStoreTitle(
   const email = (subject.email || '').trim().toLowerCase();
   const uid = (subject.uid || '').trim();
   const username = (subject.username || '').trim().toLowerCase();
-  const displayName = (subject.displayName || '').trim().toLowerCase();
   return (
     email === EGOIST_OWNER_EMAIL ||
     uid === EGOIST_OWNER_UID ||
-    username === 'liebe' ||
-    displayName === 'liebe'
+    username === EGOIST_PARTNER_USERNAME
   );
 }
 
@@ -649,8 +648,8 @@ export const STORE_TITLES: StoreTitleItem[] = [
     isExclusive: true,
     label: { uz: 'Egoist', en: 'Egoist' },
     description: {
-      uz: 'Faqat Liebe va Ibrohim do‘koniga xos bo‘lgan mutlaq eksklyuziv mifik titul.',
-      en: 'Ultra-exclusive mythic title reserved strictly for Liebe and Ibrohim.',
+      uz: 'Faqat @jaxongirazamatov150 va Ibrohim do‘koniga xos bo‘lgan mutlaq eksklyuziv mifik titul.',
+      en: 'Ultra-exclusive mythic title reserved strictly for @jaxongirazamatov150 and Ibrohim.',
     },
     textClass:
       'bg-gradient-to-r from-rose-600 via-fuchsia-600 to-amber-500 bg-clip-text text-transparent font-black tracking-wide animate-pulse',

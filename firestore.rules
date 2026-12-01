@@ -98,17 +98,16 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
 
-    function isLiebeUser() {
+    function isJaxongirUser() {
       return isSignedIn()
         && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && (
-          ('username' in callerProfile() && callerProfile().username is string && callerProfile().username.lower() == 'liebe')
-          || ('displayName' in callerProfile() && callerProfile().displayName is string && callerProfile().displayName.lower() == 'liebe')
-        );
+        && 'username' in callerProfile()
+        && callerProfile().username is string
+        && callerProfile().username.lower() == 'jaxongirazamatov150';
     }
 
     function canUseEgoistTitle() {
-      return isIbrohimUser() || isLiebeUser();
+      return isIbrohimUser() || isJaxongirUser();
     }
 
     function callerHasAssignedSchool() {
