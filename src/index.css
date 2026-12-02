@@ -715,6 +715,62 @@
   color: transparent;
 }
 
+@keyframes storeSealCharge {
+  0% {
+    transform: scale(0.35) rotate(0deg);
+    opacity: 0.25;
+  }
+  70% {
+    transform: scale(1.12) rotate(260deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.45) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+@keyframes storeShockwaveBurst {
+  0% {
+    transform: scale(0.2);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+@keyframes storeRevealPop {
+  0% {
+    transform: scale(0.72) translateY(14px);
+    opacity: 0;
+    filter: blur(8px);
+  }
+  60% {
+    transform: scale(1.03) translateY(-2px);
+    opacity: 1;
+    filter: blur(0);
+  }
+  100% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+.store-seal-charge {
+  animation: storeSealCharge 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.store-shockwave-burst {
+  animation: storeShockwaveBurst 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.store-reveal-pop {
+  animation: storeRevealPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 .banner-pattern-grid {
   background-image:
     linear-gradient(to right, rgba(255, 255, 255, 0.12) 1px, transparent 1px),

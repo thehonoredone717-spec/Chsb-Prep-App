@@ -1,6 +1,14 @@
 import { AttemptRecord, SUBJECTS } from '../data/subjects';
 import { SubjectId, UILanguage } from '../types/quiz';
+import {
+  BannerArtMotif,
+  EXTRA_STORE_BANNERS,
+  EXTRA_STORE_FRAMES,
+  EXTRA_STORE_TITLES,
+  FrameOrnamentKind,
+} from './storeCatalogExtra';
 
+export type { BannerArtMotif, FrameOrnamentKind };
 export type StoreTier = 'common' | 'rare' | 'epic' | 'legendary' | 'mythic';
 
 export interface StoreTitleItem {
@@ -61,6 +69,7 @@ export interface StoreFrameItem {
   innerBgClass: string;
   hasCrown?: boolean;
   isAnimated?: boolean;
+  ornament?: FrameOrnamentKind;
 }
 
 export interface StoreBannerItem {
@@ -68,11 +77,14 @@ export interface StoreBannerItem {
   category: 'banner';
   tier: StoreTier;
   price: number;
+  requiresBothBanners?: string[];
   label: { uz: string; en: string };
   description: { uz: string; en: string };
   bgClass: string;
   accentGlowClass?: string;
   patternKind?: 'grid' | 'waves' | 'stars' | 'mosaic' | 'horizon';
+  artMotif?: BannerArtMotif;
+  accentHex?: string;
 }
 
 export interface SubjectLeaderboardStat {
@@ -655,6 +667,229 @@ export const STORE_TITLES: StoreTitleItem[] = [
       'bg-gradient-to-r from-rose-600 via-fuchsia-600 to-amber-500 bg-clip-text text-transparent font-black tracking-wide animate-pulse',
     accentColor: '#e11d48',
   },
+  {
+    id: 'title_jjk_sorcerer',
+    category: 'title',
+    tier: 'rare',
+    price: 4800,
+    label: { uz: 'Jujutsu Sehrgar', en: 'Jujutsu Sorcerer' },
+    description: {
+      uz: 'La’natli energiyani jilovlab, yovuz ruhlarga qarshi kurashuvchi sehrgar.',
+      en: 'Disciplined sorcerer channeling cursed energy against dark spirits.',
+    },
+    textClass: 'text-indigo-700 font-bold',
+    accentColor: '#4338ca',
+  },
+  {
+    id: 'title_jjk_black_flash',
+    category: 'title',
+    tier: 'epic',
+    price: 9000,
+    label: { uz: 'Qora Chaqmoq', en: 'Black Flash' },
+    description: {
+      uz: 'Makonni bukuvchi va 2.5 darajali zarba beruvchi Qora Chaqmoq ustasi.',
+      en: 'Spatial distortion strike unleashing cursed energy at an exponent of 2.5.',
+    },
+    textClass: 'text-rose-700 font-extrabold',
+    accentColor: '#be123c',
+  },
+  {
+    id: 'title_jjk_ten_shadows',
+    category: 'title',
+    tier: 'epic',
+    price: 14500,
+    label: { uz: 'O‘n Soya', en: 'Ten Shadows' },
+    description: {
+      uz: 'Qadimiy Zenin sulolasining sirli o‘n soya texnikasi vorisi.',
+      en: 'Heir to the inherited shadow shikigami technique.',
+    },
+    textClass: 'text-slate-900 font-extrabold',
+    accentColor: '#0f172a',
+  },
+  {
+    id: 'title_jjk_cursed_speech',
+    category: 'title',
+    tier: 'epic',
+    price: 17500,
+    label: { uz: 'La’natli Nutq', en: 'Cursed Speech' },
+    description: {
+      uz: 'Har bir aytilgan so‘zi qonunga aylanadigan Inumaki uslubi.',
+      en: 'Every spoken word carries absolute cursed command.',
+    },
+    textClass: 'text-violet-700 font-extrabold',
+    accentColor: '#6d28d9',
+  },
+  {
+    id: 'title_jjk_domain_master',
+    category: 'title',
+    tier: 'legendary',
+    price: 28000,
+    label: { uz: 'Hudud Kengaytirish', en: 'Domain Expansion' },
+    description: {
+      uz: 'O‘z hududini yoyib, har bir javobda kafolatlangan aniqlik qozonuvchi.',
+      en: 'Manifests an innate domain where every strike is guaranteed to land.',
+    },
+    textClass:
+      'bg-gradient-to-r from-sky-500 via-indigo-600 to-purple-600 bg-clip-text text-transparent font-extrabold',
+    accentColor: '#4f46e5',
+  },
+  {
+    id: 'title_jjk_thunder_god',
+    category: 'title',
+    tier: 'legendary',
+    price: 36000,
+    label: { uz: 'Chaqmoq Xudosi', en: 'Mythical Beast Amber' },
+    description: {
+      uz: 'Yashin tezligida fikrlaydigan va elektr energiyasiga aylangan jangchi.',
+      en: 'Blinding electric speed crackling with unstoppable cursed lightning.',
+    },
+    textClass:
+      'bg-gradient-to-r from-violet-600 via-cyan-500 to-indigo-600 bg-clip-text text-transparent font-extrabold',
+    accentColor: '#06b6d4',
+  },
+  {
+    id: 'title_jjk_special_grade',
+    category: 'title',
+    tier: 'legendary',
+    price: 45000,
+    label: { uz: 'Maxsus Daraja', en: 'Special Grade' },
+    description: {
+      uz: 'Butun boshli hududlarni yakka o‘zi zabt eta oladigan eng oliy toifa.',
+      en: 'An anomalous powerhouse standing above the entire grading hierarchy.',
+    },
+    textClass:
+      'bg-gradient-to-r from-rose-600 via-red-600 to-amber-500 bg-clip-text text-transparent font-extrabold',
+    accentColor: '#dc2626',
+  },
+  {
+    id: 'title_jjk_hollow_purple',
+    category: 'title',
+    tier: 'mythic',
+    price: 65000,
+    label: { uz: 'Bo‘shliq Binafsha', en: 'Hollow Purple' },
+    description: {
+      uz: 'Moviy va Qizil kuchlarni birlashtirib yo‘q qiluvchi xayoliy massa.',
+      en: 'Imaginary mass born from colliding Blue attraction and Red repulsion.',
+    },
+    textClass:
+      'bg-gradient-to-r from-fuchsia-600 via-purple-600 to-indigo-600 bg-clip-text text-transparent font-black animate-pulse',
+    accentColor: '#9333ea',
+  },
+  {
+    id: 'title_jjk_king_of_curses',
+    category: 'title',
+    tier: 'mythic',
+    price: 95000,
+    label: { uz: 'La’natlar Qiroli', en: 'King of Curses' },
+    description: {
+      uz: 'O‘tmish va hozirgi barcha la’natlar ustidan mutlaq hukmronlik qiluvchi.',
+      en: 'Undisputed sovereign of curses wielding Malevolent Shrine.',
+    },
+    textClass:
+      'bg-gradient-to-r from-red-700 via-rose-600 to-amber-500 bg-clip-text text-transparent font-black animate-pulse',
+    accentColor: '#b91c1c',
+  },
+  {
+    id: 'title_jjk_honored_one',
+    category: 'title',
+    tier: 'mythic',
+    price: 135000,
+    label: { uz: 'Ulug‘langan Zot', en: 'The Honored One' },
+    description: {
+      uz: 'Osmon va yer orasida yakka o‘zi eng yuksak maqomga erishgan zot.',
+      en: 'Throughout heaven and earth, the sole honored wielder of Limitless.',
+    },
+    textClass:
+      'bg-gradient-to-r from-sky-400 via-indigo-500 to-fuchsia-500 bg-clip-text text-transparent font-black tracking-wide animate-pulse',
+    accentColor: '#0284c7',
+  },
+  {
+    id: 'title_jjk_six_eyes',
+    category: 'title',
+    tier: 'mythic',
+    price: 110000,
+    label: { uz: 'Olti Ko‘z', en: 'Six Eyes' },
+    description: {
+      uz: 'Atom darajasidagi la’natli energiyani ko‘ruvchi afsonaviy olti ko‘z qobiliyati.',
+      en: 'Perceiving cursed energy down to the atomic level with absolute precision.',
+    },
+    textClass:
+      'bg-gradient-to-r from-cyan-400 via-sky-500 to-indigo-600 bg-clip-text text-transparent font-black animate-pulse',
+    accentColor: '#0ea5e9',
+  },
+  {
+    id: 'title_jjk_reverse_cursed',
+    category: 'title',
+    tier: 'legendary',
+    price: 52000,
+    label: { uz: 'Teskari La’nat Texnikasi', en: 'Reverse Cursed Technique' },
+    description: {
+      uz: 'Salbiy energiyani ijobiy energiya bilan ko‘paytirib, tanani to‘liq tiklovchi.',
+      en: 'Multiplying negative energy to generate positive healing output.',
+    },
+    textClass:
+      'bg-gradient-to-r from-emerald-400 via-teal-500 to-cyan-500 bg-clip-text text-transparent font-extrabold',
+    accentColor: '#10b981',
+  },
+  {
+    id: 'title_jjk_binding_vow',
+    category: 'title',
+    tier: 'legendary',
+    price: 48000,
+    label: { uz: 'Bitim Qasamyodi', en: 'Binding Vow' },
+    description: {
+      uz: 'O‘ziga cheklovlar qo‘yib, evaziga qudratli kuch qozonuvchi ustasi.',
+      en: 'Sacrificing advantage to exponentially amplify cursed techniques.',
+    },
+    textClass:
+      'bg-gradient-to-r from-amber-500 via-orange-600 to-red-600 bg-clip-text text-transparent font-extrabold',
+    accentColor: '#d97706',
+  },
+  {
+    id: 'title_anime_hashira',
+    category: 'title',
+    tier: 'legendary',
+    price: 42000,
+    label: { uz: 'Ustun (Hashira)', en: 'Elite Pillar' },
+    description: {
+      uz: 'Qilichbozlikning eng yuksak cho‘qqisiga chiqqan nafas olish ustuni.',
+      en: 'The absolute elite swordsman standing at the apex of breathing styles.',
+    },
+    textClass:
+      'bg-gradient-to-r from-yellow-400 via-amber-500 to-rose-600 bg-clip-text text-transparent font-extrabold',
+    accentColor: '#f59e0b',
+  },
+  {
+    id: 'title_anime_monarch',
+    category: 'title',
+    tier: 'mythic',
+    price: 125000,
+    label: { uz: 'Soyalar Hukmdori', en: 'Shadow Monarch' },
+    description: {
+      uz: 'O‘lganlarni armiya sifatida qayta tiriltiruvchi mutlaq soyalar hukmdori.',
+      en: 'Ruler of the dead commanding an endless shadow extraction army.',
+    },
+    textClass:
+      'bg-gradient-to-r from-purple-600 via-indigo-700 to-black bg-clip-text text-transparent font-black animate-pulse',
+    accentColor: '#7e22ce',
+  },
+  {
+    id: 'title_academic_titan',
+    category: 'title',
+    tier: 'epic',
+    price: 19500,
+    label: { uz: 'Akademik Titan', en: 'Academic Titan' },
+    description: {
+      uz: 'Barcha test fanlarini temir intizom va yuqori ball bilan yenguvchi.',
+      en: 'Titan-class academic powerhouse dominating every curriculum subject.',
+    },
+    textClass: 'text-teal-800 font-extrabold',
+    accentColor: '#0f766e',
+  },
+  ...EXTRA_STORE_TITLES.map((item) => ({
+    ...item,
+    category: 'title' as const,
+  })),
 ];
 
 export const STORE_FRAMES: StoreFrameItem[] = [
@@ -1126,6 +1361,200 @@ export const STORE_FRAMES: StoreFrameItem[] = [
     hasCrown: true,
     isAnimated: true,
   },
+  {
+    id: 'frame_jjk_cursed_energy',
+    category: 'frame',
+    tier: 'epic',
+    price: 11000,
+    label: { uz: 'La’natli Energiya', en: 'Cursed Energy Ring' },
+    description: {
+      uz: 'Yorqin ko‘k la’natli energiya oqimlari bilan o‘ralgan epik ramka.',
+      en: 'Swirling azure cursed energy aura inspired by elite Jujutsu sorcerers.',
+    },
+    ringClass: 'bg-gradient-to-tr from-sky-500 via-blue-700 to-slate-950',
+    outerGlowClass: 'shadow-md shadow-sky-500/40',
+    innerBgClass: 'bg-slate-950 text-sky-200',
+    isAnimated: true,
+  },
+  {
+    id: 'frame_jjk_black_flash',
+    category: 'frame',
+    tier: 'epic',
+    price: 16500,
+    label: { uz: 'Qora Chaqmoq Halqasi', en: 'Black Flash Spark' },
+    description: {
+      uz: 'Qora va qip-qizil chaqmoq uchqunlari bilan yonuvchi jangovar ramka.',
+      en: 'Obsidian and crimson sparks echoing a devastating Black Flash hit.',
+    },
+    ringClass: 'bg-gradient-to-tr from-zinc-950 via-rose-600 to-red-700',
+    outerGlowClass: 'shadow-lg shadow-rose-600/45',
+    innerBgClass: 'bg-zinc-950 text-rose-200',
+    isAnimated: true,
+  },
+  {
+    id: 'frame_jjk_boogie_woogie',
+    category: 'frame',
+    tier: 'legendary',
+    price: 23000,
+    label: { uz: 'Boogie Woogie Ritmi', en: 'Boogie Woogie Beat' },
+    description: {
+      uz: 'Bir qarsak bilan o‘rin almashuvchi afsonaviy Todo texnikasi ramkasi.',
+      en: 'Vibrant violet-gold shockwave frame channeling instantaneous swaps.',
+    },
+    ringClass: 'bg-gradient-to-tr from-amber-500 via-purple-600 to-rose-500',
+    outerGlowClass: 'shadow-lg shadow-purple-500/45',
+    innerBgClass: 'bg-slate-950 text-amber-200',
+    isAnimated: true,
+  },
+  {
+    id: 'frame_jjk_ten_shadows',
+    category: 'frame',
+    tier: 'legendary',
+    price: 32000,
+    label: { uz: 'O‘n Soya Ximerasi', en: 'Ten Shadows Chimera' },
+    description: {
+      uz: 'Qora soyalar ichidan chiqadigan shikigami qudratiga ega tojli ramka.',
+      en: 'Shadow-forged emerald rim summoning the Chimera Shadow Garden.',
+    },
+    ringClass: 'bg-gradient-to-tr from-slate-950 via-emerald-600 to-slate-800',
+    outerGlowClass: 'shadow-xl shadow-emerald-600/45',
+    innerBgClass: 'bg-slate-950 text-emerald-200',
+    hasCrown: true,
+    isAnimated: true,
+  },
+  {
+    id: 'frame_jjk_idle_death',
+    category: 'frame',
+    tier: 'legendary',
+    price: 44000,
+    label: { uz: 'Omadli Qimorboz', en: 'Restless Gambler' },
+    description: {
+      uz: '4 daqiqa 11 soniyalik cheksiz jackpot energiyasini taratuvchi ramka.',
+      en: 'Overflowing neon jackpot aura inspired by Idle Death Gamble.',
+    },
+    ringClass: 'bg-gradient-to-tr from-emerald-400 via-yellow-400 to-fuchsia-600',
+    outerGlowClass: 'shadow-xl shadow-emerald-400/60',
+    innerBgClass: 'bg-slate-950 text-emerald-200',
+    hasCrown: true,
+    isAnimated: true,
+  },
+  {
+    id: 'frame_jjk_hollow_purple',
+    category: 'frame',
+    tier: 'mythic',
+    price: 68000,
+    label: { uz: 'Bo‘shliq Binafsha', en: 'Hollow Purple Halo' },
+    description: {
+      uz: 'Moviy va qizil to‘qnashuvidan tug‘ilgan binafsha mifik energiya halqasi.',
+      en: 'Luminous purple singularity rimming your emblem with raw Limitless power.',
+    },
+    ringClass: 'bg-gradient-to-tr from-purple-700 via-fuchsia-500 to-sky-500',
+    outerGlowClass: 'shadow-2xl shadow-fuchsia-600/75',
+    innerBgClass: 'bg-slate-950 text-fuchsia-200',
+    hasCrown: true,
+    isAnimated: true,
+  },
+  {
+    id: 'frame_jjk_malevolent_shrine',
+    category: 'frame',
+    tier: 'mythic',
+    price: 105000,
+    label: { uz: 'Shafqatsiz Ziyoratgoh', en: 'Malevolent Shrine' },
+    description: {
+      uz: 'La’natlar Qiroli hududining qip-qizil va qora qudratli mifik ramkasi.',
+      en: 'Crimson-black slashing aura forged inside the King of Curses’ shrine.',
+    },
+    ringClass: 'bg-gradient-to-tr from-red-700 via-zinc-950 to-amber-600',
+    outerGlowClass: 'shadow-2xl shadow-red-600/80',
+    innerBgClass: 'bg-zinc-950 text-rose-200',
+    hasCrown: true,
+    isAnimated: true,
+  },
+  {
+    id: 'frame_jjk_infinite_void',
+    category: 'frame',
+    tier: 'mythic',
+    price: 140000,
+    label: { uz: 'Cheksiz Bo‘shliq', en: 'Unlimited Void' },
+    description: {
+      uz: 'Cheksiz axborot va koinot sukunatini mujassam etgan eng oliy Gojo ramkasi.',
+      en: 'Boundless cosmic infinity ring radiating Six Eyes brilliance.',
+    },
+    ringClass: 'bg-gradient-to-tr from-cyan-400 via-indigo-600 to-fuchsia-500',
+    outerGlowClass: 'shadow-2xl shadow-sky-400/90',
+    innerBgClass: 'bg-slate-950 text-sky-100',
+    hasCrown: true,
+    isAnimated: true,
+  },
+  {
+    id: 'frame_jjk_six_eyes',
+    category: 'frame',
+    tier: 'mythic',
+    price: 115000,
+    label: { uz: 'Olti Ko‘z Halqasi', en: 'Six Eyes Halo' },
+    description: {
+      uz: 'Satoru Gojoning cheksiz ko‘z nuri bilan porlovchi mifik ramka.',
+      en: 'Radiant celestial azure ring imbued with Six Eyes perception.',
+    },
+    ringClass: 'bg-gradient-to-tr from-cyan-400 via-sky-600 to-indigo-700',
+    outerGlowClass: 'shadow-2xl shadow-cyan-500/85',
+    innerBgClass: 'bg-slate-950 text-cyan-200',
+    hasCrown: true,
+    isAnimated: true,
+  },
+  {
+    id: 'frame_jjk_domain_clash',
+    category: 'frame',
+    tier: 'legendary',
+    price: 55000,
+    label: { uz: 'Hududlar To‘qnashuvi', en: 'Domain Clash' },
+    description: {
+      uz: 'Ikki buyuk hudud kengayishi to‘qnashgan qizg‘in jangovar ramka.',
+      en: 'Intense dimensional barrier clash crackling with cursed pressure.',
+    },
+    ringClass: 'bg-gradient-to-tr from-purple-600 via-rose-600 to-amber-500',
+    outerGlowClass: 'shadow-xl shadow-purple-600/50',
+    innerBgClass: 'bg-slate-950 text-amber-200',
+    hasCrown: true,
+    isAnimated: true,
+  },
+  {
+    id: 'frame_anime_eclipse',
+    category: 'frame',
+    tier: 'legendary',
+    price: 48000,
+    label: { uz: 'Qizil Tutilish', en: 'Crimson Eclipse Frame' },
+    description: {
+      uz: 'Quyosh tutilishi va qonli oy nurlari ostidagi sirli ramka.',
+      en: 'Blood-red lunar eclipse aura wrapped around your emblem.',
+    },
+    ringClass: 'bg-gradient-to-tr from-red-600 via-rose-900 to-amber-600',
+    outerGlowClass: 'shadow-xl shadow-red-600/50',
+    innerBgClass: 'bg-slate-950 text-rose-200',
+    hasCrown: true,
+    isAnimated: true,
+  },
+  {
+    id: 'frame_shadow_monarch',
+    category: 'frame',
+    tier: 'mythic',
+    price: 125000,
+    label: { uz: 'Soyalar Hukmdori Halqasi', en: 'Shadow Monarch Ring' },
+    description: {
+      uz: 'Tiriklayin soyalarni bo‘ysundiruvchi hukmdorning qora-binafsha ramkasi.',
+      en: 'Dark monarch ring emanating abyssal shadow extraction power.',
+    },
+    ringClass: 'store-mythic-ring animate-spin',
+    outerGlowClass: 'shadow-2xl shadow-purple-800/90',
+    innerBgClass: 'bg-slate-950 text-purple-200',
+    hasCrown: true,
+    isAnimated: true,
+    ornament: 'void',
+  },
+  ...EXTRA_STORE_FRAMES.map((item) => ({
+    ...item,
+    category: 'frame' as const,
+  })),
 ];
 
 export const STORE_BANNERS: StoreBannerItem[] = [
@@ -1297,6 +1726,183 @@ export const STORE_BANNERS: StoreBannerItem[] = [
     accentGlowClass: 'from-white/30 via-transparent to-indigo-950/45',
     patternKind: 'stars',
   },
+  {
+    id: 'banner_jjk_shibuya_incident',
+    category: 'banner',
+    tier: 'epic',
+    price: 12000,
+    label: { uz: 'Shibuya Tuni', en: 'Shibuya Midnight' },
+    description: {
+      uz: 'Parda ortidagi Shibuya bekatining sirli tungi chiroqlari va la’natli tumani.',
+      en: 'Neon-lit midnight veil draped across the fateful Shibuya station.',
+    },
+    bgClass: 'bg-gradient-to-r from-slate-950 via-rose-900 to-purple-900',
+    accentGlowClass: 'from-rose-400/20 via-transparent to-slate-950/50',
+    patternKind: 'grid',
+  },
+  {
+    id: 'banner_jjk_black_flash',
+    category: 'banner',
+    tier: 'legendary',
+    price: 32000,
+    label: { uz: 'Qora Chaqmoq (Black Flash)', en: 'Black Flash Lightning' },
+    description: {
+      uz: 'Qora chaqmoqlar va qizg‘ish la’natli nurlar to‘qnashgan jangovar muqova.',
+      en: 'Intense pitch-black lightning crackling with blazing crimson cursed energy.',
+    },
+    bgClass: 'bg-gradient-to-r from-black via-red-950 to-zinc-950',
+    accentGlowClass: 'from-red-600/40 via-transparent to-black/70',
+    patternKind: 'mosaic',
+  },
+  {
+    id: 'banner_jjk_chimera_garden',
+    category: 'banner',
+    tier: 'legendary',
+    price: 26000,
+    label: { uz: 'Soyalar Bog‘i', en: 'Chimera Shadow Garden' },
+    description: {
+      uz: 'Toshib chiqayotgan suyuq soyalar va zumrad tusli kengaygan hudud.',
+      en: 'Surging liquid shadows rising from the Chimera Shadow Garden.',
+    },
+    bgClass: 'bg-gradient-to-r from-slate-950 via-emerald-950 to-teal-900',
+    accentGlowClass: 'from-emerald-400/25 via-transparent to-slate-950/60',
+    patternKind: 'waves',
+  },
+  {
+    id: 'banner_jjk_authentic_love',
+    category: 'banner',
+    tier: 'legendary',
+    price: 34000,
+    label: { uz: 'Haqiqiy Muhabbat Hududi', en: 'True Mutual Love' },
+    description: {
+      uz: 'Cheksiz qilichlar va Yuta Okkotsu energiyasini aks ettiruvchi afsonaviy muqova.',
+      en: 'Twilight field of countless cursed blades bound by unbreakable devotion.',
+    },
+    bgClass: 'bg-gradient-to-r from-indigo-950 via-rose-700 to-amber-500',
+    accentGlowClass: 'from-pink-200/25 via-transparent to-indigo-950/50',
+    patternKind: 'mosaic',
+  },
+  {
+    id: 'banner_jjk_deadly_sentencing',
+    category: 'banner',
+    tier: 'legendary',
+    price: 42000,
+    label: { uz: 'O‘lim Hukmi', en: 'Deadly Sentencing' },
+    description: {
+      uz: 'Adolat tarozisi va qat’iy hukm chiqaruvchi Higuruma hududi banneri.',
+      en: 'Solemn courtroom gilded in amber judgment and absolute verdict.',
+    },
+    bgClass: 'bg-gradient-to-r from-stone-950 via-amber-800 to-stone-800',
+    accentGlowClass: 'from-amber-300/25 via-transparent to-black/55',
+    patternKind: 'horizon',
+  },
+  {
+    id: 'banner_jjk_hollow_purple',
+    category: 'banner',
+    tier: 'mythic',
+    price: 58000,
+    label: { uz: 'Bo‘shliq Texnikasi: Binafsha', en: 'Hollow Technique: Purple' },
+    description: {
+      uz: 'Moviy va qizil cheksizlik uchrashgan nuqtada chaqnagan binafsha portlash.',
+      en: 'Blinding violet annihilation erasing everything in its path.',
+    },
+    bgClass: 'bg-gradient-to-r from-sky-900 via-purple-700 to-fuchsia-600',
+    accentGlowClass: 'from-fuchsia-300/35 via-transparent to-indigo-950/55',
+    patternKind: 'stars',
+    artMotif: 'hollow_purple_sun',
+    accentHex: '#d946ef',
+  },
+  {
+    id: 'banner_jjk_infinite_void',
+    category: 'banner',
+    tier: 'mythic',
+    price: 100000,
+    label: { uz: 'Cheksiz Bo‘shliq', en: 'Unlimited Void' },
+    description: {
+      uz: 'Cheksiz bilim va koinot nuri yog‘iladigan Satoru Gojoning mifik hududi.',
+      en: 'Inside the Limitless void where infinite perception surrounds all.',
+    },
+    bgClass: 'bg-gradient-to-r from-slate-950 via-indigo-700 to-cyan-500',
+    accentGlowClass: 'from-sky-200/35 via-transparent to-slate-950/55',
+    patternKind: 'stars',
+  },
+  {
+    id: 'banner_jjk_lapse_blue',
+    category: 'banner',
+    tier: 'legendary',
+    price: 35000,
+    label: { uz: 'Moviy Muvozanat (Lapse Blue)', en: 'Lapse Blue Technique' },
+    description: {
+      uz: 'O‘ng tomonda chaqnayotgan Moviy sfera va chap tomonga cho‘zilgan ko‘k nurli sharli energiyalar.',
+      en: 'Lapse Blue sphere on the right with glowing blue energy orbs stretching across the banner.',
+    },
+    bgClass: 'bg-gradient-to-r from-blue-950 via-indigo-900 to-sky-600',
+    accentGlowClass: 'from-sky-300/30 via-transparent to-blue-950/60',
+    patternKind: 'stars',
+  },
+  {
+    id: 'banner_jjk_reversal_red',
+    category: 'banner',
+    tier: 'legendary',
+    price: 35000,
+    label: { uz: 'Qizil Portlash (Reversal Red)', en: 'Reversal Red Technique' },
+    description: {
+      uz: 'O‘ng tomonda chaqnayotgan Qizil sfera va chap tomonga otilgan qizg‘ish nurli zarbalar.',
+      en: 'Reversal Red sphere on the right with crimson shockwaves stretching across the banner.',
+    },
+    bgClass: 'bg-gradient-to-r from-red-950 via-rose-900 to-orange-600',
+    accentGlowClass: 'from-orange-300/30 via-transparent to-red-950/60',
+    patternKind: 'horizon',
+  },
+  {
+    id: 'banner_jjk_hollow_purple_fusion',
+    category: 'banner',
+    tier: 'mythic',
+    price: 75000,
+    requiresBothBanners: ['banner_jjk_lapse_blue', 'banner_jjk_reversal_red'],
+    label: { uz: 'Hollow Purple (Quyosh Simtezi)', en: 'Hollow Purple Fusion' },
+    description: {
+      uz: 'Markazda quyoshdek porlayotgan va barcha tomonga nur taratuvchi Hollow Purple. (Moviy va Qizil bannerlarni sotib olgandan so‘ng ochiladi!)',
+      en: 'Central Hollow Purple sphere radiating like a sun. Unlocked by acquiring both Lapse Blue & Reversal Red banners.',
+    },
+    bgClass: 'bg-gradient-to-r from-purple-950 via-fuchsia-800 to-indigo-950',
+    accentGlowClass: 'from-fuchsia-300/40 via-transparent to-purple-950/70',
+    patternKind: 'stars',
+  },
+  {
+    id: 'banner_jjk_divine_flame',
+    category: 'banner',
+    tier: 'legendary',
+    price: 45000,
+    label: { uz: 'Ilohiy Olov (Fuga)', en: 'Divine Flame Arrow (Fuga)' },
+    description: {
+      uz: 'Chapdan o‘ngga qarab uchayotgan yagona qudratli Ilohiy Olov (Fuga) o‘qi.',
+      en: 'A single colossal Divine Flame (Fuga) arrow streaking cleanly from left to right.',
+    },
+    bgClass: 'bg-gradient-to-r from-zinc-950 via-orange-900 to-amber-600',
+    accentGlowClass: 'from-amber-400/30 via-transparent to-black/70',
+    patternKind: 'mosaic',
+  },
+  {
+    id: 'banner_jjk_malevolent_shrine',
+    category: 'banner',
+    tier: 'mythic',
+    price: 90000,
+    label: { uz: 'Malevolent Shrine Ziyoratgohi', en: 'Malevolent Shrine Domain' },
+    description: {
+      uz: 'Chap tomonda qonli qizil rangdagi dahshatli ziyoratgoh (Shrine) va tishli ustunlar.',
+      en: 'Menacing demonic shrine silhouetted on the left in deep blood-red tones.',
+    },
+    bgClass: 'bg-gradient-to-r from-red-950 via-black to-zinc-950',
+    accentGlowClass: 'from-red-600/40 via-transparent to-black/80',
+    patternKind: 'grid',
+    artMotif: 'shrine_gate',
+    accentHex: '#dc2626',
+  },
+  ...EXTRA_STORE_BANNERS.map((item) => ({
+    ...item,
+    category: 'banner' as const,
+  })),
 ];
 
 export const STORE_TITLE_MAP: Record<string, StoreTitleItem> = Object.fromEntries(

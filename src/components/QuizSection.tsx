@@ -20,6 +20,8 @@ import {
   Share2,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
+  Trophy,
   XCircle,
   Zap,
 } from 'lucide-react';
@@ -3080,13 +3082,21 @@ export function QuizSection({
             </div>
           )}
 
-          <div className="rounded-xl border border-slate-200 bg-white p-6">
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
-              <div>
-                <h2 className="font-display text-2xl font-extrabold text-slate-900">
-                  {copy.resultTitle}
-                </h2>
-                <p className="mt-1 text-xs text-slate-500">{copy.gradingScaleNote}</p>
+          <div className="rounded-xl border border-teal-200 bg-gradient-to-r from-teal-50 via-emerald-50 to-cyan-50 p-6 shadow-sm animate-fade-in">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-teal-100/80 pb-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-600 text-white shadow-lg shadow-teal-600/30 animate-bounce">
+                  <Trophy className="h-6 w-6" aria-hidden="true" />
+                </div>
+                <div>
+                  <h2 className="font-display text-2xl font-black text-slate-900 flex items-center gap-2">
+                    <span>{copy.resultTitle}</span>
+                    <Sparkles className="h-5 w-5 text-amber-500 animate-pulse" />
+                  </h2>
+                  <p className="mt-0.5 text-xs font-semibold text-teal-800">
+                    {lang === 'uz' ? 'Tabriklaymiz! Test muvaffaqiyatli yakunlandi va XP qo‘shildi 🎉' : 'Congratulations! Test successfully completed & XP awarded 🎉'}
+                  </p>
+                </div>
               </div>
               <div className="flex flex-wrap items-center gap-2.5">
                 {resultsSummary.gradeInfo.grade === 5 && (

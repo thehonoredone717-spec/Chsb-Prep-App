@@ -430,42 +430,95 @@ service cloud.firestore {
         && data.uid.size() <= 128
         && data.uid == userId
         && data.ownedTitles is list
-        && data.ownedTitles.size() <= 50
+        && data.ownedTitles.size() <= 120
         && (data.ownedTitles.size() == 0 || (data.ownedTitles[0] is string && data.ownedTitles[0].size() <= 40))
         && data.ownedTitles.hasOnly([
           'title_scholar', 'title_blitz_runner', 'title_polymath', 'title_strategist',
           'title_olympian', 'title_prodigy', 'title_grand_sage', 'title_mythic_legend',
-          'title_math_wizard', 'title_history_historian', 'title_science_chemist',
-          'title_computing_coder', 'title_english_polyglot', 'title_uzbek_poet',
-          'title_supreme_archmage', 'title_galaxy_sage', 'title_physics_master',
-          'title_biology_expert', 'title_geography_explorer', 'title_literature_critic',
-          'title_algebra_king', 'title_geometry_lord', 'title_quantum_physicist',
-          'title_galactic_historian', 'title_ai_architect', 'title_linguistics_guru',
-          'title_stellar_mathematician', 'title_eco_champion', 'title_supreme_scholar',
-          'title_cosmic_oracle', 'title_eternal_sage', 'title_apex_legend', 'title_egoist'
+          'title_math_wizard', 'title_history_historian', 'title_science_chemist', 'title_computing_coder',
+          'title_english_polyglot', 'title_uzbek_poet', 'title_supreme_archmage', 'title_galaxy_sage',
+          'title_physics_master', 'title_biology_expert', 'title_geography_explorer', 'title_literature_critic',
+          'title_algebra_king', 'title_geometry_lord', 'title_quantum_physicist', 'title_galactic_historian',
+          'title_ai_architect', 'title_linguistics_guru', 'title_stellar_mathematician', 'title_eco_champion',
+          'title_supreme_scholar', 'title_cosmic_oracle', 'title_eternal_sage', 'title_apex_legend',
+          'title_egoist', 'title_jjk_sorcerer', 'title_jjk_black_flash', 'title_jjk_ten_shadows',
+          'title_jjk_cursed_speech', 'title_jjk_domain_master', 'title_jjk_thunder_god', 'title_jjk_special_grade',
+          'title_jjk_hollow_purple', 'title_jjk_king_of_curses', 'title_jjk_honored_one', 'title_jjk_six_eyes',
+          'title_jjk_reverse_cursed', 'title_jjk_binding_vow', 'title_anime_hashira', 'title_anime_monarch',
+          'title_academic_titan', 'title_jjk_cleave', 'title_jjk_dismantle', 'title_jjk_mahoraga',
+          'title_jjk_divergent_fist', 'title_jjk_blood_piercing', 'title_jjk_star_rage', 'title_jjk_ratio_strike',
+          'title_jjk_simple_domain', 'title_jjk_heavenly_pact', 'title_jjk_frost_calm', 'title_jjk_projection',
+          'title_jjk_jackpot_fever', 'title_jjk_resonance', 'title_jjk_curse_womb', 'title_jjk_boogie_iq',
+          'title_jjk_heian_demon', 'title_jjk_cursed_queen', 'title_jjk_star_plasma', 'title_jjk_max_meteor',
+          'title_jjk_horizon_skanda', 'title_jjk_coffin_iron', 'title_uz_khwarizmi', 'title_uz_ulugbek',
+          'title_uz_ibn_sina', 'title_uz_navoi', 'title_uz_temur', 'title_uz_samarkand',
+          'title_uz_bukhara', 'title_acad_freshman', 'title_acad_note_keeper', 'title_acad_early_bird',
+          'title_acad_bookworm', 'title_acad_quiz_rookie', 'title_acad_streak_keeper', 'title_acad_speed_reader',
+          'title_acad_formula_hunter', 'title_acad_logic_knight', 'title_acad_binary_ghost', 'title_acad_calculus_sage',
+          'title_acad_dna_decoder', 'title_acad_turing_mind', 'title_acad_newton_apple', 'title_acad_cyber_sentinel',
+          'title_acad_astral_pilot', 'title_acad_void_walker', 'title_acad_nova_striker', 'title_acad_aether_sage',
+          'title_acad_chrono_lord', 'title_acad_omega_prodigy', 'title_acad_phoenix_heir', 'title_acad_celestial_king'
         ])
         && data.ownedFrames is list
-        && data.ownedFrames.size() <= 50
+        && data.ownedFrames.size() <= 120
         && (data.ownedFrames.size() == 0 || (data.ownedFrames[0] is string && data.ownedFrames[0].size() <= 40))
         && data.ownedFrames.hasOnly([
           'frame_mint', 'frame_cobalt', 'frame_amethyst', 'frame_cyber_hex',
           'frame_ruby_flame', 'frame_solar_gold', 'frame_astral_aurora', 'frame_mythic_phoenix',
           'frame_math_nexus', 'frame_history_crown', 'frame_science_atom', 'frame_uzbek_silk',
-          'frame_transcendent_singularity', 'frame_eternal_omnipotence', 'frame_emerald_matrix',
-          'frame_obsidian_gold', 'frame_royal_sapphire', 'frame_cyber_neon',
-          'frame_solar_flame', 'frame_galaxy_nebula', 'frame_plasma_vortex',
-          'frame_hyper_nova', 'frame_crystal_prism', 'frame_neon_matrix',
-          'frame_royal_diamond', 'frame_starlight_halo', 'frame_nebula_core',
-          'frame_solar_crown', 'frame_chronos_ring', 'frame_infinity_singularity'
+          'frame_transcendent_singularity', 'frame_eternal_omnipotence', 'frame_emerald_matrix', 'frame_obsidian_gold',
+          'frame_royal_sapphire', 'frame_cyber_neon', 'frame_solar_flame', 'frame_galaxy_nebula',
+          'frame_plasma_vortex', 'frame_hyper_nova', 'frame_crystal_prism', 'frame_neon_matrix',
+          'frame_royal_diamond', 'frame_starlight_halo', 'frame_nebula_core', 'frame_solar_crown',
+          'frame_chronos_ring', 'frame_infinity_singularity', 'frame_jjk_cursed_energy', 'frame_jjk_black_flash',
+          'frame_jjk_boogie_woogie', 'frame_jjk_ten_shadows', 'frame_jjk_idle_death', 'frame_jjk_hollow_purple',
+          'frame_jjk_malevolent_shrine', 'frame_jjk_infinite_void', 'frame_jjk_six_eyes', 'frame_jjk_domain_clash',
+          'frame_anime_eclipse', 'frame_shadow_monarch', 'frame_slate_steel', 'frame_coral_reef',
+          'frame_forest_moss', 'frame_arctic_frost', 'frame_amber_honey', 'frame_sakura_bloom',
+          'frame_moon_crescent', 'frame_turquoise_dome', 'frame_copper_gear', 'frame_electric_volt',
+          'frame_crimson_thorn', 'frame_jjk_divine_dogs', 'frame_jjk_cursed_seal', 'frame_jjk_playful_cloud',
+          'frame_jjk_inverted_spear', 'frame_jjk_blood_orbit', 'frame_jjk_simple_ring', 'frame_jjk_ratio_grid',
+          'frame_jjk_thunder_amber', 'frame_jjk_cleave_slit', 'frame_jjk_lapse_orb', 'frame_jjk_reversal_orb',
+          'frame_jjk_divine_flame', 'frame_jjk_authentic_blades', 'frame_jjk_mahoraga_wheel', 'frame_jjk_star_garuda',
+          'frame_jjk_heian_four_arms', 'frame_jjk_blue_red_fusion', 'frame_cyber_hexgrid', 'frame_dragon_jade',
+          'frame_crimson_dragon', 'frame_seraph_wings', 'frame_valkyrie_silver', 'frame_samarkand_gold',
+          'frame_desert_mirage', 'frame_deep_abyss', 'frame_magma_core', 'frame_astral_comet',
+          'frame_emerald_crystal', 'frame_ruby_crystal', 'frame_violet_orchid', 'frame_sunset_horizon',
+          'frame_quantum_dna', 'frame_alchemy_circle', 'frame_aurora_borealis', 'frame_golden_laurel',
+          'frame_storm_tempest', 'frame_phantom_rose', 'frame_black_hole', 'frame_supernova_halo',
+          'frame_aether_phoenix', 'frame_celestial_dragon', 'frame_obsidian_crown', 'frame_prism_angel',
+          'frame_math_infinity', 'frame_zero_absolute', 'frame_heavens_gate', 'frame_omega_genesis'
         ])
         && (!('ownedBanners' in data) || (
           data.ownedBanners is list
-          && data.ownedBanners.size() <= 30
+          && data.ownedBanners.size() <= 120
           && (data.ownedBanners.size() == 0 || (data.ownedBanners[0] is string && data.ownedBanners[0].size() <= 40))
           && data.ownedBanners.hasOnly([
             'banner_mint_breeze', 'banner_sky_horizon', 'banner_amber_dusk', 'banner_midnight_grid',
             'banner_emerald_circuit', 'banner_violet_aurora', 'banner_samarkand_tile', 'banner_crimson_valor',
-            'banner_golden_dynasty', 'banner_nebula_odyssey', 'banner_solar_eclipse', 'banner_celestial_crown'
+            'banner_golden_dynasty', 'banner_nebula_odyssey', 'banner_solar_eclipse', 'banner_celestial_crown',
+            'banner_jjk_shibuya_incident', 'banner_jjk_black_flash', 'banner_jjk_chimera_garden', 'banner_jjk_authentic_love',
+            'banner_jjk_deadly_sentencing', 'banner_jjk_hollow_purple', 'banner_jjk_infinite_void', 'banner_jjk_lapse_blue',
+            'banner_jjk_reversal_red', 'banner_jjk_hollow_purple_fusion', 'banner_jjk_divine_flame', 'banner_jjk_malevolent_shrine',
+            'banner_jjk_hidden_inventory', 'banner_jjk_idle_death_gamble', 'banner_jjk_mahoraga_wheel', 'banner_jjk_blood_horizon',
+            'banner_jjk_cursed_speech_wave', 'banner_jjk_thunder_amber', 'banner_jjk_star_rage_gravity', 'banner_jjk_iron_coffin',
+            'banner_jjk_skanda_ocean', 'banner_jjk_self_embodiment', 'banner_jjk_frost_calm', 'banner_jjk_womb_profusion',
+            'banner_jjk_zenin_blades', 'banner_jjk_boogie_stage', 'banner_jjk_ratio_alley', 'banner_uz_registan_dawn',
+            'banner_uz_bukhara_night', 'banner_uz_khiva_ichan', 'banner_uz_chimgan_peaks', 'banner_uz_observatory_stars',
+            'banner_forest_emerald', 'banner_ocean_calm', 'banner_autumn_maple', 'banner_pastel_cloud',
+            'banner_bamboo_mist', 'banner_lavender_field', 'banner_sand_dunes', 'banner_winter_pine',
+            'banner_sakura_night', 'banner_sakura_temple', 'banner_cyber_city', 'banner_matrix_rain',
+            'banner_crimson_moon', 'banner_glacier_aurora', 'banner_math_sacred', 'banner_dna_helix',
+            'banner_python_neural', 'banner_tempest_sea', 'banner_volcano_fury', 'banner_jade_dragon',
+            'banner_obsidian_dragon', 'banner_valkyrie_sky', 'banner_frost_dragon', 'banner_crimson_samurai',
+            'banner_thunder_peak', 'banner_golden_phoenix', 'banner_quantum_atom', 'banner_neon_tokyo',
+            'banner_void_nebula', 'banner_event_horizon', 'banner_supernova_blast', 'banner_astral_seraph',
+            'banner_shadow_monarch', 'banner_heavens_treasury', 'banner_chrono_nexus', 'banner_prism_eternity',
+            'banner_emerald_shrine', 'banner_sapphire_shrine', 'banner_coral_sunset', 'banner_jade_meadow',
+            'banner_indigo_twilight', 'banner_copper_canyon', 'banner_silver_glacier', 'banner_plum_nebula',
+            'banner_arctic_storm', 'banner_golden_lotus', 'banner_crimson_eclipse', 'banner_alchemist_gold',
+            'banner_starlight_express', 'banner_cyber_matrix', 'banner_phoenix_inferno', 'banner_astral_crown',
+            'banner_dragon_citadel', 'banner_aether_wings', 'banner_infinite_horizon', 'banner_apex_emperors'
           ])
         ))
         && data.equippedTitle is string
@@ -481,9 +534,9 @@ service cloud.firestore {
         ))
         && data.spentXp is int
         && data.spentXp >= 0
-        && data.spentXp <= 1000000
-        && (!('totalXp' in data) || (data.totalXp is int && data.totalXp >= 0 && data.totalXp <= 5000000))
-        && (!('purchasedXp' in data) || (data.purchasedXp is int && data.purchasedXp >= 0 && data.purchasedXp <= 5000000))
+        && data.spentXp <= 20000000
+        && (!('totalXp' in data) || (data.totalXp is int && data.totalXp >= 0 && data.totalXp <= 20000000))
+        && (!('purchasedXp' in data) || (data.purchasedXp is int && data.purchasedXp >= 0 && data.purchasedXp <= 20000000))
         && (!('subjectStats' in data) || isValidSubjectStatsMap(data.subjectStats))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;

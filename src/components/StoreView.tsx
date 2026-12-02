@@ -11,6 +11,7 @@ import {
   Image,
   Lock,
   RotateCcw,
+  Search,
   ShoppingBag,
   Sparkles,
   Tag,
@@ -30,6 +31,7 @@ import {
   STORE_TITLE_MAP,
   StoreBannerItem,
   StoreFrameItem,
+  StoreTier,
   StoreTitleItem,
   UserCosmetics,
   XpOrderRecord,
@@ -41,6 +43,7 @@ import { AppView } from './TopBar';
 import { UserAvatarFrame, UserTitleLabel } from './UserAvatarFrame';
 import { MysteryBoxModal } from './MysteryBoxModal';
 import { ProfileBannerArt } from './ProfileBannerArt';
+import { CinematicStoreItem, ItemUnlockCinematicModal } from './ItemUnlockCinematicModal';
 
 export type StoreTab = 'all' | 'titles' | 'frames' | 'banners' | 'owned' | 'buy_xp' | 'history';
 
@@ -63,6 +66,7 @@ interface StoreViewProps {
   onEquipTitle: (titleId: string) => Promise<boolean>;
   onEquipFrame: (frameId: string) => Promise<boolean>;
   onEquipBanner: (bannerId: string) => Promise<boolean>;
+  onAwardBonusXp: (bonusXp: number, boxCost: number) => Promise<boolean>;
   onNavigate: (view: AppView) => void;
 }
 
@@ -85,6 +89,7 @@ export function StoreView({
   onEquipTitle,
   onEquipFrame,
   onEquipBanner,
+  onAwardBonusXp,
   onNavigate,
 }: StoreViewProps) {
   const uz = lang === 'uz';
@@ -94,6 +99,9 @@ export function StoreView({
   const [previewBannerId, setPreviewBannerId] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [showMysteryBox, setShowMysteryBox] = useState(false);
+  const [tierFilter, setTierFilter] = useState<'all' | StoreTier>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [unlockedItem, setUnlockedItem] = useState<CinematicStoreItem | null>(null);
 
   useEffect(() => {
     if (requestedTab?.tab) {
@@ -129,40 +137,77 @@ export function StoreView({
     [userProfile.uid, userProfile.email, userProfile.username, userProfile.displayName, userEmail]
   );
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const isFilteredView = tierFilter !== 'all' || normalizedQuery.length > 0;
+
+  const matchesSearchAndTier = (item: {
+    tier: StoreTier;
+    label: { uz: string; en: string };
+    description: { uz: string; en: string };
+    id: string;
+  }) => {
+    if (tierFilter !== 'all' && item.tier !== tierFilter) return false;
+    if (!normalizedQuery) return true;
+    return (
+      item.label.uz.toLowerCase().includes(normalizedQuery) ||
+      item.label.en.toLowerCase().includes(normalizedQuery) ||
+      item.description.uz.toLowerCase().includes(normalizedQuery) ||
+      item.description.en.toLowerCase().includes(normalizedQuery) ||
+      item.id.toLowerCase().includes(normalizedQuery)
+    );
+  };
+
   const visibleTitles = useMemo(() => {
-    if (activeTab === 'frames' || activeTab === 'banners' || activeTab === 'buy_xp') return [];
-    if (activeTab === 'owned') {
-      return STORE_TITLES.filter(
-        (t: StoreTitleItem) =>
-          ownedTitleSet.has(t.id) &&
-          (eligibleTitles.some((e) => e.id === t.id) || ownedTitleSet.has(t.id))
-      );
-    }
-    return eligibleTitles;
-  }, [activeTab, ownedTitleSet, eligibleTitles]);
+    if (activeTab === 'frames' || activeTab === 'banners' || activeTab === 'buy_xp' || activeTab === 'history') return [];
+    const base =
+      activeTab === 'owned'
+        ? STORE_TITLES.filter(
+            (t: StoreTitleItem) =>
+              ownedTitleSet.has(t.id) &&
+              (eligibleTitles.some((e) => e.id === t.id) || ownedTitleSet.has(t.id))
+          )
+        : eligibleTitles;
+    const filtered = base.filter(matchesSearchAndTier);
+    return activeTab === 'all' && !isFilteredView ? filtered.slice(0, 12) : filtered;
+  }, [activeTab, ownedTitleSet, eligibleTitles, tierFilter, normalizedQuery, isFilteredView]);
 
   const visibleFrames = useMemo(() => {
-    if (activeTab === 'titles' || activeTab === 'banners' || activeTab === 'buy_xp') return [];
-    if (activeTab === 'owned') return STORE_FRAMES.filter((f: StoreFrameItem) => ownedFrameSet.has(f.id));
-    return STORE_FRAMES;
-  }, [activeTab, ownedFrameSet]);
+    if (activeTab === 'titles' || activeTab === 'banners' || activeTab === 'buy_xp' || activeTab === 'history') return [];
+    const base =
+      activeTab === 'owned'
+        ? STORE_FRAMES.filter((f: StoreFrameItem) => ownedFrameSet.has(f.id))
+        : STORE_FRAMES;
+    const filtered = base.filter(matchesSearchAndTier);
+    return activeTab === 'all' && !isFilteredView ? filtered.slice(0, 12) : filtered;
+  }, [activeTab, ownedFrameSet, tierFilter, normalizedQuery, isFilteredView]);
 
   const visibleBanners = useMemo(() => {
     if (activeTab === 'titles' || activeTab === 'frames' || activeTab === 'buy_xp' || activeTab === 'history') return [];
-    if (activeTab === 'owned') return STORE_BANNERS.filter((b: StoreBannerItem) => ownedBannerSet.has(b.id));
-    return STORE_BANNERS;
-  }, [activeTab, ownedBannerSet]);
+    const base =
+      activeTab === 'owned'
+        ? STORE_BANNERS.filter((b: StoreBannerItem) => ownedBannerSet.has(b.id))
+        : STORE_BANNERS;
+    const filtered = base.filter(matchesSearchAndTier);
+    return activeTab === 'all' && !isFilteredView ? filtered.slice(0, 12) : filtered;
+  }, [activeTab, ownedBannerSet, tierFilter, normalizedQuery, isFilteredView]);
 
   const userOrders = useMemo(() => {
     if (isFullAdmin) return xpOrders;
     return xpOrders.filter((o) => o.userId === userProfile.uid);
   }, [xpOrders, isFullAdmin, userProfile.uid]);
 
-  const showNotice = (msg: string) => {
-    setStatusNotice(msg);
-    window.setTimeout(() => {
-      setStatusNotice((curr) => (curr === msg ? null : curr));
-    }, 2800);
+  const triggerOpeningAnimation = (
+    type: 'title' | 'frame' | 'banner',
+    item: { id: string; label: { uz: string; en: string }; tier: string; description: { uz: string; en: string } }
+  ) => {
+    setUnlockedItem({
+      type,
+      id: item.id,
+      label: item.label,
+      tier: item.tier,
+      description: item.description,
+      previewOnly: true,
+    });
   };
 
   const handleBuyTitleClick = async (item: StoreTitleItem) => {
@@ -171,11 +216,13 @@ export function StoreView({
     if (ok) {
       playSound('complete');
       setPreviewTitleId(null);
-      showNotice(
-        uz
-          ? `"${item.label.uz}" tituli sotib olindi va taqildi!`
-          : `Unlocked and equipped "${item.label.en}"!`
-      );
+      setUnlockedItem({
+        type: 'title',
+        id: item.id,
+        label: item.label,
+        tier: item.tier,
+        description: item.description,
+      });
     }
   };
 
@@ -185,11 +232,13 @@ export function StoreView({
     if (ok) {
       playSound('complete');
       setPreviewFrameId(null);
-      showNotice(
-        uz
-          ? `"${item.label.uz}" ramkasi sotib olindi va taqildi!`
-          : `Unlocked and equipped "${item.label.en}"!`
-      );
+      setUnlockedItem({
+        type: 'frame',
+        id: item.id,
+        label: item.label,
+        tier: item.tier,
+        description: item.description,
+      });
     }
   };
 
@@ -199,26 +248,14 @@ export function StoreView({
     if (ok) {
       playSound('complete');
       setPreviewBannerId(null);
-      showNotice(
-        uz
-          ? `"${item.label.uz}" profil banneri sotib olindi va o‘rnatildi!`
-          : `Unlocked and equipped "${item.label.en}"!`
-      );
+      setUnlockedItem({
+        type: 'banner',
+        id: item.id,
+        label: item.label,
+        tier: item.tier,
+        description: item.description,
+      });
     }
-  };
-
-  const handleUnlockCosmetic = async (type: 'title' | 'frame' | 'banner', id: string) => {
-    if (type === 'title') {
-      const item = STORE_TITLE_MAP[id];
-      if (item) return await onBuyTitle(item);
-    } else if (type === 'frame') {
-      const item = STORE_FRAME_MAP[id];
-      if (item) return await onBuyFrame(item);
-    } else {
-      const item = STORE_BANNER_MAP[id];
-      if (item) return await onBuyBanner(item);
-    }
-    return false;
   };
 
   const handleEquipTitleClick = async (titleId: string) => {
@@ -580,6 +617,50 @@ export function StoreView({
         )}
       </div>
 
+      {/* Search & Tier Filter Controls */}
+      {activeTab !== 'buy_xp' && activeTab !== 'history' && (
+        <div className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 sm:flex-row sm:items-center">
+          <div className="relative flex-1 sm:max-w-xs">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={uz ? 'Titul, ramka yoki banner qidirish...' : 'Search titles, frames, banners...'}
+              className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-xs font-medium text-slate-900 placeholder-slate-400 focus:border-teal-600 focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(['all', 'common', 'rare', 'epic', 'legendary', 'mythic'] as const).map((tierKey) => {
+              const isSelected = tierFilter === tierKey;
+              const label =
+                tierKey === 'all'
+                  ? uz
+                    ? 'Barchasi'
+                    : 'All Tiers'
+                  : uz
+                    ? STORE_TIER_META[tierKey].labelUz.split(' · ')[0]
+                    : STORE_TIER_META[tierKey].labelEn.split(' · ')[0];
+              return (
+                <button
+                  key={tierKey}
+                  type="button"
+                  onClick={() => setTierFilter(tierKey)}
+                  className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                    isSelected
+                      ? 'bg-slate-900 text-white'
+                      : 'border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Buy XP Section */}
       {activeTab === 'buy_xp' && (
         <BuyXpSection
@@ -753,14 +834,26 @@ export function StoreView({
             <div>
               <h2 className="flex items-center gap-2 font-display text-lg font-bold text-slate-900">
                 <Tag className="h-4 w-4 text-teal-700" aria-hidden="true" />
-                <span>{uz ? 'Profil Titullari' : 'Profile Titles'}</span>
+                <span>
+                  {uz ? `Profil Titullari (${eligibleTitles.length})` : `Profile Titles (${eligibleTitles.length})`}
+                </span>
               </h2>
               <p className="text-xs text-slate-500">
                 {uz
-                  ? 'Oddiy darajadan Mifik darajagacha — titul nufuzi oshgani sari narxi ham ko‘tariladi'
-                  : 'Tiered progression from Common to Mythic — prices scale with prestige'}
+                  ? 'Titul ustiga bosing va ochilish animatsiyasini tomosha qiling'
+                  : 'Tap any title badge to play its opening animation'}
               </p>
             </div>
+            {activeTab === 'all' && !isFilteredView && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('titles')}
+                className="inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:text-teal-800"
+              >
+                <span>{uz ? `Barcha ${eligibleTitles.length} ta titulni ko‘rish` : `View all ${eligibleTitles.length} titles`}</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -796,12 +889,20 @@ export function StoreView({
                       </span>
                     </div>
 
-                    <div className="mt-3 flex min-h-[64px] flex-col items-center justify-center rounded-lg border border-slate-100 bg-slate-50/80 px-3 py-3 text-center">
+                    <button
+                      type="button"
+                      onClick={() => triggerOpeningAnimation('title', item)}
+                      className="group/touch relative mt-3 flex min-h-[68px] w-full flex-col items-center justify-center rounded-lg border border-slate-100 bg-slate-50/80 px-3 py-3 text-center transition-all hover:border-teal-300 hover:bg-teal-50/40 active:scale-[0.98]"
+                    >
                       <span className="text-[11px] font-semibold text-slate-500">
                         {userProfile.displayName}
                       </span>
                       <UserTitleLabel titleId={item.id} lang={lang} className="mt-0.5 text-sm" />
-                    </div>
+                      <span className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-teal-700 opacity-70 transition-opacity group-hover/touch:opacity-100">
+                        <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
+                        <span>{uz ? 'Animatsiya' : 'Tap to animate'}</span>
+                      </span>
+                    </button>
 
                     <h3 className="mt-3 font-display text-base font-bold text-slate-900">
                       {uz ? item.label.uz : item.label.en}
@@ -910,14 +1011,26 @@ export function StoreView({
             <div>
               <h2 className="flex items-center gap-2 font-display text-lg font-bold text-slate-900">
                 <Crown className="h-4 w-4 text-amber-600" aria-hidden="true" />
-                <span>{uz ? 'Profil Ramkalari' : 'Avatar Frames'}</span>
+                <span>
+                  {uz ? `Profil Ramkalari (${STORE_FRAMES.length})` : `Avatar Frames (${STORE_FRAMES.length})`}
+                </span>
               </h2>
               <p className="text-xs text-slate-500">
                 {uz
-                  ? 'Oddiy halqadan tojli Mifik Imperator ramkasigacha — har bir darajada dizayn va narx oshadi'
-                  : 'From crisp Emerald Ring to animated Mythic Emperor — price rises with frame tier'}
+                  ? 'Ramka ustiga bosing va uning maxsus ochilish animatsiyasini ko‘ring'
+                  : 'Tap any avatar frame to trigger its cinematic opening animation'}
               </p>
             </div>
+            {activeTab === 'all' && !isFilteredView && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('frames')}
+                className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 hover:text-amber-800"
+              >
+                <span>{uz ? `Barcha ${STORE_FRAMES.length} ta ramkani ko‘rish` : `View all ${STORE_FRAMES.length} frames`}</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -948,11 +1061,15 @@ export function StoreView({
                         {getStoreTierLabel(item.tier, lang)}
                       </span>
                       <span className="font-mono-num font-bold text-slate-900">
-                        {item.price} XP
+                        {item.price.toLocaleString()} XP
                       </span>
                     </div>
 
-                    <div className="mt-3 flex min-h-[116px] items-center justify-center rounded-lg border border-slate-100 bg-slate-50/80 py-4">
+                    <button
+                      type="button"
+                      onClick={() => triggerOpeningAnimation('frame', item)}
+                      className="group/touch relative mt-3 flex min-h-[122px] w-full items-center justify-center rounded-lg border border-slate-100 bg-slate-50/80 py-4 transition-all hover:border-amber-300 hover:bg-amber-50/30 active:scale-[0.98]"
+                    >
                       <UserAvatarFrame
                         name={userProfile.displayName}
                         isTeacher={isTeacher}
@@ -960,7 +1077,11 @@ export function StoreView({
                         photoUrl={userProfile.photoUrl}
                         size="xl"
                       />
-                    </div>
+                      <span className="absolute bottom-1.5 right-2 inline-flex items-center gap-1 rounded bg-slate-900/75 px-1.5 py-0.5 text-[10px] font-semibold text-white opacity-75 transition-opacity group-hover/touch:opacity-100">
+                        <Sparkles className="h-2.5 w-2.5 text-amber-300" aria-hidden="true" />
+                        <span>{uz ? 'Ko‘rish' : 'Animate'}</span>
+                      </span>
+                    </button>
 
                     <h3 className="mt-3 font-display text-base font-bold text-slate-900">
                       {uz ? item.label.uz : item.label.en}
@@ -1019,14 +1140,18 @@ export function StoreView({
                               <>
                                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                                 <span>
-                                  {uz ? `Sotib olish · ${item.price} XP` : `Buy · ${item.price} XP`}
+                                  {uz
+                                    ? `Sotib olish · ${item.price.toLocaleString()} XP`
+                                    : `Buy · ${item.price.toLocaleString()} XP`}
                                 </span>
                               </>
                             ) : (
                               <>
                                 <Lock className="h-3.5 w-3.5" aria-hidden="true" />
                                 <span>
-                                  {uz ? `Yana ${missingXp} XP` : `Need ${missingXp} XP`}
+                                  {uz
+                                    ? `Yana ${missingXp.toLocaleString()} XP`
+                                    : `Need ${missingXp.toLocaleString()} XP`}
                                 </span>
                               </>
                             )}
@@ -1065,14 +1190,26 @@ export function StoreView({
             <div>
               <h2 className="flex items-center gap-2 font-display text-lg font-bold text-slate-900">
                 <Image className="h-4 w-4 text-indigo-600" aria-hidden="true" />
-                <span>{uz ? 'Profil Bannerlari' : 'Profile Banners'}</span>
+                <span>
+                  {uz ? `Profil Bannerlari (${STORE_BANNERS.length})` : `Profile Banners (${STORE_BANNERS.length})`}
+                </span>
               </h2>
               <p className="text-xs text-slate-500">
                 {uz
-                  ? 'Profilingiz yuqori qismida ko‘rinadigan muqova bannerlari — yuqorida jonli ko‘rib chiqishingiz mumkin'
-                  : 'Custom cover banners displayed at the top of your Profile page — preview them live above'}
+                  ? 'Banner ustiga bosing — har bir texnika va bezakning jonli ochilish animatsiyasini tomosha qiling'
+                  : 'Tap any banner artwork to play its full-screen opening animation'}
               </p>
             </div>
+            {activeTab === 'all' && !isFilteredView && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('banners')}
+                className="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 hover:text-indigo-800"
+              >
+                <span>{uz ? `Barcha ${STORE_BANNERS.length} ta bannerni ko‘rish` : `View all ${STORE_BANNERS.length} banners`}</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -1107,9 +1244,17 @@ export function StoreView({
                       </span>
                     </div>
 
-                    <div className="mt-3 overflow-hidden rounded-lg border border-slate-200/80">
-                      <ProfileBannerArt bannerId={item.id} className="h-24 w-full" />
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => triggerOpeningAnimation('banner', item)}
+                      className="group/touch relative mt-3 block w-full overflow-hidden rounded-lg border border-slate-200/80 text-left transition-all hover:ring-2 hover:ring-indigo-500/50 active:scale-[0.98]"
+                    >
+                      <ProfileBannerArt bannerId={item.id} className="h-24 w-full" interactive />
+                      <span className="pointer-events-none absolute bottom-1.5 right-2 inline-flex items-center gap-1 rounded bg-slate-950/75 px-1.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs transition-opacity group-hover/touch:opacity-100">
+                        <Sparkles className="h-2.5 w-2.5 text-amber-300" aria-hidden="true" />
+                        <span>{uz ? 'Animatsiya' : 'Tap to animate'}</span>
+                      </span>
+                    </button>
 
                     <h3 className="mt-3 font-display text-base font-bold text-slate-900">
                       {uz ? item.label.uz : item.label.en}
@@ -1152,34 +1297,54 @@ export function StoreView({
                         </button>
                       ) : (
                         <>
-                          <button
-                            type="button"
-                            disabled={!canAfford || isBusy}
-                            onClick={() => void handleBuyBannerClick(item)}
-                            className={`inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors ${
-                              canAfford
-                                ? 'bg-teal-700 text-white hover:bg-teal-800'
-                                : 'cursor-not-allowed bg-slate-100 text-slate-500'
-                            }`}
-                          >
-                            {isBusy ? (
-                              <span>{uz ? 'Saqlanmoqda...' : 'Saving...'}</span>
-                            ) : canAfford ? (
-                              <>
-                                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>
-                                  {uz ? `Sotib olish · ${item.price} XP` : `Buy · ${item.price} XP`}
-                                </span>
-                              </>
-                            ) : (
-                              <>
-                                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>
-                                  {uz ? `Yana ${missingXp} XP` : `Need ${missingXp} XP`}
-                                </span>
-                              </>
-                            )}
-                          </button>
+                       {(() => {
+                         const meetsBothBannersReq =
+                           !item.requiresBothBanners ||
+                           item.requiresBothBanners.every((reqId) => ownedBannerSet.has(reqId));
+                         return (
+                           <button
+                             type="button"
+                             disabled={!canAfford || !meetsBothBannersReq || isBusy}
+                             onClick={() => void handleBuyBannerClick(item)}
+                             className={`inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors ${
+                               canAfford && meetsBothBannersReq
+                                 ? 'bg-teal-700 text-white hover:bg-teal-800'
+                                 : 'cursor-not-allowed bg-slate-100 text-slate-500'
+                             }`}
+                           >
+                             {isBusy ? (
+                               <span>{uz ? 'Saqlanmoqda...' : 'Saving...'}</span>
+                             ) : !meetsBothBannersReq ? (
+                               <>
+                                 <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                                 <span>
+                                   {uz
+                                     ? 'Avval Moviy va Qizil kerak!'
+                                     : 'Requires Blue & Red first!'}
+                                 </span>
+                               </>
+                             ) : canAfford ? (
+                               <>
+                                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                                 <span>
+                                   {uz
+                                     ? `Sotib olish · ${item.price.toLocaleString()} XP`
+                                     : `Buy · ${item.price.toLocaleString()} XP`}
+                                 </span>
+                               </>
+                             ) : (
+                               <>
+                                 <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                                 <span>
+                                   {uz
+                                     ? `Yana ${missingXp.toLocaleString()} XP`
+                                     : `Need ${missingXp.toLocaleString()} XP`}
+                                 </span>
+                               </>
+                             )}
+                           </button>
+                         );
+                       })()}
 
                           <button
                             type="button"
@@ -1250,10 +1415,20 @@ export function StoreView({
           lang={lang}
           availableXp={availableXp}
           cosmetics={cosmetics}
-          onUnlockCosmetic={handleUnlockCosmetic}
+          onAwardBonusXp={onAwardBonusXp}
           onClose={() => setShowMysteryBox(false)}
         />
       )}
+
+      <ItemUnlockCinematicModal
+        isOpen={unlockedItem !== null}
+        onClose={() => setUnlockedItem(null)}
+        lang={lang}
+        item={unlockedItem}
+        userName={userProfile.displayName}
+        userPhotoUrl={userProfile.photoUrl}
+        isTeacher={isTeacher}
+      />
     </section>
   );
 }

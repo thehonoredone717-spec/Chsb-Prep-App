@@ -2165,7 +2165,7 @@ export default function App() {
     const hasDoc = uid in cosmeticsMap;
     const syncedTotalXp = Math.max(
       0,
-      Math.min(5000000, Math.round(Math.max(effectiveTotalXp, patch.spentXp ?? 0)))
+      Math.min(20000000, Math.round(Math.max(effectiveTotalXp, patch.spentXp ?? 0)))
     );
 
     setSavingStoreItemId(itemId);
@@ -2180,7 +2180,7 @@ export default function App() {
           equippedTitle: patch.equippedTitle ?? currentCosmetics.equippedTitle,
           equippedFrame: patch.equippedFrame ?? currentCosmetics.equippedFrame,
           equippedBanner: patch.equippedBanner ?? currentCosmetics.equippedBanner,
-          spentXp: Math.max(0, Math.min(1000000, Math.round(patch.spentXp ?? currentCosmetics.spentXp))),
+          spentXp: Math.max(0, Math.min(20000000, Math.round(patch.spentXp ?? currentCosmetics.spentXp))),
           totalXp: syncedTotalXp,
           ...(Object.keys(earnedSubjectStats).length > 0 ? { subjectStats: earnedSubjectStats } : {}),
           createdAt: serverTimestamp(),
@@ -2190,7 +2190,7 @@ export default function App() {
         await updateDoc(cosmeticsRef, {
           ...patch,
           ...(patch.spentXp !== undefined
-            ? { spentXp: Math.max(0, Math.min(1000000, Math.round(patch.spentXp))) }
+            ? { spentXp: Math.max(0, Math.min(20000000, Math.round(patch.spentXp))) }
             : {}),
           totalXp: syncedTotalXp,
           updatedAt: serverTimestamp(),
@@ -2223,7 +2223,7 @@ export default function App() {
       displayName: userProfile?.displayName,
     };
     if (!canAccessStoreTitle(item, accessSubject)) return false;
-    if (currentCosmetics.ownedTitles.includes(item.id) || currentCosmetics.ownedTitles.length >= 50) {
+    if (currentCosmetics.ownedTitles.includes(item.id) || currentCosmetics.ownedTitles.length >= 120) {
       return false;
     }
     if (availableXp < item.price) return false;
@@ -2238,7 +2238,7 @@ export default function App() {
 
   const handleBuyFrame = async (item: StoreFrameItem): Promise<boolean> => {
     if (!authUser || !(item.id in STORE_FRAME_MAP)) return false;
-    if (currentCosmetics.ownedFrames.includes(item.id) || currentCosmetics.ownedFrames.length >= 20) {
+    if (currentCosmetics.ownedFrames.includes(item.id) || currentCosmetics.ownedFrames.length >= 120) {
       return false;
     }
     if (availableXp < item.price) return false;
@@ -2253,7 +2253,7 @@ export default function App() {
 
   const handleBuyBanner = async (item: StoreBannerItem): Promise<boolean> => {
     if (!authUser || !(item.id in STORE_BANNER_MAP)) return false;
-    if (currentCosmetics.ownedBanners.includes(item.id) || currentCosmetics.ownedBanners.length >= 30) {
+    if (currentCosmetics.ownedBanners.includes(item.id) || currentCosmetics.ownedBanners.length >= 120) {
       return false;
     }
     if (availableXp < item.price) return false;
@@ -2262,6 +2262,14 @@ export default function App() {
     return persistCosmeticsMutation(item.id, {
       ownedBanners: nextOwnedBanners,
       equippedBanner: item.id,
+      spentXp: nextSpentXp,
+    });
+  };
+
+  const handleAwardBonusXp = async (bonusXp: number, boxCost: number): Promise<boolean> => {
+    if (!authUser) return false;
+    const nextSpentXp = Math.max(0, currentCosmetics.spentXp + boxCost - bonusXp);
+    return persistCosmeticsMutation('mystery_box_vault', {
       spentXp: nextSpentXp,
     });
   };
@@ -2737,6 +2745,7 @@ export default function App() {
               onEquipTitle={handleEquipTitle}
               onEquipFrame={handleEquipFrame}
               onEquipBanner={handleEquipBanner}
+              onAwardBonusXp={handleAwardBonusXp}
               onNavigate={handleSelectView}
             />
           )}
