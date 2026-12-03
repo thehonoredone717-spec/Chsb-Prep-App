@@ -352,7 +352,7 @@ export default function App() {
       if (active) {
         setAuthReady(true);
       }
-    }, 5000);
+    }, 1000);
 
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       window.clearTimeout(authTimeout);
@@ -440,7 +440,7 @@ export default function App() {
           }
         );
         setAuthReady(true);
-      }, 4500);
+      }, 800);
 
       const userDocPath = `users/${user.uid}`;
       const userDocRef = doc(db, 'users', user.uid);

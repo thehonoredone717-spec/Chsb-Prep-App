@@ -2082,12 +2082,7 @@ export function buildHistoryExamBank(testBank: QuestionItem[]): QuestionItem[] {
       topic: HISTORY_TOPICS[t.topicIdx],
       difficulty: t.diff,
       q: qStr,
-      opts: [
-        t.term,
-        'IX–XI asrlardagi G‘arbiy Yevropa ritsarlari harbiy kodeksi',
-        'Miloddan avvalgi II asr Xitoyda Buyuk devor qurilishi',
-        'XVI asr O‘rta Osiyo xonliklarining chegara harbiy solig‘i',
-      ],
+      opts: [t.term, t.d1, t.d2, t.d3],
       answer: 0,
       explain: t.explain,
     });
