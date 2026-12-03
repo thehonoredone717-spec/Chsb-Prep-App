@@ -54,7 +54,7 @@ const TEST_ITEMS: GapFillItem[] = [
     topicIdx: 0, diff: 'medium',
     context: 'Duration Up to the Present',
     q: 'Dilnoza _______ violin scales for nearly two hours without taking a single break!',
-    correct: 'has been practising', d1: 'practises', d2: 'is practise', d3: 'was practise',
+    correct: 'has been practising', d1: 'practises every day', d2: 'is still practise', d3: 'had been practise',
     explain: 'Present Perfect Continuous focuses on an ongoing action continuing up to now (“for nearly two hours”).',
   },
   {
@@ -119,7 +119,7 @@ const TEST_ITEMS: GapFillItem[] = [
     topicIdx: 1, diff: 'hard',
     context: 'Duration Before a Past Moment',
     q: 'The explorers were exhausted because they _______ through deep snow since dawn.',
-    correct: 'had been trekking', d1: 'trekked', d2: 'would trek', d3: 'are trekking',
+    correct: 'had been trekking', d1: 'have been trekking', d2: 'would be trekking', d3: 'are now trekking',
     explain: 'Past Perfect Continuous (“had been trekking”) emphasises duration leading up to a past state (“were exhausted”).',
   },
   {
@@ -245,7 +245,7 @@ const TEST_ITEMS: GapFillItem[] = [
     topicIdx: 3, diff: 'hard',
     context: 'Third Conditional Missed Outcomes',
     q: 'Our basketball team _______ the finals if our captain hadn’t twisted his ankle in the semi-final.',
-    correct: 'would have reached', d1: 'will reach', d2: 'reached', d3: 'had reached',
+    correct: 'would have reached', d1: 'will have reached', d2: 'would be reached', d3: 'had been reached',
     explain: 'Third conditional main clause takes “would have + past participle” for an unreal past outcome.',
   },
   {
@@ -448,7 +448,7 @@ const EXAM_ITEMS: GapFillItem[] = [
     topicIdx: 4, diff: 'medium',
     context: 'Omitting Object Relative Pronouns',
     q: 'In which defining relative clause can the relative pronoun optionally be left out?',
-    correct: '“The mystery novel (which) you recommended kept me awake until midnight!”',
+    correct: '“The mystery novel (which) you lent me kept me awake!”',
     d1: '“The author who wrote that crime novel lives in Tashkent.”',
     d2: '“The library, which opened in 1924, holds rare manuscripts.”',
     d3: '“The hero whose courage saved the village became a legend.”',
@@ -778,7 +778,7 @@ const B1_FIXED_GENERATORS: B1SentenceSpec[] = [
     topicIdx: 3, diff: 'hard',
     context: 'Third Conditional (Unreal Past Result)',
     template: (name, obj) => `If ${name} had checked ${obj} before submitting, she _______ lost five easy marks.`,
-    correct: "wouldn't have", wrong: ["won't", "didn't", "hadn't"],
+    correct: "wouldn't have", wrong: ["will not has", "had not have", "wouldn't had"],
     explain: 'Third conditional expresses an imaginary past result using “wouldn’t have + past participle (lost)”.',
     testSubjects: [
       ['Zarina', 'all the unit conversions'], ['Nigora', 'the spelling of irregular verbs'],
@@ -1012,10 +1012,10 @@ const UNIT_CONTEXT_SCENARIOS: Array<{
         diff: 'easy',
         qTest: 'Choose the right meaning of “settle down” in Unit 1 (“Life Plans”):',
         oTest: [
-          'Start living a quieter, steady life in one place',
+          'Start living a steady life in one city',
           'Quit university halfway through a course',
           'Travel non-stop across five continents',
-          'Refuse a promotion at work',
+          'Refuse an office promotion tomorrow',
         ],
         expTest: '“Settle down” means to establish a stable, permanent home or lifestyle.',
         qExam: 'Which Unit 1 phrase describes reaching a higher, more responsible position at a company?',
@@ -1049,7 +1049,7 @@ const UNIT_CONTEXT_SCENARIOS: Array<{
       {
         diff: 'easy',
         qTest: 'In “Hard Times”, what does the verb “grab” mean in a fast-paced narrative?',
-        oTest: ['Take hold of something suddenly and roughly', 'Whisper quietly in the dark', 'Wait patiently for several hours', 'Measure with careful precision'],
+        oTest: ['Take hold of something suddenly', 'Whisper quietly in a dark room', 'Wait patiently for several hours', 'Measure distances with accuracy'],
         expTest: '“Grab” is a vivid descriptive verb meaning to seize suddenly.',
         qExam: 'Select the descriptive verb meaning “to jump headfirst into water”.',
         oExam: ['dive', 'flee', 'demolish', 'strike'],
@@ -1058,10 +1058,10 @@ const UNIT_CONTEXT_SCENARIOS: Array<{
       {
         diff: 'medium',
         qTest: 'Arctic herders remain “on the move” throughout winter. What does “on the move” mean?',
-        oTest: ['Constantly travelling from one grazing site to another', 'Frozen permanently inside ice shelters', 'Unable to feed their reindeer herds', 'Sleeping overnight inside stone palaces'],
+        oTest: ['Moving between grazing sites often', 'Frozen inside deep ice shelters', 'Unable to feed reindeer herds', 'Sleeping inside stone palaces'],
         expTest: '“On the move” describes people or animals travelling continually rather than staying in one fixed spot.',
         qExam: 'What does “moss” refer to in the Unit 2 reading about Siberian herders?',
-        oExam: ['A low green Arctic plant eaten by reindeer herds', 'A wooden snow sledge', 'A bright campfire', 'A leather tent cover'],
+        oExam: ['Green Arctic plant for reindeer', 'Wooden snow sledge in winter', 'Bright mountain campfire lit', 'Thick woollen tent blanket'],
         expExam: 'Reindeer graze on moss growing beneath the snow.',
       },
       {
@@ -1091,10 +1091,10 @@ const UNIT_CONTEXT_SCENARIOS: Array<{
       {
         diff: 'medium',
         qTest: 'If an athlete becomes a “household name”, what does that mean?',
-        oTest: ['Almost everybody in the country recognises their name', 'They only play sports indoors at home', 'Classmates call them rude nicknames', 'They haven’t yet chosen a stage name'],
+        oTest: ['Almost everyone knows their name', 'They only play sports indoors', 'Classmates use rude nicknames', 'They lack a stage nickname yet'],
         expTest: 'A “household name” is a person or brand famous enough that virtually everyone knows it.',
         qExam: 'What does “name the day” mean when people are planning a major celebration or wedding?',
-        oExam: ['Choose and announce the exact date', 'Invent a brand-new logo', 'Blend quietly into a crowd', 'Refuse to speak to guests'],
+        oExam: ['Fix and announce the exact date', 'Invent a brand-new brand logo', 'Blend quietly into a big crowd', 'Refuse to speak to any guests'],
         expExam: '“Name the day” means to fix and announce the date for an important event.',
       },
       {
@@ -1103,7 +1103,7 @@ const UNIT_CONTEXT_SCENARIOS: Array<{
         oTest: ['blend in', 'stand out', 'distinguish', 'make a name'],
         expTest: '“Blend in” is the opposite of standing out / distinguishing yourself.',
         qExam: 'In sports like tennis, quick footwork is “the name of the game”. What does this idiom mean?',
-        oExam: ['The most essential skill needed to succeed', 'An unfair trick played on opponents', 'The official title printed on tickets', 'A famous sponsor’s logo'],
+        oExam: ['Essential skill for success', 'Unfair trick on opponents', 'Title printed on tickets', 'Famous sponsor brand logo'],
         expExam: '“The name of the game” highlights the single most important aspect of an activity.',
       },
     ],
@@ -1118,7 +1118,7 @@ const UNIT_CONTEXT_SCENARIOS: Array<{
         oTest: ['do the right thing', 'get away with cheating', 'hide the truth', 'tell a white lie to blame someone'],
         expTest: '“Do the right thing”, “be open about something”, and “own up” express honesty.',
         qExam: 'If someone “gets away with” copying an assignment, what happened?',
-        oExam: ['They broke a rule and avoided getting caught or punished', 'They confessed immediately to the teacher', 'They thought long and hard and rewrote it', 'They advised their friend to be honest'],
+        oExam: ['They broke a rule without penalty', 'They confessed cleanly right away', 'They thought hard and rewrote it', 'They told their friend to confess'],
         expExam: '“Get away with something” means escaping blame or punishment after wrongdoing.',
       },
       {
@@ -1186,14 +1186,14 @@ const MINI_NOTICES: Array<{
     topicIdx: 1, bank: 'test', diff: 'medium',
     context: 'WEATHER WARNING — MOUNTAIN PASS\nHeavy overnight snow has blocked Highway M39 above 2,000 metres. Travellers are advised to delay journeys until snowploughs clear the road at noon.',
     q: 'What does this travel alert advise drivers to do?',
-    opts: ['Postpone their journey over the pass until midday', 'Drive faster over the snow before evening', 'Use bicycles on Highway M39 immediately', 'Park inside the snowplough garage'],
+    opts: ['Delay travel over pass until noon', 'Drive faster over snow by evening', 'Cycle on Highway M39 right away', 'Park inside the snowplough shed'],
     explain: 'Drivers should wait until noon when snowploughs finish clearing the blocked mountain pass.',
   },
   {
     topicIdx: 1, bank: 'exam', diff: 'hard',
     context: 'LOCAL HISTORY MUSEUM NEWSLETTER\nOur winter exhibition features century-old photographs showing how families heated clay homes using sandal braziers before central heating arrived.',
     q: 'What is the winter exhibition focusing on?',
-    opts: ['Traditional ways families kept warm over a hundred years ago', 'Modern electric heating installation techniques', 'Ancient Greek marble sculptures', 'Future architectural skyscrapers'],
+    opts: ['Century-old home heating methods', 'Modern electric heating setups', 'Ancient Greek marble sculptures', 'Future tall glass skyscrapers'],
     explain: 'The exhibition displays 100-year-old photographs of traditional home heating before modern systems.',
   },
   {
@@ -1207,35 +1207,35 @@ const MINI_NOTICES: Array<{
     topicIdx: 2, bank: 'exam', diff: 'medium',
     context: 'BRAND DESIGN CONTEST RULES\nTeams must submit an original vector logo and a two-sentence slogan. Entries copying existing commercial trademarks will be disqualified.',
     q: 'What will cause a competition entry to be rejected?',
-    opts: ['Copying an already registered trademark design', 'Writing a slogan of two short sentences', 'Submitting the logo in vector format', 'Working together as a student team'],
+    opts: ['Copying an existing trademark', 'Writing a brief slogan line', 'Sending a vector logo file', 'Working as a student team'],
     explain: 'Entries that imitate existing commercial trademarks are disqualified.',
   },
   {
     topicIdx: 3, bank: 'test', diff: 'medium',
     context: 'DEBATE SOCIETY NOTE\nTopic this Friday: “If a friend accidentally breaks a classroom tablet, should you advise them to own up or keep quiet?” Meet in Room 14 at 3:00 pm.',
     q: 'What kind of issue will the Debate Society discuss on Friday?',
-    opts: ['An ethical dilemma about honesty and friendship', 'How to repair broken tablet screens', 'New Friday afternoon school bus timetables', 'Choosing a new debate room'],
+    opts: ['An ethical dilemma on honesty', 'Repairing broken tablet screens', 'New Friday bus schedules', 'Choosing a debate meeting room'],
     explain: 'Advising a friend between owning up or keeping quiet is a classic moral dilemma.',
   },
   {
     topicIdx: 3, bank: 'exam', diff: 'hard',
     context: 'LOST & FOUND NOTICE\nFound: a silver fountain pen near the chemistry benches on Tuesday morning. Please describe the engraved initials to Ms Usmanova at Reception to claim it.',
     q: 'How can the owner prove the silver pen belongs to them?',
-    opts: ['By telling Ms Usmanova which initials are engraved on it', 'By showing a chemistry lab timetable', 'By paying a small reward at the science desk', 'By visiting the lab on Tuesday afternoon'],
+    opts: ['Naming the engraved initials', 'Showing a chemistry timetable', 'Paying a reward at the desk', 'Visiting Tuesday afternoon'],
     explain: 'The receptionist requires the claimant to accurately describe the engraved initials.',
   },
   {
     topicIdx: 4, bank: 'test', diff: 'easy',
     context: 'YOUNG WRITERS PODCAST\nEpisode 12 interviews 15-year-old Bekzod, whose historical short story set in medieval Khiva won this year’s Young Author Prize.',
     q: 'What is special about Episode 12 of the podcast?',
-    opts: ['It features a teenager whose story set in old Khiva won an award', 'It teaches listeners how to fix podcast microphones', 'It reviews science-fiction space movies', 'It gives tips for passing geography exams'],
+    opts: ['Interviews a teen prize winner', 'Fixes broken studio mics', 'Reviews sci-fi space films', 'Gives geography exam tips'],
     explain: 'Episode 12 interviews award-winning teenage writer Bekzod about his historical story set in Khiva.',
   },
   {
     topicIdx: 4, bank: 'exam', diff: 'medium',
     context: 'LIBRARY READING CHALLENGE\nRead four books from four different genres—for instance, crime, biography, poetry, and travel literature—before 30 May to earn a gold bookmark.',
     q: 'How do students qualify for a gold bookmark?',
-    opts: ['By finishing four books representing four distinct literary genres by 30 May', 'By writing four crime novels of their own', 'By borrowing the same biography four times', 'By donating poetry collections before May'],
+    opts: ['Read four genres before 30 May', 'Write four original novels', 'Borrow one biography four times', 'Donate poetry books before May'],
     explain: 'The challenge requires reading four books across different genres before the 30 May deadline.',
   },
 ];
@@ -1401,7 +1401,7 @@ export function buildEnglishExamBank(testBank: QuestionItem[]): QuestionItem[] {
   }
 
   const examExtras: Array<[number, DifficultyLevel, string, string, [string, string, string], string]> = [
-    [0, 'hard', 'By June next year, our coding cohort _______ at this robotics lab for eighteen months.', 'will have been working', ['works', 'was worked', 'had work'], 'Future Perfect Continuous highlights ongoing duration up to a future date.'],
+    [0, 'hard', 'By June next year, our coding cohort _______ at this robotics lab for eighteen months.', 'will have been working', ['will be been working', 'has been had worked', 'is have been working'], 'Future Perfect Continuous highlights ongoing duration up to a future date.'],
     [1, 'medium', 'Before the museum opened its doors, archaeologists _______ three rare coins in the courtyard.', 'had uncovered', ['have uncovered', 'are uncovering', 'would uncovered'], 'Past Perfect marks an action finished prior to another past action.'],
     [2, 'hard', 'You _______ copy text straight from an online blog—always cite your sources or rewrite in your own words.', 'mustn’t', ['don’t have to', 'needn’t', 'ought'], '“Mustn’t” expresses strict prohibition against plagiarism.'],
     [3, 'medium', 'If only we _______ the weather forecast earlier, we wouldn’t have climbed up without raincoats.', 'had checked', ['checked', 'check', 'will check'], '“If only + Past Perfect” conveys regret about an unchangeable past choice.'],

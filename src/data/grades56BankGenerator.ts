@@ -548,7 +548,7 @@ function generateUzbekGrades56(): QuestionItem[] {
     ['ochiq', 'yopiq', 'keng'], ['shirin', 'achchiq', 'mazali'], ['to‘g‘ri', 'egri', 'tekis'],
     ['qattiq', 'yumshoq', 'og‘ir'], ['og‘ir', 'yengil', 'katta'], ['do‘st', 'dushman', 'hamroh'],
     ['kulmoq', 'yig‘lamoq', 'gapirmoq'], ['kirmoq', 'chiqmoq', 'o‘tirmoq'], ['olmoq', 'bermoq', 'ko‘rmoq'],
-    ['boshlanish', 'yakun', 'davom'], ['boylik', 'kambag‘allik', 'oltin'], ['quvonch', 'qayg‘u', 'baxt'],
+    ['boshlanish', 'yakun', 'davom'], ['boylik', 'faqirlik', 'farovonlik'], ['quvonch', 'qayg‘u', 'baxt'],
     ['tinchlik', 'urush', 'osoyishtalik'], ['rost', 'yolg‘on', 'to‘g‘ri'], ['qimmat', 'arzon', 'yangi'],
     ['eski', 'yangi', 'qadim'], ['tor', 'keng', 'uzun'], ['chuqur', 'sayoz', 'baland'],
     ['to‘la', 'bo‘sh', 'ko‘p'], ['quruq', 'ho‘l', 'iliq'], ['yorug‘', 'qorong‘i', 'oq'],
@@ -559,67 +559,67 @@ function generateUzbekGrades56(): QuestionItem[] {
   ];
 
   const omonimWords: Array<[string, string, string]> = [
-    ['o‘t', 'olov, maysa va o‘tmoq harakati', 'faqat daraxt'],
-    ['yoz', 'fasl va yozmoq fe’li', 'faqat kuz'],
-    ['tut', 'daraxt/meva va tutmoq fe’li', 'faqat olma'],
-    ['qosh', 'yuz a’zosi va egar qoshi', 'faqat ko‘z'],
-    ['oy', 'osmon jismi va yilning 1/12 qismi', 'faqat quyosh'],
-    ['tush', 'uxlaganda ko‘riladigan holat va tushmoq fe’li', 'faqat tong'],
-    ['soch', 'boshdagi tola va sochmoq fe’li', 'faqat qo‘l'],
-    ['olma', 'meva va olmoq fe’lining bo‘lishsiz shakli', 'faqat nok'],
-    ['bog‘', 'mevali daraxtlar maydoni va bog‘lam', 'faqat sahro'],
-    ['kuz', 'yil fasli va kuzatmoq o‘zagi', 'faqat bahor'],
-    ['son', 'miqdor turkumi va tana a’zosi', 'faqat sifat'],
-    ['qirq', '40 soni va qirqmoq fe’li', 'faqat ellik'],
-    ['yuz', '100 soni, inson chehrasi va suzish buyruq shakli', 'faqat ming'],
-    ['uch', '3 soni, uchi va uchmoq fe’li', 'faqat besh'],
-    ['tish', 'og‘iz a’zosi va arra tishi', 'faqat quloq'],
-    ['kul', 'olov qoldig‘i va kulmoq fe’li', 'faqat tutun'],
-    ['bo‘y', 'qomat balandligi va hid/bo‘yamoq', 'faqat vazn'],
-    ['ot', 'hayvon va ism/so‘z turkumi hamda otmoq fe’li', 'faqat qush'],
-    ['ish', 'mehnat va ichki a’zo bilan bog‘liq emas, balki faoliyat', 'faqat uyqu'],
-    ['dam', 'nafas, vaqt lahzasi va hordiq', 'faqat yomg‘ir'],
+    ['o‘t', 'olov, maysa va o‘tmoq harakati', 'faqat baland daraxt nomi'],
+    ['yoz', 'yil fasli va yozmoq harakati', 'faqat sovuq kuz ma’nosi'],
+    ['tut', 'daraxt, meva va tutmoq fe’li', 'faqat shirin olma ma’nosi'],
+    ['qosh', 'yuz a’zosi va egar qismi', 'faqat ko‘z qorachig‘i nomi'],
+    ['oy', 'osmon jismi va yilning bir oyi', 'faqat yorug‘ quyosh ma’nosi'],
+    ['tush', 'uxlagandagi tush va tushmoq', 'faqat erta tong ma’nosi'],
+    ['soch', 'boshdagi tola va sochmoq fe’li', 'faqat qo‘l barmog‘i nomi'],
+    ['olma', 'meva nomi va olmoq bo‘lishsizi', 'faqat sarg‘ish nok ma’nosi'],
+    ['bog‘', 'mevali bog‘ va bog‘lam ma’nosi', 'faqat issiq sahro ma’nosi'],
+    ['kuz', 'yil fasli va kuzatmoq o‘zagi', 'faqat iliq bahor ma’nosi'],
+    ['son', 'miqdor turkumi va tana a’zosi', 'faqat sifat turkumi nomi'],
+    ['qirq', 'qirq soni hamda qirqmoq fe’li', 'faqat ellik soni ma’nosi'],
+    ['yuz', 'yuz soni, chehra va suzmoq fe’li', 'faqat ming soni ma’nosi'],
+    ['uch', 'uch soni, qirra va uchmoq fe’li', 'faqat besh soni ma’nosi'],
+    ['tish', 'og‘iz a’zosi hamda arra tishi', 'faqat quloq a’zosi ma’nosi'],
+    ['kul', 'olov qoldig‘i va kulmoq fe’li', 'faqat quyuq tutun ma’nosi'],
+    ['bo‘y', 'qomat balandligi va bo‘yamoq', 'faqat og‘irlik vazn o‘lchovi'],
+    ['ot', 'hayvon nomi, ism va otmoq fe’li', 'faqat uchuvchi qush ma’nosi'],
+    ['yor', 'sirdosh ma’nosi va yormoq fe’li', 'faqat chuqur jarlik ma’nosi'],
+    ['dam', 'nafas, lahza va hordiq ma’nosi', 'faqat kuchli yomg‘ir ma’nosi'],
   ];
 
   const idioms: Array<[string, string]> = [
-    ['kapalagi uchdi', 'qattiq qo‘rqib ketdi'],
-    ['ko‘ngli oq', 'samimiy, mehribon, beg‘ubor'],
-    ['tarvuzi qo‘ltig‘idan tushdi', 'umidsizlikka tushdi, ruhi cho‘kdi'],
+    ['kapalagi uchib ketdi', 'qo‘rqib, cho‘chib ketdi'],
+    ['ko‘ngli oq inson', 'samimiy va mehribon'],
+    ['tarvuzi qo‘ltig‘idan tushdi', 'umidsizlanib ruhi cho‘kdi'],
     ['og‘zi qulog‘iga yetdi', 'nihoyatda xursand bo‘ldi'],
-    ['yer yorilmadi, yerga kirmadi', 'qattiq uyaldi, xijolat chekdi'],
-    ['boshi osmonga yetdi', 'cheksiz quvondi'],
-    ['ko‘z ochib yumguncha', 'juda tez fursatda'],
-    ['qulog‘i ding bo‘ldi', 'hushyor tortib diqqat bilan tingladi'],
-    ['yeng shimarib kirishdi', 'astoydil, g‘ayrat bilan ish boshladi'],
-    ['tishini tishiga qo‘ydi', 'chidadi, sabr-toqat qildi'],
-    ['ko‘ngli tog‘dek ko‘tarildi', 'ruhan tetiklashib quvondi'],
-    ['suv quygandek jimjit', 'mutlaqo sokin, hech qanday tovush yo‘q'],
-    ['oyoq tirab turib oldi', 'qaysarlik bilan o‘z gapidan qaytmadi'],
-    ['qo‘li ochiq', 'saxiy, saxovatpesha'],
-    ['bag‘ri keng', 'kechirimli va oliyjanob'],
-    ['boshiga ko‘tardi', 'juda ardoqladi yoki shovqin soldi'],
+    ['yer yorilmadiyu kirmadi', 'qattiq uyalib xijolat chekdi'],
+    ['boshi osmonga yetdi', 'cheksiz quvonib ketdi'],
+    ['ko‘z ochib yumguncha', 'juda tez fursatda o‘tdi'],
+    ['qulog‘i ding bo‘ldi', 'hushyor bo‘lib tingladi'],
+    ['yeng shimarib kirishdi', 'g‘ayrat bilan ish boshladi'],
+    ['tishini tishiga qo‘ydi', 'sabr-toqat bilan chidadi'],
+    ['ko‘ngli tog‘dek o‘sdi', 'ruhan tetiklashib quvondi'],
+    ['suv quygandek jimjit', 'mutlaqo jimjit va sokin'],
+    ['oyoq tirab turib oldi', 'o‘z gapidan hech qaytmadi'],
+    ['ikki ko‘zi to‘rt bo‘ldi', 'intizorlik bilan kutdi'],
+    ['og‘ziga talqon soldi', 'mutlaqo gapirmay jim turdi'],
+    ['boshiga ko‘tarib yurdi', 'juda ardoqlab hurmat qildi'],
     ['chumolidek mehnatkash', 'tinim bilmay ishlaydigan'],
-    ['ko‘z qorachig‘idek asradi', 'nihoyatda ehtiyotlab avayladi'],
+    ['ko‘z qorachig‘idek asradi', 'ehtiyotlab avaylab asradi'],
     ['gapni bir joyga qo‘ydi', 'kelishib, ahdlashib oldi'],
-    ['yulduzni benarvon uradigan', 'nihoyatda epchil va uddaburon'],
+    ['yulduzni benarvon uradi', 'nihoyatda epchil uddaburon'],
   ];
 
   const lit5Items: Array<[string, string, string]> = [
-    ['Alisher Navoiy', '«Tilga e’tiborsiz — elga e’tiborsiz»', 'Til va millat qadrini asrashga da’vat'],
-    ['Alisher Navoiy', '«Oz-oz o‘rganib dono bo‘lur...»', 'Sabr va muntazam o‘qish bilan ilm egallash'],
-    ['G‘afur G‘ulom', '«Shum bola»', 'Qobil bolaning sarguzashtlari va hayot saboqlari'],
+    ['Alisher Navoiy', '«Tilga e’tiborsiz — elga e’tiborsiz»', 'Til va millat qadrini asrash g‘oyasi'],
+    ['Alisher Navoiy', '«Oz-oz o‘rganib dono bo‘lur...»', 'Sabr va muntazam o‘qish bilan ilm olish'],
+    ['G‘afur G‘ulom', '«Shum bola»', 'Qobil bolaning sarguzasht va hayot saboqlari'],
     ['G‘afur G‘ulom', '«Mening o‘g‘rigina bolam»', 'Urush yillaridagi mehr-oqibat va insoniylik'],
     ['O‘tkir Hoshimov', '«Dunyoning ishlari»', 'Onaga bo‘lgan cheksiz mehr va ehtirom'],
-    ['O‘tkir Hoshimov', '«Urushning so‘nggi qurboni»', 'Inson taqdiri va urush oqibatlari'],
+    ['O‘tkir Hoshimov', '«Urushning so‘nggi qurboni»', 'Inson taqdiri va urushning og‘ir oqibatlari'],
     ['Xalq ertagi', '«Zumrad va Qimmat»', 'Mehnatsevarlik va odoblilikning g‘alabasi'],
     ['Xalq ertagi', '«Ur to‘qmoq»', 'Yaxshilikka yaxshilik, ochko‘zlikning jazosi'],
     ['H. K. Andersen', '«Qor malikasi»', 'Do‘stlik va sadoqatning sovuq kuchni yengishi'],
-    ['A. de Sent-Ekzyuperi', '«Kichkina shahzoda»', 'Do‘stlik, mas’uliyat va qalb bilan ko‘rish'],
-    ['Mark Tven', '«Tom Soyerning sarguzashtlari»', 'Bolalik topqirligi va jasorati'],
+    ['Sent-Ekzyuperi', '«Kichkina shahzoda»', 'Do‘stlik, mas’uliyat va qalb bilan ko‘rish'],
+    ['Mark Tven', '«Tom Soyerning sarguzashtlari»', 'Bolalik topqirligi va chinakam jasorati'],
     ['Xalq maqoli', '«Mehnat — baxt kaliti»', 'Halol mehnat orqali muvaffaqiyatga erishish'],
-    ['Xalq maqoli', '«Bilim — aql chirog‘i»', 'Ilmning inson hayotidagi o‘rni'],
-    ['Xalq maqoli', '«Oltin o‘tda, odam mehnatda bilinar»', 'Inson fazilatining sinov va mehnatda namoyon bo‘lishi'],
-    ['Xalq maqoli', '«Birlashgan o‘zar, birlashmagan to‘zar»', 'Hamjihatlik va birlikning kuchi'],
+    ['Xalq maqoli', '«Bilim — aql chirog‘i»', 'Ilm-ma’rifatning inson hayotidagi o‘rni'],
+    ['Xalq maqoli', '«Oltin o‘tda, odam mehnatda bilinar»', 'Mehnat va sinovda inson fazilati sinalishi'],
+    ['Xalq maqoli', '«Birlashgan o‘zar, birlashmagan to‘zar»', 'Hamjihatlik va do‘stlikning qudratli kuchi'],
   ];
 
   const morphemeWords: Array<[string, string, string, string]> = [
@@ -654,36 +654,36 @@ function generateUzbekGrades56(): QuestionItem[] {
     ['Bosh kelishik', '— (nol qo‘shimcha)', 'Kitob javonda turibdi.', 'kim? nima?'],
     ['Qaratqich kelishigi', '-ning', 'O‘quvchining daftari toza.', 'kimning? nimaning?'],
     ['Tushum kelishigi', '-ni', 'Men qiziqarli kitobni o‘qidim.', 'kimni? nimani?'],
-    ['Jo‘nalish kelishigi', '-ga / -ka / -qa', 'Ertaga maktabga boramiz.', 'kimga? nimaga? qayerga?'],
-    ['O‘rin-payt kelishigi', '-da', 'Sinfda dars boshlandi.', 'kimda? nimada? qayerda?'],
-    ['Chiqish kelishigi', '-dan', 'Kutubxonadan yangi kitob oldik.', 'kimdan? nimadan? qayerdan?'],
+    ['Jo‘nalish kelishigi', '-ga / -ka / -qa', 'Ertaga maktabga boramiz.', 'kimga? nimaga?'],
+    ['O‘rin-payt kelishigi', '-da', 'Sinfda dars boshlandi.', 'kimda? nimada?'],
+    ['Chiqish kelishigi', '-dan', 'Kutubxonadan yangi kitob oldik.', 'kimdan? nimadan?'],
   ];
 
   const adjPairs: Array<[string, string, string, string]> = [
     ['baland', 'balandroq', 'eng baland', 'balandgina'],
     ['chiroyli', 'chiroyliroq', 'eng chiroyli', 'chiroyligina'],
     ['katta', 'kattaroq', 'juda katta', 'kattagina'],
-    ['yashil', 'yashilroq', 'tim yashil', 'yashilroq/yashilgina'],
+    ['yashil', 'yashilroq', 'tim yashil', 'yashilgina'],
     ['qizil', 'qizilroq', 'qip-qizil', 'qizg‘ish'],
     ['sariq', 'sarg‘ishroq', 'sap-sariq', 'sarg‘ish'],
     ['oq', 'oqroq', 'oppoq', 'oqish'],
     ['qora', 'qoraroq', 'qop-qora', 'qoramtir'],
-    ['shirin', 'shirinroq', 'nihoyatda shirin', 'shiringina'],
+    ['shirin', 'shirinroq', 'eng shirin', 'shiringina'],
     ['tez', 'tezroq', 'juda tez', 'tezgina'],
-    ['issiq', 'issiqroq', 'juda issiq', 'issiqqa yaqin / iliqroq'],
-    ['sovuq', 'sovuqroq', 'qahraton sovuq', 'sovuqgina'],
+    ['issiq', 'issiqroq', 'juda issiq', 'iliqroq'],
+    ['sovuq', 'sovuqroq', 'eng sovuq', 'sovuqgina'],
     ['uzun', 'uzunroq', 'eng uzun', 'uzungina'],
     ['keng', 'kengroq', 'juda keng', 'kenggina'],
     ['pok', 'pokroq', 'eng pok', 'pokiza'],
   ];
 
   const lit6Items: Array<[string, string, string]> = [
-    ['«Go‘ro‘g‘lining tug‘ilishi»', 'Xalq qahramonlik dostoni', 'Mardlik, el-yurt himoyasi va adolat tarannumi'],
-    ['«Ravshan» dostoni', '«Go‘ro‘g‘li» turkumi', 'Sevgi, sadoqat va aql-idrok kuchi'],
-    ['«Malika ayyor»', '«Go‘ro‘g‘li» turkumi', 'Avazxonning jasorati va tadbirkorligi'],
-    ['Nosiruddin Rabg‘uziy', '«Qisas ul-anbiyo»', 'XIV asr nasriy yodgorligi, ibratli hikoyatlar'],
-    ['Zahiriddin Muhammad Bobur', '«Tole yo‘qi jonimg‘a balolig‘ bo‘ldi...»', 'Vatan sog‘inchi va hayot sinovlari tasviri'],
-    ['Zahiriddin Muhammad Bobur', '«Boburnoma»', 'Tarixiy-badiiy memuar, tabiat va xalqlar tasviri'],
+    ['Xalq dostoni', '«Go‘ro‘g‘lining tug‘ilishi»', 'Mardlik, el-yurt himoyasi va adolat tarannumi'],
+    ['«Go‘ro‘g‘li» turkumi', '«Ravshan» dostoni', 'Sevgi, sadoqat va aql-idrok kuchi'],
+    ['«Go‘ro‘g‘li» turkumi', '«Malika ayyor»', 'Avazxonning jasorati va tadbirkorligi'],
+    ['N. Rabg‘uziy', '«Qisas ul-anbiyo»', 'XIV asr nasriy yodgorligi, ibratli hikoyatlar'],
+    ['Z. M. Bobur', '«Tole yo‘qi jonimg‘a balolig‘ bo‘ldi...»', 'Vatan sog‘inchi va hayot sinovlari tasviri'],
+    ['Z. M. Bobur', '«Boburnoma»', 'Tarixiy-badiiy memuar, tabiat va xalqlar tasviri'],
     ['Abdulla Qahhor', '«Bemor»', 'Sotiboldining nochorligi va zamon fojiasi'],
     ['Abdulla Qahhor', '«O‘g‘ri»', 'Qobil boboning chorasizligi va hajviy tanqid'],
     ['Abdulla Qahhor', '«Anor»', 'Turobjon oilasidagi hayot qiyinchiliklari'],
@@ -824,8 +824,8 @@ function generateUzbekGrades56(): QuestionItem[] {
       q: `«${word}» so‘zining omonimlik (shakldoshlik) ma’nolari qaysi javobda to‘g‘ri ko‘rsatilgan?`,
       opts: make4UniqueOpts(meaning, [
         wrong,
-        `Uning shakldosh ma’nosi yo‘q`,
-        `Faqat sifat turkumiga kiradi`,
+        'Bu so‘zda shakldosh ma’no yo‘q',
+        'Faqat bitta ma’noda qo‘llanadi',
       ]),
       answer: 0,
       explain: `«${word}» omonim so‘z bo‘lib, ${meaning} kabi turli ma’nolarni bildiradi.`,
@@ -1028,8 +1028,8 @@ function generateUzbekGrades56(): QuestionItem[] {
       explain: `Qiyosiy daraja -roq qo‘shimchasi bilan yasaladi: ${comp}.`,
     });
   }
-  const properNouns = ['Amir Temur', 'Toshkent', 'Sirdaryo', 'Zafar', 'Zarafshon', 'O‘zbekiston', 'Farg‘ona', 'Navoiy', 'Bobur', 'Chimyontog‘'];
-  const commonNouns = ['shahar', 'daryo', 'o‘quvchi', 'daraxt', 'tog‘', 'gul', 'daftar', 'ko‘prik', 'maktab', 'bog‘'];
+  const properNouns = ['Amir Temur', 'Toshkent', 'Sirdaryo', 'Zafarbek', 'Zarafshon', 'Buxoro', 'Farg‘ona', 'Navoiy', 'Samarqand', 'Chimyontog‘'];
+  const commonNouns = ['shahar', 'daryo', 'o‘quvchi', 'daraxt', 'qishloq', 'ko‘cha', 'daftar', 'ko‘prik', 'maktab', 'vodiy'];
   for (let i = 0; i < properNouns.length; i++) {
     const prop = properNouns[i];
     const c1 = commonNouns[i];
@@ -1227,15 +1227,15 @@ function generateUzbekGrades56(): QuestionItem[] {
     ['-dosh (sinfdosh)', 'So‘z yasovchi qo‘shimcha'],
     ['-bon (bog‘bon)', 'So‘z yasovchi qo‘shimcha'],
     ['-kor (paxtakor)', 'So‘z yasovchi qo‘shimcha'],
-    ['-lar (kitoblar)', 'Lug‘aviy shakl yasovchi qo‘shimcha'],
-    ['-roq (balandroq)', 'Lug‘aviy shakl yasovchi qo‘shimcha'],
-    ['-gina (olmagina)', 'Lug‘aviy shakl yasovchi qo‘shimcha'],
-    ['-ning (do‘stning)', 'So‘z o‘zgartiruvchi (kelishik) qo‘shimcha'],
-    ['-da (uyimizda)', 'So‘z o‘zgartiruvchi (kelishik) qo‘shimcha'],
-    ['-imiz (maktabimiz)', 'So‘z o‘zgartiruvchi (egalik) qo‘shimcha'],
-    ['-di (bordi)', 'So‘z o‘zgartiruvchi / shaxs-zamon qo‘shimchasi'],
-    ['be- (bexabar)', 'So‘z yasovchi old qo‘shimcha'],
-    ['ser- (serhosil)', 'So‘z yasovchi old qo‘shimcha'],
+    ['-lar (kitoblar)', 'Shakl yasovchi qo‘shimcha'],
+    ['-roq (balandroq)', 'Shakl yasovchi qo‘shimcha'],
+    ['-gina (olmagina)', 'Shakl yasovchi qo‘shimcha'],
+    ['-ning (do‘stning)', 'Kelishik qo‘shimchasi'],
+    ['-da (uyimizda)', 'Kelishik qo‘shimchasi'],
+    ['-imiz (maktabimiz)', 'Egalik qo‘shimchasi'],
+    ['-di (bordi)', 'Shaxs-zamon qo‘shimchasi'],
+    ['be- (bexabar)', 'Old yasovchi qo‘shimcha'],
+    ['ser- (serhosil)', 'Old yasovchi qo‘shimcha'],
   ];
   for (let i = 0; i < affixes.length; i++) {
     const [afx, kind] = affixes[i];
@@ -1245,8 +1245,8 @@ function generateUzbekGrades56(): QuestionItem[] {
       difficulty: 'medium',
       q: `«${afx}» qo‘shimchasi vazifasiga ko‘ra qaysi turga kiradi?`,
       opts: make4UniqueOpts(kind, [
-        kind === 'So‘z yasovchi qo‘shimcha' ? 'Lug‘aviy shakl yasovchi qo‘shimcha' : 'So‘z yasovchi qo‘shimcha',
-        kind === 'So‘z o‘zgartiruvchi (kelishik) qo‘shimcha' ? 'Old qo‘shimcha (prefiks)' : 'So‘z o‘zgartiruvchi (kelishik) qo‘shimcha',
+        kind === 'So‘z yasovchi qo‘shimcha' ? 'Shakl yasovchi qo‘shimcha' : 'So‘z yasovchi qo‘shimcha',
+        kind === 'Kelishik qo‘shimchasi' ? 'Old yasovchi qo‘shimcha' : 'Kelishik qo‘shimchasi',
         'Yordamchi bog‘lovchi',
       ]),
       answer: 0,
@@ -1287,19 +1287,19 @@ function generateUzbekGrades56(): QuestionItem[] {
   for (let i = 0; i < jonalishWords.length; i++) {
     const [stem, target] = jonalishWords[i];
     const rule = stem.endsWith('q')
-      ? 'jarangsiz -q tovushi ta’sirida -qa qo‘shilgan'
+      ? '-q tovushidan keyin -qa qo‘shilgan'
       : stem.endsWith('k')
-        ? 'jarangsiz -k tovushi ta’sirida -ka qo‘shilgan'
-        : 'jarangli yoki boshqa tovushlardan keyin -ga qo‘shilgan';
+        ? '-k tovushidan keyin -ka qo‘shilgan'
+        : 'jarangli tovushdan so‘ng -ga kelgan';
     out.push({
       id: nextId('6', 'hard'),
       topic: t6o2,
       difficulty: 'hard',
       q: `«${target}» so‘zidagi tovush moslashuvi (imlo qoidasi) nima bilan izohlanadi?`,
       opts: make4UniqueOpts(rule, [
-        'Unli tovush tushishi sodir bo‘lgan',
-        'Qaratqich kelishigi qo‘shilgan',
-        'Egalik qo‘shimchasi tushib qolgan',
+        'o‘zakdagi unli tovush tushib qolgan',
+        'qaratqich kelishigi qo‘shimchasi bor',
+        'egalik qo‘shimchasi tushib qolgan',
       ]),
       answer: 0,
       explain: `«${stem}» asosiga jo‘nalish kelishigi qo‘shilganda ${rule}.`,
@@ -1341,10 +1341,10 @@ function generateUzbekGrades56(): QuestionItem[] {
     });
   }
   const compoundWords: Array<[string, string]> = [
-    ['ko‘zoynak', 'Qo‘shma so‘z (ikki asosning qo‘shilishidan)'],
-    ['gulbeor', 'Qo‘shma so‘z (ikki asosning qo‘shilishidan)'],
-    ['toshbaqa', 'Qo‘shma so‘z (ikki asosning qo‘shilishidan)'],
-    ['belbog‘', 'Qo‘shma so‘z (ikki asosning qo‘shilishidan)'],
+    ['ko‘zoynak', 'Qo‘shma so‘z'],
+    ['gulbeor', 'Qo‘shma so‘z'],
+    ['toshbaqa', 'Qo‘shma so‘z'],
+    ['belbog‘', 'Qo‘shma so‘z'],
     ['ochiq-oydin', 'Juft so‘z'],
     ['katta-kichik', 'Juft so‘z'],
     ['ota-ona', 'Juft so‘z'],
@@ -1352,10 +1352,10 @@ function generateUzbekGrades56(): QuestionItem[] {
     ['asta-sekin', 'Juft so‘z'],
     ['tez-tez', 'Takroriy so‘z'],
     ['sog‘-salomat', 'Juft so‘z'],
-    ['o‘rinbosar', 'Qo‘shma so‘z (ikki asosning qo‘shilishidan)'],
-    ['qaynota', 'Qo‘shma so‘z (ikki asosning qo‘shilishidan)'],
-    ['temiryo‘l', 'Qo‘shma so‘z (ikki asosning qo‘shilishidan)'],
-    ['birpasda', 'Qo‘shma so‘z (ikki asosning qo‘shilishidan)'],
+    ['o‘rinbosar', 'Qo‘shma so‘z'],
+    ['qaynota', 'Qo‘shma so‘z'],
+    ['temiryo‘l', 'Qo‘shma so‘z'],
+    ['birpasda', 'Qo‘shma so‘z'],
   ];
   for (let i = 0; i < compoundWords.length; i++) {
     const [cw, ctype] = compoundWords[i];
@@ -1365,12 +1365,12 @@ function generateUzbekGrades56(): QuestionItem[] {
       difficulty: 'hard',
       q: `«${cw}» so‘zining tuzilishiga ko‘ra turini aniqlang:`,
       opts: make4UniqueOpts(ctype, [
-        ctype.startsWith('Qo‘shma') ? 'Juft so‘z' : 'Qo‘shma so‘z (ikki asosning qo‘shilishidan)',
+        ctype === 'Qo‘shma so‘z' ? 'Juft so‘z' : 'Qo‘shma so‘z',
         ctype === 'Takroriy so‘z' ? 'Sodda tub so‘z' : 'Takroriy so‘z',
         'Sodda tub so‘z',
       ]),
       answer: 0,
-      explain: `«${cw}» — ${ctype.toLowerCase()}.`,
+      explain: `«${cw}» — ${ctype.toLowerCase()} (qo‘shma so‘z ikki asosning qo‘shilishidan yasaladi).`,
     });
   }
   for (let i = 0; i < possessiveNouns.length; i++) {
@@ -1426,15 +1426,15 @@ function generateHistoryGrades56(): QuestionItem[] {
     ['Tosh, metall va sopoldagi qadimiy yozuvlarni o‘rganadigan fan qaysi?', 'Epigrafika', ['Numizmatika', 'Botanika', 'Zoologiya']],
     ['Xalqlarning kelib chiqishi, turmushi va urf-odatlarini o‘rganuvchi fan qaysi?', 'Etnografiya', ['Astronomiya', 'Fizika', 'Xronologiya']],
     ['Tarixiy voqealar ketma-ketligi va sanalarini o‘rganuvchi fan qaysi?', 'Xronologiya', ['Numizmatika', 'Paleontologiya', 'Geografiya']],
-    ['Qadimgi dunyoning 7 mo‘jizasidan hozirgacha saqlanib qolgan yagona obida qaysi?', 'Misr ehromlari (Xeops piramidasi)', ['Bobil osma bog‘lari', 'Rodos haykali', 'Iskandariya mayog‘i']],
+    ['Qadimgi dunyoning 7 mo‘jizasidan hozirgacha saqlanib qolgan yagona obida qaysi?', 'Xeops piramidasi', ['Bobil osma bog‘lari', 'Rodos haykali', 'Iskandariya mayog‘i']],
     ['Qadimgi dunyoning 7 mo‘jizasidan dengizchilarga yo‘l ko‘rsatish uchun qurilgan inshoot qaysi?', 'Iskandariya mayog‘i', ['Galikarnas maqbarasi', 'Artemida ibodatxonasi', 'Zevs haykali']],
-    ['Bobil osma bog‘lari qaysi shoh davrida barpo etilgan deb hisoblanadi?', 'Navuxodonosor II', ['Xeops', 'Perikl', 'Romul']],
+    ['Bobil osma bog‘lari qaysi shoh davrida barpo etilgan deb hisoblanadi?', 'Navuxodonosor II', ['Ramses Ikkinchi', 'Yuliy Sezar', 'Imperator Avgust']],
     ['Qadimgi yunon afsonalaridagi Zevsning oltin va fil suyagidan yasalgan ulkan haykali qayerda joylashgan edi?', 'Olimpiyada', ['Memfisda', 'Bobilda', 'Samarqandda']],
-    ['Qadimgi dunyoda kemalar o‘tadigan port ustida qad rostlagan bronza haykal qaysi?', 'Rodos haykali (Gelios)', ['Xeops ehromi', 'Partenon', 'Kolizey']],
+    ['Qadimgi dunyoda kemalar o‘tadigan port ustida qad rostlagan bronza haykal qaysi?', 'Rodos haykali', ['Xeops ehromi', 'Partenon ma’badi', 'Kolizey arenasi']],
     ['Qadimiy yilnomalar, qo‘lyozmalar va hujjatlar qanday tarixiy manbalarga kiradi?', 'Yozma manbalarga', ['Moddiy manbalarga', 'Etnografik manbalarga', 'Tabiiy manbalarga']],
     ['Qadimgi ajdodlar yashagan g‘orlar, sopol ko‘zalar va temir pichoqlar qanday manba hisoblanadi?', 'Moddiy manbalar', ['Yozma manbalar', 'Bosma manbalar', 'Raqamli manbalar']],
     ['Bir mingyillik necha asrga teng?', '10 asrga', ['100 asrga', '5 asrga', '1000 asrga']],
-    ['Xalq og‘zaki ijodi — doston, rivoyat va afsonalar qanday manbalar guruhiga kiradi?', 'Og‘zaki (etnografik) manbalarga', ['Tangashunoslik manbalariga', 'Sun’iy manbalarga', 'Astronomik manbalarga']],
+    ['Xalq og‘zaki ijodi — doston, rivoyat va afsonalar qanday manbalar guruhiga kiradi?', 'Og‘zaki manbalarga', ['Tangashunoslik manbalariga', 'Sun’iy manbalarga', 'Astronomik manbalarga']],
   ];
 
   const hist5q2Facts: Array<[string, string, string[]]> = [
@@ -1444,48 +1444,48 @@ function generateHistoryGrades56(): QuestionItem[] {
     ['Miloddan avvalgi 329–327-yillarda Makedoniyalik Iskandarga qarshi ozodlik kurashiga boshchilik qilgan sug‘d sarkardasi kim?', 'Spitamen', ['Shiroq', 'Kir II', 'Arsak']],
     ['Xitoydan O‘rta Osiyo orqali O‘rta dengiz sohillarigacha cho‘zilgan qadimgi savdo yo‘li qanday atalgan?', 'Buyuk Ipak yo‘li', ['Qizil dengiz yo‘li', 'Shimoliy dengiz yo‘li', 'Ziravorlar bog‘i']],
     ['Buyuk Ipak yo‘li qaysi asrda shakllana boshlagan?', 'Miloddan avvalgi II asrda', ['Milodiy XV asrda', 'Milodiy X asrda', 'Miloddan avvalgi X asrda']],
-    ['Farg‘ona vodiysining qadimgi davlatchilik tarixida «samoviy tulporlari» bilan shuhrat qozongan davlat qaysi?', 'Dovon (Parkana)', ['Kushan', 'Rim', 'Xett']],
-    ['Qadimgi Xorazm va Baqtriya davlatlarining iqtisodiyotida asosiy mashg‘ulot nima bo‘lgan?', 'Sug‘orma dehqonchilik va chorvachilik', ['Okean baliqchiligi', 'Kema qurilishi', 'Temir yo‘l savdosi']],
-    ['Sirdaryoning quyi va o‘rta havzasida tashkil topgan qadimgi qudratli davlat qaysi?', 'Qang‘ davlati', ['Urartu', 'Finikiya', 'Sparta']],
+    ['Farg‘ona vodiysining qadimgi davlatchilik tarixida «samoviy tulporlari» bilan shuhrat qozongan davlat qaysi?', 'Dovon davlati', ['Kushan podsholigi', 'Qadimgi Rim', 'Xett davlati']],
+    ['Qadimgi Xorazm va Baqtriya davlatlarining iqtisodiyotida asosiy mashg‘ulot nima bo‘lgan?', 'Dehqonchilik va chorvachilik', ['Okean baliqchiligi va ov', 'Kema qurilishi va savdo', 'Temir yo‘l va fabrikalar']],
+    ['Sirdaryoning quyi va o‘rta havzasida tashkil topgan qadimgi qudratli davlat qaysi?', 'Qang‘', ['Urartu', 'Finikiya', 'Sparta']],
     ['Amudaryoning quyi oqimida joylashgan qadimiy o‘troq dehqonchilik markazi va ilk davlat qaysi?', 'Qadimgi Xorazm', ['Assuriya', 'Bobil', 'Makedoniya']],
-    ['Surxondaryo va Shimoliy Afg‘oniston hududini egallagan qadimgi davlat qaysi?', 'Qadimgi Baqtriya', ['Xorazm', 'Dovon', 'Qang‘']],
-    ['Zarafshon va Qashqadaryo vohalarida joylashgan qadimgi tarixiy o‘lka qaysi?', 'So‘g‘diyona', ['Urartu', 'Bobil', 'Lidiya']],
-    ['Orol dengizi va Amudaryoning quyi oqimi atroflarida yashagan qadimgi ko‘chmanchi qabilalar qanday atalgan?', 'Massagetlar va saklar', ['Vikinglar', 'Keltlar', 'Normannlar']],
+    ['Surxondaryo va Shimoliy Afg‘oniston hududini egallagan qadimgi davlat qaysi?', 'Baqtriya', ['Xorazm', 'Dovon', 'Qang‘']],
+    ['Zarafshon va Qashqadaryo vohalarida joylashgan qadimgi tarixiy o‘lka qaysi?', 'So‘g‘diyona', ['Assuriya', 'Finikiya', 'Makedoniya']],
+    ['Orol dengizi va Amudaryoning quyi oqimi atroflarida yashagan qadimgi ko‘chmanchi qabilalar qanday atalgan?', 'Massagetlar va saklar', ['German va kelt qabilalari', 'Viking va normannlar', 'Slavyan va got qabilalari']],
     ['Buyuk Ipak yo‘lining ilk elchilik va savdo aloqalarini o‘rnatishda muhim rol o‘ynagan xitoylik sayyoh kim?', 'Chjan Syan', ['Marko Polo', 'Gerodot', 'Strabon']],
-    ['Makedoniyalik Iskandar O‘rta Osiyoga yurish qilganida Maroqanda (Samarqand) qaysi o‘lkaning markazi edi?', 'So‘g‘diyonaning', ['Dovonning', 'Xorazmning', 'Chochning']],
+    ['Makedoniyalik Iskandar O‘rta Osiyoga yurish qilganida Maroqanda (Samarqand) qaysi o‘lkaning markazi edi?', 'So‘g‘diyona', ['Farg‘ona', 'Xorazm', 'Baqtriya']],
   ];
 
   const hist6q1Facts: Array<[string, string, string[]]> = [
     ['O‘zbekiston hududida eng qadimgi tosh qurollar topilgan Farg‘ona vodiysidagi g‘or manzilgohi qaysi?', 'Selung‘ur', ['Afrosiyob', 'Tuproqqal’a', 'Maroqanda']],
     ['Surxondaryodagi neandertal odam bolasi qoldig‘i topilgan mashhur g‘or qaysi?', 'Teshiktosh', ['Zarautsoy', 'Sopolli', 'Ko‘zaliqir']],
     ['Hisor tizmasi etaklarida qadimgi ovchilar chizgan qoyatosh rasmlari saqlangan manzilgoh qaysi?', 'Zarautsoy', ['Obishir', 'Zamonbobo', 'Sopollitepa']],
-    ['Insoniyat tarixidagi eng birinchi o‘zlashtirilgan metall qaysi?', 'Mis (Eneolit — mis-tosh asri)', ['Alyuminiy', 'Temir', 'Titan']],
+    ['Insoniyat tarixidagi eng birinchi o‘zlashtirilgan metall qaysi?', 'Mis', ['Alyuminiy', 'Temir', 'Titan']],
     ['O‘rta tosh asri — mezolit davrining eng muhim ixtirosi nima bo‘lgan?', 'O‘q va kamon', ['Bug‘ dvigateli', 'Kompas', 'Qog‘oz']],
-    ['Yangi tosh asri — neolit davrida ro‘y bergan tub burilish nima deb ataladi?', 'O‘zlashtiruvchi xo‘jalikdan ishlab chiqaruvchi xo‘jalikka (dehqonchilik va chorvachilikka) o‘tish', ['Temir yo‘l qurilishi', 'Dengiz savdosi', 'Matbaachilik']],
+    ['Yangi tosh asri — neolit davrida ro‘y bergan tub burilish nima deb ataladi?', 'Ishlab chiqarish xo‘jaligi', ['Temir yo‘l va parovoz qurilishi', 'Okean orti savdosi ochilishi', 'Kitob bosish matbaachiligi']],
     ['Qadimgi Misr sivilizatsiyasi qaysi daryo bo‘yida vujudga kelgan?', 'Nil daryosi', ['Frot daryosi', 'Gang daryosi', 'Sirdaryo']],
     ['Qadimgi Misr hukmdorlari qanday unvon bilan atalgan?', 'Fir’avn', ['Imperator', 'Sulton', 'Shohanshoh']],
-    ['Qadimgi Misrda rasm-belgilardan iborat yozuv tizimi qanday nomlangan?', 'Iyeroglif yozuvi', ['Mixxat', 'Runa yozuvi', 'Kirillitsa']],
+    ['Qadimgi Misrda rasm-belgilardan iborat yozuv tizimi qanday nomlangan?', 'Iyeroglif', ['Mixxat', 'Runa', 'Kirillitsa']],
     ['Misrdagi eng baland va mashhur piramida qaysi fir’avn sharafiga qurilgan?', 'Xeops (Xufu)', ['Tutankhamon', 'Ramzes II', 'Menes']],
     ['Mesopotamiya («Ikki daryo oralig‘i») qaysi ikki daryo o‘rtasida joylashgan?', 'Dajla va Frot', ['Nil va Niger', 'Hind va Gang', 'Xuanxe va Yanszi']],
-    ['Mesopotamiyada loy taxtachalarga qamish qalam bilan yozilgan yozuv qanday atalgan?', 'Mixxat (klinopis)', ['Iyeroglif', 'Papirus', 'Lotin']],
-    ['Qadimgi Bobil podshohi Xammurapi nimasi bilan tarixda mashhur bo‘lgan?', 'Yozma qonunlar to‘plamini yaratgani bilan', ['Kompas ixtiro qilgani bilan', 'Ipak yo‘lini ochgani bilan', 'Piramida qurgani bilan']],
+    ['Mesopotamiyada loy taxtachalarga qamish qalam bilan yozilgan yozuv qanday atalgan?', 'Mixxat', ['Iyeroglif', 'Papirus', 'Lotin']],
+    ['Qadimgi Bobil podshohi Xammurapi nimasi bilan tarixda mashhur bo‘lgan?', 'Ilk yozma qonunlar tuzgani', ['Kompasni ixtiro qilgani', 'Ipak yo‘lini ochgani', 'Ulkan ehromlar qurgani']],
     ['Qadimgi Misrda yozuv materiali sifatida ishlatilgan qamishsimon o‘simlik nima deb atalgan?', 'Papirus', ['Pergament', 'Qog‘oz', 'Bambuk']],
     ['Yuqori va Quyi Misrni birlashtirib, birinchi yagona davlat tuzgan fir’avn kim?', 'Menes (Mina)', ['Tutankhamon', 'Xammurapi', 'Ashoka']],
   ];
 
   const hist6q2Facts: Array<[string, string, string[]]> = [
     ['Qadimgi Hindiston sivilizatsiyasi qaysi daryolar havzasida shakllangan?', 'Hind va Gang daryolari', ['Dajla va Frot', 'Nil va Kongo', 'Amudaryo va Sirdaryo']],
-    ['Qadimgi Hindistondagi Mohenjo-Daro va Xarappa shaharlari nimasi bilan mashhur?', 'Rejali ko‘chalari, g‘ishtli uylari va kanalizatsiya tizimi bilan', ['Ehromlari bilan', 'Mixxat kutubxonasi bilan', 'Buyuk devori bilan']],
-    ['Qadimgi Hindistonda kishilarni tug‘ilishidan kelib chiqib tabaqalarga bo‘luvchi tizim qanday atalgan?', 'Kasta (varna) tizimi', ['Senat tizimi', 'Polis tizimi', 'Suyurg‘ol']],
-    ['Qadimgi Hindiston jahon madaniyatiga qaysi buyuk ixtirolarni tuhfa etgan?', 'Shaxmat o‘yini, nol va o‘nlik raqamlar tizimi', ['Porox va kompas', 'Iyeroglif va papirus', 'Beton va ritsarlik']],
+    ['Qadimgi Hindistondagi Mohenjo-Daro va Xarappa shaharlari nimasi bilan mashhur?', 'Rejali ko‘cha tizimi bilan', ['Ulkan tosh ehromlari bilan', 'Mixxat kutubxonasi bilan', 'Buyuk mudofaa devori bilan']],
+    ['Qadimgi Hindistonda kishilarni tug‘ilishidan kelib chiqib tabaqalarga bo‘luvchi tizim qanday atalgan?', 'Kasta tizimi', ['Senat tizimi', 'Polis tizimi', 'Suyurg‘ol']],
+    ['Qadimgi Hindiston jahon madaniyatiga qaysi buyuk ixtirolarni tuhfa etgan?', 'Shaxmat va o‘nlik raqamlar', ['Porox va magnit kompas', 'Iyeroglif va papirus', 'Beton va suv tegirmoni']],
     ['Miloddan avvalgi III asrda Hindistonning katta qismini birlashtirgan Maurya hukmdori kim?', 'Ashoka', ['Xammurapi', 'Sin Shixuandi', 'Doro I']],
     ['Qadimgi Xitoy sivilizatsiyasi qaysi daryolar bo‘yida rivojlangan?', 'Xuanxe va Yanszi', ['Hind va Gang', 'Dajla va Frot', 'Nil va Iordan']],
     ['Miloddan avvalgi III asrda Xitoyni yagona imperiyaga birlashtirgan birinchi imperator kim?', 'Sin Shixuandi', ['Konfutsiy', 'Ashoka', 'Kir II']],
-    ['Qadimgi Xitoyda kashf etilgan jahon ahamiyatiga ega ixtirolar qaysilar?', 'Qog‘oz, ipak, kompas va porox', ['Shaxmat va nol', 'Mixxat va g‘ildirak', 'Papirus va quyosh soati']],
+    ['Qadimgi Xitoyda kashf etilgan jahon ahamiyatiga ega ixtirolar qaysilar?', 'Qog‘oz, ipak, kompas va porox', ['Shaxmat, nol va o‘nlik raqam', 'Mixxat yozuvi va g‘ildirak', 'Papirus va quyosh taqvimi']],
     ['Ko‘chmanchi xunnlar hujumidan himoyalanish uchun Xitoyda qurilgan ulkan inshoot nima?', 'Buyuk Xitoy devori', ['Bobil minorasi', 'Piramidalar', 'Kolizey']],
     ['Qadimgi So‘g‘diyonaning bosh shahri Maroqanda hozirgi qaysi shahar o‘rnida bo‘lgan?', 'Samarqand', ['Buxoro', 'Xiva', 'Termiz']],
-    ['Surxondaryo hududidagi Qadimgi Baqtriyaga oid mashhur bronza va ilk temir davri yodgorliklari qaysilar?', 'Sopollitepa, Jarqo‘ton va Qiziltepa', ['Afrosiyob va Varaxsha', 'Tuproqqal’a va Ayozqal’a', 'Chust va Dalvarzintepa']],
-    ['Qadimgi Xorazmdagi dastlabki mustahkam qal’a-shahar yodgorligi qaysi?', 'Ko‘zaliqir va Jonbosqal’a', ['Mohenjo-Daro', 'Persepol', 'Memfis']],
+    ['Surxondaryo hududidagi Qadimgi Baqtriyaga oid mashhur bronza va ilk temir davri yodgorliklari qaysilar?', 'Sopollitepa va Jarqo‘ton', ['Afrosiyob va Varaxsha', 'Tuproqqal’a va Ayozqal’a', 'Chust va Dalvarzintepa']],
+    ['Qadimgi Xorazmdagi dastlabki mustahkam qal’a-shahar yodgorligi qaysi?', 'Ko‘zaliqir', ['Mohenjo-Daro', 'Persepol', 'Memfis']],
     ['Xorazmda III–IV asrlarda hukmdorlar qarorgohi bo‘lgan ko‘p minorali qal’a qaysi?', 'Tuproqqal’a', ['Teshiktosh', 'Selung‘ur', 'Zarautsoy']],
     ['Xitoyda odob-axloq, tartib va ustozga hurmat haqida ta’limot yaratgan mashhur donishmand kim?', 'Konfutsiy', ['Gerodot', 'Sokrat', 'Pifagor']],
     ['Miloddan avvalgi I mingyillikda Surxondaryo va Balx atrofida shakllangan yirik qadimgi davlat qaysi?', 'Baqtriya', ['Sparta', 'Kush', 'Finikiya']],
@@ -1559,43 +1559,44 @@ function generateHistoryGrades56(): QuestionItem[] {
   }
   // Additional 5-sinf easy hero/state pairs
   const heroes5: Array<[string, string]> = [
-    ['To‘maris', 'Massagetlar malikasi'], ['Shiroq', 'Sak cho‘poni'], ['Spitamen', 'Sug‘diyona sarkardasi'],
-    ['Gerodot', '«Tarix otasi»'], ['Kir II', 'Ahamoniylar shohi'], ['Doro I', 'Eron shohi'],
-    ['Makedoniyalik Iskandar', 'Yunon-makedon sarkardasi'], ['Chjan Syan', 'Xitoy elchisi'],
-    ['Avesto', 'Zardushtiylar muqaddas kitobi'], ['Xeops', 'Buyuk piramida sohibi'],
+    ['To‘maris', 'Massagetlarning jasur malikasi'], ['Shiroq', 'Vatanparvar sak cho‘poni'], ['Spitamen', 'Sug‘diyona xalq sarkardasi'],
+    ['Gerodot', 'Tarix fanining «otasi»'], ['Kir II', 'Ahamoniylar davlati shohi'], ['Doro I', 'Qadimgi Eron podshohi'],
+    ['Iskandar', 'Yunon-makedon sarkardasi'], ['Chjan Syan', 'Xitoy elchisi va sayyohi'],
+    ['Avesto', 'Zardushtiylar muqaddas kitobi'], ['Xeops', 'Buyuk Misr ehromi sohibi'],
     ['Dovon', 'Samoviy tulporlar yurti'], ['So‘g‘diyona', 'Zarafshon vohasi davlati'],
-    ['Xorazm', 'Amudaryo quyi oqimidagi davlat'], ['Baqtriya', 'Surxondaryo atrofidagi qadimgi davlat'],
-    ['Qang‘', 'Sirdaryo havzasi davlati'], ['Buyuk Ipak yo‘li', 'Xitoydan O‘rta dengizgacha savdo yo‘li'],
-    ['Numizmatika', 'Tangalarni o‘rganuvchi fan'], ['Arxeologiya', 'Qazishma ishlari fani'],
-    ['Xronologiya', 'Sanalar ketma-ketligi fani'], ['Epigrafika', 'Tosh bitiklarni o‘rganuvchi fan'],
+    ['Xorazm', 'Amudaryo quyi oqimi davlati'], ['Baqtriya', 'Surxondaryo atrofidagi davlat'],
+    ['Qang‘', 'Sirdaryo havzasi davlati'], ['Buyuk Ipak yo‘li', 'Sharq va G‘arb savdo yo‘li'],
+    ['Numizmatika', 'Qadimiy tangalarni o‘rganish'], ['Arxeologiya', 'Qazishma ishlari tarix fani'],
+    ['Xronologiya', 'Sanalar ketma-ketligi fani'], ['Epigrafika', 'Tosh bitiklarni o‘rganish'],
     ['Etnografiya', 'Xalqlar urf-odatlari fani'], ['Antropologiya', 'Qadimgi odam tuzilishi fani'],
-    ['1 asr', '100 yil'], ['1 mingyillik', '1000 yil'], ['Miloddan avvalgi', 'Iso Masih tug‘ilishidan oldingi hisob'],
-    ['Milodiy hisob', '1-yildan boshlab o‘sib boruvchi hisob'], ['Artemida ibodatxonasi', 'Efesdagi mo‘jiza'],
-    ['Galikarnas maqbarasi', '7 mo‘jizadan biri'], ['Zevs haykali', 'Olimpiyadagi mo‘jiza'],
-    ['Rodos haykali', 'Bronza haykal mo‘jiza'], ['Iskandariya mayog‘i', 'Dengiz mayog‘i mo‘jiza'],
-    ['Bobil osma bog‘lari', 'Semiramida bog‘lari'],
-    ['Marg‘iyona', 'Murghob vohasidagi qadimgi o‘lka'],
-    ['Olimpiya o‘yinlari', 'Qadimgi Yunonistonda Zevs sharafiga o‘tkazilgan musobaqa'],
-    ['Afina', 'Qadimgi Yunonistonning mashhur polis-shahri'],
-    ['Qadimgi Rim', 'Tibr daryosi bo‘yida vujudga kelgan davlat'],
-    ['Samarqand (Maroqanda)', 'Buyuk Ipak yo‘lining markaziy shahri'],
-    ['Buxoro', 'Ipak yo‘lidagi qadimgi savdo va hunarmandchilik shahri'],
-    ['Karvonsaroy', 'Ipak yo‘li savdogarlari tunab o‘tadigan bekat'],
-    ['Kir II ga qarshi jang', 'M.a. 530-yilgi massagetlar g‘alabasi'],
-    ['Behistun bitiktoshi', 'Eron shohi Doro I davriga oid qoyatosh yozuvi'],
+    ['Bir asr', 'Yuz yillik tarixiy davr'], ['Mingyillik', 'O‘n asrlik tarixiy davr'], ['Milodgacha', 'Milodiy 1-yildan oldingi hisob'],
+    ['Milodiy hisob', '1-yildan boshlangan hisob'], ['Artemida ma’badi', 'Efesdagi mashhur obida'],
+    ['Galikarnas qabri', 'Dunyoning yetti mo‘jizasi'], ['Zevs haykali', 'Olimpiyadagi oltin haykal'],
+    ['Rodos haykali', 'Port ustidagi bronza haykal'], ['Faros mayog‘i', 'Iskandariyadagi dengiz mayog‘i'],
+    ['Bobil bog‘lari', 'Qadimgi Semiramida bog‘lari'],
+    ['Marg‘iyona', 'Murg‘ob vohasidagi qadimgi o‘lka'],
+    ['Olimpiya o‘yini', 'Yunonistondagi Zevs musobaqasi'],
+    ['Afina polisi', 'Yunonistonning mashhur shahri'],
+    ['Qadimgi Rim', 'Tibr bo‘yida tuzilgan davlat'],
+    ['Maroqanda', 'Ipak yo‘li markaziy shahri'],
+    ['Buxoro shahri', 'Ipak yo‘lidagi savdo markazi'],
+    ['Karvonsaroy', 'Savdogarlar tunab o‘tadigan joy'],
+    ['Massaget jangi', 'M.a. 530-yilgi buyuk g‘alaba'],
+    ['Behistun', 'Doro I davri qoyatosh bitigi'],
   ];
+  const heroes5Sorted = [...heroes5].sort((a, b) => a[0].length - b[0].length);
   for (let i = 0; i < heroes5.length; i++) {
     const [name, desc] = heroes5[i];
+    const sIdx = heroes5Sorted.findIndex((h) => h[0] === name);
+    const nearWrongs = [1, 2, -1, 3, -2]
+      .map((off) => heroes5Sorted[(sIdx + off + heroes5Sorted.length) % heroes5Sorted.length][0])
+      .filter((n) => n !== name);
     out.push({
       id: nextId('5', 'easy'),
       topic: i % 2 === 0 ? t5q2 : t5q1,
       difficulty: 'easy',
       q: `Tarixiy atama yoki shaxsni aniqlang: «${desc}»`,
-      opts: make4UniqueOpts(name, [
-        heroes5[(i + 3) % heroes5.length][0],
-        heroes5[(i + 7) % heroes5.length][0],
-        heroes5[(i + 11) % heroes5.length][0],
-      ]),
+      opts: make4UniqueOpts(name, nearWrongs.slice(0, 3)),
       answer: 0,
       explain: `«${desc}» ta’rifi aynan «${name}»ga tegishli.`,
     });
@@ -1735,19 +1736,19 @@ function generateHistoryGrades56(): QuestionItem[] {
     });
   }
   const civItems: Array<[string, string, string]> = [
-    ['Qadimgi Misr', 'Nil daryosi', 'Iyeroglif va piramidalar'],
-    ['Mesopotamiya (Shumer-Bobil)', 'Dajla va Frot daryolari', 'Mixxat yozuvi va Xammurapi qonunlari'],
-    ['Qadimgi Hindiston', 'Hind va Gang daryolari', 'Mohenjo-Daro, shaxmat va o‘nlik raqamlar'],
-    ['Qadimgi Xitoy', 'Xuanxe va Yanszi daryolari', 'Qog‘oz, ipak, kompas, porox va Buyuk devor'],
-    ['Qadimgi Baqtriya', 'Amudaryo yuqori oqimi va Surxondaryo', 'Sopollitepa, Jarqo‘ton, Qiziltepa'],
-    ['Qadimgi So‘g‘diyona', 'Zarafshon va Qashqadaryo vohasi', 'Afrosiyob (Maroqanda) shahri'],
-    ['Qadimgi Xorazm', 'Amudaryo quyi oqimi', 'Ko‘zaliqir, Jonbosqal’a, Tuproqqal’a'],
-    ['Paleolit (ilk tosh asri)', 'Selung‘ur va Teshiktosh g‘orlari', 'Dag‘al tosh qurollar va olovdan foydalanish'],
-    ['Mezolit (o‘rta tosh asri)', 'Obishir va Qo‘shilish', 'O‘q va kamon ixtirosi, mikrolitlar'],
-    ['Neolit (yangi tosh asri)', 'Joytun va Kaltaminor', 'Sopolchilik, to‘quvchilik, dehqonchilik boshlanishi'],
-    ['Eneolit (mis-tosh asri)', 'Zamonbobo', 'Birinchi metall — misdan qurol yasash'],
-    ['Bronza asri', 'Sopollitepa va Chust', 'Mis va qalay qotishmasidan qurollar, ilk shaharlar'],
-    ['Temir asri', 'M.a. I mingyillik boshlari', 'Mustahkam temir qurollar va davlatlar yuksalishi'],
+    ['Qadimgi Misr', 'Nil daryosi bo‘yi', 'Iyeroglif va piramidalar'],
+    ['Mesopotamiya', 'Dajla va Frot bo‘yi', 'Mixxat yozuvi va Xammurapi qonuni'],
+    ['Hindiston', 'Hind va Gang havzasi', 'Mohenjo-Daro, shaxmat va o‘nlik raqam'],
+    ['Qadimgi Xitoy', 'Xuanxe va Yanszi bo‘yi', 'Qog‘oz, ipak, kompas va Buyuk devor'],
+    ['Baqtriya', 'Surxondaryo vohasi', 'Sopollitepa, Jarqo‘ton, Qiziltepa'],
+    ['So‘g‘diyona', 'Zarafshon vohasi', 'Afrosiyob (Maroqanda) shahri'],
+    ['Xorazm', 'Amudaryo quyi oqimi', 'Ko‘zaliqir, Jonbosqal’a, Tuproqqal’a'],
+    ['Paleolit davri', 'Selung‘ur va Teshiktosh', 'Dag‘al tosh qurollar va olov yoqish'],
+    ['Mezolit davri', 'Obishir va Qo‘shilish', 'O‘q-kamon ixtirosi va mikrolitlar'],
+    ['Neolit davri', 'Joytun va Kaltaminor', 'Sopolchilik, to‘quvchilik va dehqonchilik'],
+    ['Eneolit davri', 'Zamonbobo manzilgohi', 'Birinchi metall — misdan qurol yasash'],
+    ['Bronza asri', 'Sopollitepa va Chust', 'Bronza qurollar va ilk shaharlar'],
+    ['Temir asri', 'M.a. I mingyillik', 'Mustahkam temir qurollar davri'],
   ];
   for (let i = 0; i < civItems.length; i++) {
     const [civ, place, trait] = civItems[i];
@@ -1779,21 +1780,21 @@ function generateHistoryGrades56(): QuestionItem[] {
     });
   }
   const extraHist6Terms: Array<[string, string]> = [
-    ['Fir’avn', 'Qadimgi Misr hukmdori'], ['Papirus', 'Misr yozuv qamishi'], ['Sfinks', 'Arslon tanali inson boshli haykal'],
-    ['Mumiyo', 'Maxsus saqlangan jasad'], ['Zikkurat', 'Mesopotamiya pog‘onali ibodatxonasi'], ['Gilgamish', 'Shumer dostoni qahramoni'],
-    ['Kasta', 'Hindiston ijtimoiy tabaqalari'], ['Braxmanlar', 'Hindiston oliy ruhoniylari'], ['Kshatriylar', 'Hindiston jangchilar tabaqasi'],
-    ['Konfutsiylik', 'Xitoy axloqiy-falsafiy ta’limoti'], ['Terrakota armiyasi', 'Sin Shixuandi maqbarasidagi sopol qo‘shin'], ['Piktogramma', 'Rasmli yozuv belgisi'],
-    ['Neandertal', 'Teshiktoshdan topilgan qadimgi odam turi'], ['Kromanyon', 'Zamonaviy qiyofadagi ilk aqlli odam'], ['Urug‘ jamoasi', 'Qon-qarindoshlar jamoasi'],
-    ['Ona urug‘i (Matriarxat)', 'Ayol mehnati ustuvor bo‘lgan davr'], ['Ota urug‘i (Patriarxat)', 'Dehqonchilik va chorvachilikda erkaklar yetakchiligi'], ['Mikrolit', 'Mezolit davri mayda tosh qurollari'],
-    ['Sopolli madaniyati', 'Baqtriyadagi bronza davri madaniyati'], ['Afrosiyob', 'Qadimgi Samarqand (Maroqanda) xarobasi'], ['Ko‘zaliqir', 'Qadimgi Xorazm qal’asi'],
-    ['Xammurapi qonunlari', 'Bobil adliya yodgorligi'], ['Xeops piramidasi', 'Gizadagi eng baland ehrom'], ['Ramzes II', 'Mashhur Misr fir’avni'],
-    ['Ashoka', 'Maurya imperiyasi hukmdori'], ['Xarappa', 'Hind vodiysidagi qadimgi shahar'], ['Mohenjo-Daro', 'Rejali qadimgi hind shahri'],
-    ['Ipak ishlab chiqarish', 'Qadimgi Xitoyning sir saqlangan hunari'], ['Kompas (qoshiqsimon)', 'Xitoyliklar yaratgan yo‘l ko‘rsatkich'], ['Qog‘oz (Say Lun)', 'Xitoyda ixtiro qilingan yozuv ashyosi'],
-    ['Kaltaminor madaniyati', 'Xorazm hududidagi neolit davri madaniyati'], ['Joytun madaniyati', 'O‘rta Osiyodagi ilk dehqonchilik manzilgohi'], ['Obishir g‘ori', 'Farg‘ona vodiysidagi mezolit davri makoni'],
-    ['Chust madaniyati', 'Farg‘onadagi so‘nggi bronza davri dehqonchilik yodgorligi'], ['Totemizm', 'Urug‘ning muayyan hayvon yoki o‘simlikka sig‘inishi'], ['Animizm', 'Tabiat jismlarida ruh borligiga ishonish e’tiqodi'],
-    ['Fetishizm', 'Jonsiz buyumlarning sehrli kuchiga ishonish'], ['Shumer shahar-davlatlari', 'Mesopotamiyadagi Ur, Uruk va Lagash shaharlari'], ['Memfis', 'Birinchi birlashgan Qadimgi Misr poytaxti'],
-    ['Fiva', 'Yangi podsholik davridagi Qadimgi Misr poytaxti'], ['Chandragupta', 'Hindistonda Maurya sulolasi asoschisi'], ['Qiziltepa', 'Baqtriyadagi ilk temir davri shahar xarobasi'],
-    ['Jarqo‘ton', 'Surxondaryodagi qadimgi ibodatxona va shahar yodgorligi'], ['Xat yozish uslubi — iyeratika', 'Misrda papirusga tez yozish shakli'],
+    ['Fir’avn', 'Qadimgi Misr davlati hukmdori'], ['Papirus', 'Misr yozuv materiali — qamish'], ['Sfinks', 'Arslon tanali inson boshli haykal'],
+    ['Mumiyo', 'Maxsus usulda saqlangan jasad'], ['Zikkurat', 'Mesopotamiya pog‘onali ibodatxonasi'], ['Gilgamish', 'Qadimgi Shumer dostoni qahramoni'],
+    ['Kasta', 'Hindiston ijtimoiy tabaqalari tizimi'], ['Braxmanlar', 'Hindiston oliy ruhoniylar tabaqasi'], ['Kshatriylar', 'Hindiston harbiy jangchilar tabaqasi'],
+    ['Konfutsiylik', 'Xitoy axloqiy-falsafiy ta’limoti'], ['Terrakota', 'Sin Shixuandi maqbarasidagi qo‘shin'], ['Piktogramma', 'Qadimgi rasmli yozuv belgisi'],
+    ['Neandertal', 'Teshiktoshdan topilgan qadimgi odam'], ['Kromanyon', 'Zamonaviy qiyofadagi ilk aqlli odam'], ['Urug‘ jamoasi', 'Qon-qarindosh kishilar jamoasi'],
+    ['Matriarxat', 'Ona urug‘i ustuvor bo‘lgan davr'], ['Patriarxat', 'Ota urug‘i yetakchiligi davri'], ['Mikrolit', 'Mezolit davri mayda tosh qurollari'],
+    ['Sopolli', 'Baqtriyadagi bronza davri madaniyati'], ['Afrosiyob', 'Qadimgi Samarqand xarobasi'], ['Ko‘zaliqir', 'Qadimgi Xorazm mustahkam qal’asi'],
+    ['Xammurapi', 'Bobil adliya qonunlari muallifi'], ['Xeops ehromi', 'Gizadagi eng baland piramida'], ['Ramzes II', 'Mashhur Qadimgi Misr fir’avni'],
+    ['Ashoka', 'Maurya imperiyasining mashhur shohi'], ['Xarappa', 'Hind vodiysidagi qadimgi shahar'], ['Mohenjo-Daro', 'Rejali qadimgi hind shahar-qal’asi'],
+    ['Ipakchilik', 'Qadimgi Xitoyning sir saqlangan hunari'], ['Kompas', 'Xitoyliklar yaratgan yo‘l ko‘rsatkich'], ['Qog‘oz', 'Xitoyda yaratilgan yozuv ashyosi'],
+    ['Kaltaminor', 'Xorazmdagi neolit davri madaniyati'], ['Joytun', 'O‘rta Osiyodagi ilk dehqonchilik makoni'], ['Obishir', 'Farg‘onadagi mezolit davri makoni'],
+    ['Chust madaniyati', 'Farg‘onadagi bronza davri yodgorligi'], ['Totemizm', 'Hayvon yoki o‘simlikka sig‘inish'], ['Animizm', 'Tabiat jismlarida ruh bor deb bilish'],
+    ['Fetishizm', 'Buyumlarning sehrli kuchiga ishonish'], ['Shumer shahri', 'Mesopotamiyadagi Ur va Uruk shahri'], ['Memfis', 'Birlashgan Qadimgi Misr poytaxti'],
+    ['Fiva shahri', 'Yangi podsholik Misr poytaxti'], ['Chandragupta', 'Maurya sulolasining asoschisi'], ['Qiziltepa', 'Baqtriyadagi ilk temir shahar xarobasi'],
+    ['Jarqo‘ton', 'Surxondaryodagi bronza davri shaharchasi'], ['Iyeratika', 'Misrda papirusga tez yozish uslubi'],
   ];
   for (let i = 0; i < extraHist6Terms.length; i++) {
     const [term, meaning] = extraHist6Terms[i];
@@ -1886,21 +1887,21 @@ function generateHistoryGrades56(): QuestionItem[] {
   }
   // 80+ more 6-sinf medium chronological & archaeological questions
   const sitesUzb6: Array<[string, string, string]> = [
-    ['Selung‘ur', 'Farg‘ona vodiysi (So‘x)', 'Ilk paleolit davri'],
-    ['Teshiktosh', 'Surxondaryo (Boysuntog‘)', 'O‘rta paleolit (neandertal bola)'],
-    ['Obishir', 'Farg‘ona vodiysi', 'Mezolit davri'],
-    ['Zarautsoy', 'Surxondaryo (Hisor)', 'Mezolit–neolit qoyatosh suratlari'],
+    ['Selung‘ur', 'Farg‘ona vodiysi', 'Ilk paleolit davri'],
+    ['Teshiktosh', 'Surxondaryo, Boysun', 'O‘rta paleolit davri'],
+    ['Obishir', 'Farg‘ona vodiysi', 'Mezolit tosh davri'],
+    ['Zarautsoy', 'Surxondaryo, Hisor', 'Mezolit–neolit suratlari'],
     ['Kaltaminor', 'Qadimgi Xorazm', 'Neolit davri madaniyati'],
-    ['Zamonbobo', 'Buxoro viloyati', 'Eneolit–ilk bronza madaniyati'],
-    ['Sopollitepa', 'Surxondaryo (Sherobod)', 'Bronza davri ilk shahar madaniyati'],
-    ['Chust', 'Namangan (Farg‘ona)', 'So‘nggi bronza–ilk temir davri'],
-    ['Afrosiyob', 'Samarqand', 'So‘g‘diyonaning qadimgi poytaxti'],
-    ['Ko‘zaliqir', 'Xorazm', 'Ilk temir davri shahri'],
-    ['Tuproqqal’a', 'Qadimgi Xorazm', 'III–IV asrlar hukmdorlar saroyi'],
-    ['Qiziltepa', 'Surxondaryo', 'Baqtriya ilk temir davri yodgorligi'],
-    ['Jarqo‘ton', 'Surxondaryo', 'Bronza davri ibodatxona va shaharchasi'],
-    ['Jonbosqal’a', 'Xorazm', 'Antik davr qal’asi'],
-    ['Dalvarzintepa', 'Surxondaryo', 'Qadimgi Baqtriya–Kushon shahri'],
+    ['Zamonbobo', 'Buxoro viloyati', 'Eneolit–bronza davri'],
+    ['Sopollitepa', 'Surxondaryo, Sherobod', 'Bronza shahar madaniyati'],
+    ['Chust', 'Namangan viloyati', 'So‘nggi bronza davri'],
+    ['Afrosiyob', 'Samarqand shahri', 'So‘g‘diyona poytaxti'],
+    ['Ko‘zaliqir', 'Xorazm viloyati', 'Ilk temir davri shahri'],
+    ['Tuproqqal’a', 'Qadimgi Xorazm', 'III–IV asr saroy qal’asi'],
+    ['Qiziltepa', 'Surxondaryo vohasi', 'Baqtriya temir davri'],
+    ['Jarqo‘ton', 'Surxondaryo vohasi', 'Bronza davri shaharchasi'],
+    ['Jonbosqal’a', 'Xorazm viloyati', 'Antik davr qal’asi'],
+    ['Dalvarzintepa', 'Surxondaryo vohasi', 'Baqtriya–Kushon shahri'],
   ];
   for (let i = 0; i < sitesUzb6.length; i++) {
     const [site, reg, period] = sitesUzb6[i];
@@ -2316,7 +2317,10 @@ function generateEnglishGrades56(): QuestionItem[] {
       ['your grandmother and grandfather', 'grandparents'],
     ];
     const [desc, word] = fam[i % fam.length];
-    const wrongWords = fam.filter((f) => f[1] !== word).map((f) => f[1]);
+    const wrongWords =
+      word === 'grandparents'
+        ? ['grandmother', 'grandfather', 'grandchildren']
+        : fam.filter((f) => f[1] !== word && f[1] !== 'grandparents').map((f) => f[1]);
     out.push({
       id: nextId('5', 'hard'),
       topic: t5q1,
@@ -2588,29 +2592,29 @@ function generateComputingGrades56(): QuestionItem[] {
 
   const fileExts: Array<[string, string, string]> = [
     ['.docx', 'MS Word matn hujjati', 'MS Word text document'],
-    ['.pptx', 'MS PowerPoint taqdimoti', 'MS PowerPoint presentation'],
-    ['.xlsx', 'MS Excel elektron jadvali', 'MS Excel spreadsheet'],
+    ['.pptx', 'PowerPoint taqdimoti', 'PowerPoint presentation'],
+    ['.xlsx', 'MS Excel jadval fayli', 'MS Excel spreadsheet'],
     ['.jpg', 'Raqamli rasm fayli', 'Digital image file'],
-    ['.png', 'Shaffof fonli rasm fayli', 'Image file supporting transparency'],
-    ['.mp3', 'Audio (ovoz) fayli', 'Compressed audio file'],
-    ['.mp4', 'Video (tasvir va ovoz) fayli', 'Digital video file'],
-    ['.pdf', 'O‘zgarmas ko‘rinishdagi elektron hujjat', 'Portable read-only document'],
-    ['.txt', 'Oddiy formatlanmagan matn fayli', 'Plain unformatted text file'],
-    ['.zip', 'Siqilgan arxiv fayli', 'Compressed archive folder'],
+    ['.png', 'Shaffof fonli rasm', 'Transparent image file'],
+    ['.mp3', 'Siqilgan audio fayl', 'Compressed audio file'],
+    ['.mp4', 'Raqamli video fayl', 'Digital video file'],
+    ['.pdf', 'Elektron PDF hujjati', 'Portable PDF document'],
+    ['.txt', 'Oddiy matnli TXT fayl', 'Unformatted plain text'],
+    ['.zip', 'Siqilgan arxiv fayli', 'Compressed archive file'],
   ];
 
   const wordShortcuts: Array<[string, string, string]> = [
-    ['Ctrl + C', 'Tanlangan matnni nusxalash', 'Copy selected text'],
-    ['Ctrl + V', 'Nusxalangan matnni joylashtirish', 'Paste copied text'],
-    ['Ctrl + X', 'Tanlangan matnni qirqib olish', 'Cut selected text'],
-    ['Ctrl + Z', 'Oxirgi amalni bekor qilish (Undo)', 'Undo the last action'],
-    ['Ctrl + Y', 'Bekor qilingan amalni qaytarish (Redo)', 'Redo an undone action'],
-    ['Ctrl + S', 'Hujjatni saqlash', 'Save the document'],
-    ['Ctrl + B', 'Matnni qalin (Bold) qilish', 'Make text Bold'],
-    ['Ctrl + I', 'Matnni qiya/kursiv (Italic) qilish', 'Make text Italic'],
-    ['Ctrl + U', 'Matn tagiga chizish (Underline)', 'Underline text'],
-    ['Ctrl + P', 'Hujjatni chop etish oynasini ochish', 'Open Print dialog'],
-    ['Ctrl + A', 'Hujjatdagi barcha matnni belgilash', 'Select all text'],
+    ['Ctrl + C', 'Matnni nusxalash (Copy)', 'Copy selected text'],
+    ['Ctrl + V', 'Nusxani joylashtirish', 'Paste copied text'],
+    ['Ctrl + X', 'Matnni qirqib olish (Cut)', 'Cut selected text'],
+    ['Ctrl + Z', 'Oxirgi amalni bekor qilish', 'Undo the last action'],
+    ['Ctrl + Y', 'Bekor qilinganni qaytarish', 'Redo an undone action'],
+    ['Ctrl + S', 'Hujjatni diskka saqlash', 'Save the document'],
+    ['Ctrl + B', 'Matnni qalin shrift qilish', 'Make text Bold'],
+    ['Ctrl + I', 'Matnni qiya kursiv qilish', 'Make text Italic'],
+    ['Ctrl + U', 'Matn ostiga chiziq tortish', 'Underline text'],
+    ['Ctrl + P', 'Hujjatni chop etish oynasi', 'Open Print dialog'],
+    ['Ctrl + A', 'Barcha matnni belgilash', 'Select all text'],
     ['Ctrl + E', 'Matnni markazga tekislash', 'Center align text'],
     ['Ctrl + L', 'Matnni chapga tekislash', 'Align text left'],
     ['Ctrl + R', 'Matnni o‘ngga tekislash', 'Align text right'],
@@ -2696,17 +2700,17 @@ function generateComputingGrades56(): QuestionItem[] {
 
   // 5-sinf MEDIUM (~140)
   const infoProcesses: Array<[string, string, string, string]> = [
-    ['Maktab kutubxonasidan ensiklopediya topish', 'Finding a topic in a school encyclopedia', 'Axborot izlash', 'Searching information'],
-    ['Kundalik daftarga ob-havo haroratini yozib borish', 'Recording daily temperatures in a notebook', 'Axborot yig‘ish va saqlash', 'Collecting & storing information'],
-    ['Matematika misolini hisoblab javob chiqarish', 'Solving a math expression for an answer', 'Axborotni qayta ishlash', 'Processing information'],
-    ['Do‘stga elektron xat yoki SMS jo‘natish', 'Sending an email or SMS to a friend', 'Axborot uzatish', 'Transmitting information'],
-    ['Flesh-xotiraga rasmlarni ko‘chirib saqlab qo‘yish', 'Saving photos onto a USB flash drive', 'Axborot saqlash', 'Storing information'],
-    ['Matnni o‘zbek tilidan ingliz tiliga tarjima qilish', 'Translating a paragraph from Uzbek into English', 'Axborotni qayta ishlash', 'Processing information'],
+    ['Maktab kutubxonasidan ensiklopediya topish', 'Finding a topic in a school encyclopedia', 'Axborotni izlab topish', 'Searching information'],
+    ['Kundalik daftarga ob-havo haroratini yozib borish', 'Recording daily temperatures in a notebook', 'Axborotni yig‘ib borish', 'Collecting information'],
+    ['Matematika misolini hisoblab javob chiqarish', 'Solving a math expression for an answer', 'Axborotga ishlov berish', 'Processing information'],
+    ['Do‘stga elektron xat yoki SMS jo‘natish', 'Sending an email or SMS to a friend', 'Axborotni uzatib berish', 'Transmitting information'],
+    ['Flesh-xotiraga rasmlarni ko‘chirib saqlab qo‘yish', 'Saving photos onto a USB flash drive', 'Axborotni saqlab qo‘yish', 'Storing information'],
+    ['Matnni o‘zbek tilidan ingliz tiliga tarjima qilish', 'Translating a paragraph from Uzbek into English', 'Axborotga ishlov berish', 'Processing information'],
   ];
   for (let i = 0; i < 48; i++) {
     const [uzEx, enEx, uzProc, enProc] = infoProcesses[i % infoProcesses.length];
-    const allUz = ['Axborot izlash', 'Axborot yig‘ish va saqlash', 'Axborotni qayta ishlash', 'Axborot uzatish', 'Axborot saqlash'];
-    const allEn = ['Searching information', 'Collecting & storing information', 'Processing information', 'Transmitting information', 'Storing information'];
+    const allUz = ['Axborotni izlab topish', 'Axborotni yig‘ib borish', 'Axborotga ishlov berish', 'Axborotni uzatib berish', 'Axborotni saqlab qo‘yish'];
+    const allEn = ['Searching information', 'Collecting information', 'Processing information', 'Transmitting information', 'Storing information'];
     out.push({
       id: nextId('5', 'medium'),
       topic: t5q1,
@@ -2755,17 +2759,50 @@ function generateComputingGrades56(): QuestionItem[] {
       },
     });
   }
-  const safety5: Array<[string, string, string, string]> = [
-    ['Ko‘z va monitor orasidagi tavsiya etilgan masofa qancha?', 'Recommended distance between eyes and monitor?', '50–70 sm', '50–70 cm'],
-    ['Informatika xonasida elektr simlari va rozetkalarga nisbatan qaysi qoida majburiy?', 'Which electrical safety rule is mandatory in the lab?', 'Nam qo‘l bilan tegmaslik va simlarni tortmaslik', 'Never touch cables with wet hands or pull cords'],
-    ['Kompyuterda uzluksiz ishlaganda necha daqiqadan keyin ko‘z mashqi va tanaffus qilish tavsiya etiladi?', 'After how many minutes of screen work should 5th graders rest eyes?', '20–25 daqiqada', 'Every 20–25 minutes'],
-    ['Operatsion tizimda o‘chirilgan fayllar vaqtincha qayerga tushadi?', 'Where do deleted files go temporarily in Windows?', 'Savatga (Recycle Bin)', 'Recycle Bin'],
-    ['Ish stoli (Desktop)dagi papka yaratishning tezkor kontekst buyrug‘i qaysi?', 'How do you create a folder on the Desktop?', 'O‘ng tugma → New → Folder', 'Right-click → New → Folder'],
+  const safety5: Array<[string, string, string, string, string[], string[]]> = [
+    [
+      'Ko‘z va monitor orasidagi tavsiya etilgan masofa qancha?',
+      'Recommended distance between eyes and monitor?',
+      '50–70 sm',
+      '50–70 cm',
+      ['5–10 sm', '2–3 metr', '15–20 sm'],
+      ['5–10 cm', '2–3 meters', '15–20 cm'],
+    ],
+    [
+      'Informatika xonasida elektr simlari va rozetkalarga nisbatan qaysi qoida majburiy?',
+      'Which electrical safety rule is mandatory in the lab?',
+      'Nam qo‘l bilan tegmaslik',
+      'Keep wet hands off cords',
+      ['Simlarni tortib uzish', 'Ochiq rozetkani ushlash', 'Suv idishni simga qo‘yish'],
+      ['Pull cables hard to unplug', 'Touch bare power sockets', 'Place open cups on cords'],
+    ],
+    [
+      'Kompyuterda uzluksiz ishlaganda necha daqiqadan keyin ko‘z mashqi qilish tavsiya etiladi?',
+      'After how many minutes of screen work should students rest eyes?',
+      '20–25 daqiqada',
+      'Every 20–25 min',
+      ['5 soatdan keyin', 'Faqat dars oxirida', 'Har 10 soatda'],
+      ['Every 5 hours', 'Once per week', 'Every 10 hours'],
+    ],
+    [
+      'Operatsion tizimda o‘chirilgan fayllar vaqtincha qayerga tushadi?',
+      'Where do deleted files go temporarily in Windows?',
+      'Savatga (Recycle Bin)',
+      'Recycle Bin folder',
+      ['Yangi matn hujjatiga', 'Dasturlar menyusiga', 'Printer navbatiga'],
+      ['New Word document', 'Taskbar calendar', 'Printer spooler'],
+    ],
+    [
+      'Ish stoli (Desktop)da yangi papka yaratishning tezkor buyrug‘i qaysi?',
+      'How do you create a folder on the Desktop?',
+      'O‘ng tugma → New → Folder',
+      'Right-click → New → Folder',
+      ['Shift + Delete tugmasi', 'O‘ng tugma → Formatlash', 'Ctrl + P → Chop etish'],
+      ['Press Shift + Delete key', 'Right-click → Empty Bin', 'Press Ctrl + P → Print'],
+    ],
   ];
   for (let i = 0; i < 46; i++) {
-    const [uzQ, enQ, uzA, enA] = safety5[i % safety5.length];
-    const wrongsUz = ['5–10 sm', '5 soatdan keyin', 'Fayl butunlay tiklanmaydi', 'Shift + Delete'];
-    const wrongsEn = ['5–10 cm', 'After 5 hours', 'Permanently erased instantly', 'Shift + Delete'];
+    const [uzQ, enQ, uzA, enA, wrongsUz, wrongsEn] = safety5[i % safety5.length];
     out.push({
       id: nextId('5', 'medium'),
       topic: t5q1,
@@ -2801,10 +2838,10 @@ function generateComputingGrades56(): QuestionItem[] {
   }
   for (let i = 0; i < 46; i++) {
     const osScenarios: Array<[string, string, string, string]> = [
-      ['CPU protsessor', 'RAM tezkor xotira', 'Kompyuter o‘chirilganda ma’lumot RAMda o‘chadi, SSD/HDDda saqlanadi', 'RAM loses data on power-off, whereas SSD/HDD keeps it'],
-      ['Varaqni gorizontal (Albom) qilish', 'Varaqni vertikal (Kitob) qilish', 'Orientation → Landscape (Albom) tanlanadi', 'Choose Orientation → Landscape'],
-      ['Bir xil matnni o‘chirmasdan boshqa joyga ko‘paytirish', 'Matnni avvalgi joyidan olib tashlab ko‘chirish', 'Nusxalash (Ctrl+C), ko‘chirish esa Qirqib olish (Ctrl+X)dir', 'Copy (Ctrl+C) duplicates; Cut (Ctrl+X) moves'],
-      ['Fayl nomi va kengaytmasini ajratish', 'Kengaytma turini o‘zgartirish', 'Nuqtadan keyingi belgi (.docx, .jpg) fayl turini bildiradi', 'Text after the dot (.docx, .jpg) identifies the file format'],
+      ['CPU protsessor', 'RAM tezkor xotira', 'RAM o‘chirilganda ma’lumot yo‘qotadi, SSD saqlaydi', 'RAM loses data on power-off; SSD keeps it'],
+      ['Varaqni gorizontal (Albom) qilish', 'Varaqni vertikal (Kitob) qilish', 'Orientation bo‘limidan Landscape (Albom) tanlanadi', 'Select Orientation → Landscape page layout'],
+      ['Bir xil matnni o‘chirmasdan boshqa joyga ko‘paytirish', 'Matnni avvalgi joyidan olib tashlab ko‘chirish', 'Nusxalash (Ctrl+C), ko‘chirish esa Qirqish (Ctrl+X)', 'Copy (Ctrl+C) duplicates; Cut (Ctrl+X) moves'],
+      ['Fayl nomi va kengaytmasini ajratish', 'Kengaytma turini o‘zgartirish', 'Nuqtadan keyingi kengaytma fayl turini bildiradi', 'Text after the dot identifies the file type'],
     ];
     const [u1, , uzAns, enAns] = osScenarios[i % osScenarios.length];
     out.push({
@@ -2902,9 +2939,9 @@ function generateComputingGrades56(): QuestionItem[] {
     ['Taqdimotni 1-slayddan boshlab namoyish qilish tugmasi qaysi?', 'Which key starts Slide Show from slide 1?', 'F5', 'F5', ['F1', 'Esc', 'Ctrl + Z'], ['F1', 'Esc', 'Ctrl + Z']],
     ['Yangi slayd qo‘shish tezkor tugmasi qaysi?', 'Which shortcut inserts a new slide?', 'Ctrl + M', 'Ctrl + M', ['Ctrl + N', 'Ctrl + B', 'Alt + F4'], ['Ctrl + N', 'Ctrl + B', 'Alt + F4']],
     ['Slayd namoyishidan chiqish tugmasi qaysi?', 'Which key exits an active Slide Show?', 'Esc', 'Esc', ['Enter', 'Space', 'F5'], ['Enter', 'Space', 'F5']],
-    ['Slaydga tayyor rang va fon mavzularini (Themes) berish qaysi bo‘limda joylashgan?', 'Which tab contains slide Themes?', 'Design (Dizayn)', 'Design', ['Review', 'View', 'Mailings'], ['Review', 'View', 'Mailings']],
-    ['Slaydlar almashish effekti qanday ataladi?', 'What are effects between slides called?', 'Transitions (O‘tishlar)', 'Transitions', ['Margins', 'Headers', 'Hyperlinks'], ['Margins', 'Headers', 'Hyperlinks']],
-    ['Slayd ichidagi rasm va matnga harakat berish nima deyiladi?', 'What animates text or images inside a slide?', 'Animations (Animatsiyalar)', 'Animations', ['Page Setup', 'Spell Check', 'Zoom'], ['Page Setup', 'Spell Check', 'Zoom']],
+    ['Slaydga tayyor rang va fon mavzularini (Themes) berish qaysi bo‘limda joylashgan?', 'Which tab contains slide Themes?', 'Design', 'Design', ['Review', 'View', 'Mailings'], ['Review', 'View', 'Mailings']],
+    ['Slaydlar almashish effekti qanday ataladi?', 'What are effects between slides called?', 'Transitions', 'Transitions', ['Margins', 'Headers', 'Hyperlinks'], ['Margins', 'Headers', 'Hyperlinks']],
+    ['Slayd ichidagi rasm va matnga harakat berish nima deyiladi?', 'What animates text or images inside a slide?', 'Animations', 'Animations', ['Page Setup', 'Spell Check', 'Zoom'], ['Page Setup', 'Spell Check', 'Zoom']],
     ['PowerPoint fayllarining standart kengaytmasi qaysi?', 'What is the standard PowerPoint file extension?', '.pptx', '.pptx', ['.docx', '.xlsx', '.mp3'], ['.docx', '.xlsx', '.mp3']],
   ];
   for (let i = 0; i < 46; i++) {
@@ -2944,10 +2981,10 @@ function generateComputingGrades56(): QuestionItem[] {
     });
   }
   const netSafety: Array<[string, string, string, string, string[], string[]]> = [
-    ['Maktab binosi ichidagi kompyuterlarni bog‘lovchi tarmoq turi qaysi?', 'Which network connects devices inside a single school building?', 'LAN (Mahalliy tarmoq)', 'LAN (Local Area Network)', ['WAN', 'CPU', 'BIOS'], ['WAN', 'CPU', 'BIOS']],
-    ['Mamlakatlar va qit’alarni bog‘lovchi global tarmoq (masalan Internet) qaysi?', 'Which network spans cities and continents (like the Internet)?', 'WAN (Global tarmoq)', 'WAN (Wide Area Network)', ['LAN', 'USB', 'RAM'], ['LAN', 'USB', 'RAM']],
+    ['Maktab binosi ichidagi kompyuterlarni bog‘lovchi tarmoq turi qaysi?', 'Which network connects devices inside a single school building?', 'LAN', 'LAN', ['WAN', 'CPU', 'BIOS'], ['WAN', 'CPU', 'BIOS']],
+    ['Mamlakatlar va qit’alarni bog‘lovchi global tarmoq (masalan Internet) qaysi?', 'Which network spans cities and continents (like the Internet)?', 'WAN', 'WAN', ['LAN', 'USB', 'RAM'], ['LAN', 'USB', 'RAM']],
     ['Soxta havolalar orqali parol va karta ma’lumotlarini o‘g‘irlash hujumi nima deyiladi?', 'What cyberattack uses fake emails/links to steal passwords?', 'Fishing (Phishing)', 'Phishing', ['Defragmentatsiya', 'Formatlash', 'Arxivlash'], ['Defragmentation', 'Formatting', 'Zipping']],
-    ['Sayt manzilidagi «https://» protokolining S harfi nimani anglatadi?', 'What does the "S" in "https://" stand for?', 'Shifrlangan xavfsiz aloqa (Secure)', 'Secure encrypted connection', ['Statik sahifa', 'Sekin internet', 'Server xatosi'], ['Static page', 'Slow speed', 'Server error']],
+    ['Sayt manzilidagi «https://» protokolining S harfi nimani anglatadi?', 'What does the "S" in "https://" stand for?', 'Shifrlangan xavfsiz aloqa', 'Secure encrypted link', ['Statik veb-sahifa tartibi', 'Sekin internet belgisi', 'Serverda xatolik holati'], ['Static webpage mode', 'Slow network speed', 'Server error status']],
     ['Joriy (ko‘rib turilgan) slayddan namoyishni boshlash tugmalari qaysi?', 'Which shortcut starts Slide Show from the current slide?', 'Shift + F5', 'Shift + F5', ['Ctrl + F5', 'Alt + F1', 'Tab + Esc'], ['Ctrl + F5', 'Alt + F1', 'Tab + Esc']],
   ];
   for (let i = 0; i < 46; i++) {
@@ -3027,9 +3064,9 @@ function generateComputingGrades56(): QuestionItem[] {
   for (let i = 0; i < 46; i++) {
     const pptHard: Array<[string, string, string, string, string[], string[]]> = [
       ['PowerPoint animatsiyasida obyektning slaydda paydo bo‘lish effekti qaysi toifaga kiradi?', 'Which PowerPoint animation category controls an object appearing?', 'Entrance (Kirish)', 'Entrance', ['Exit (Chiqish)', 'Emphasis (Urg‘u)', 'Transition'], ['Exit', 'Emphasis', 'Transition']],
-      ['Slayd ichidagi obyektning slayd yuzasida chiziq bo‘ylab harakatlanishi qaysi animatsiya turi?', 'Which animation moves an object along a route on the slide?', 'Motion Paths (Harakat yo‘li)', 'Motion Paths', ['Entrance (Kirish)', 'Design Theme', 'Footer'], ['Entrance', 'Design Theme', 'Footer']],
-      ['Taqdimot dizaynida matn o‘qilishi oson bo‘lishi uchun qanday qoida qo‘llanadi?', 'Which slide design practice improves audience readability?', 'Qisqa punktlar, yirik shrift va yuqori rang kontrasti', 'Concise bullets, large legible font, and high contrast', ['Butun darslik matnini 8-shriftda yozish', 'Bir xil rangdagi fon va matn', 'Har so‘zga har xil animatsiya'], ['8pt wall of text', 'Low contrast text', '20 flashing animations']],
-      ['Transitions va Animations orasidagi asosiy farq nimada?', 'What separates Slide Transitions from Animations?', 'Transitions — slaydlar o‘rtasida, Animations — slayd ichidagi obyektlarda', 'Transitions operate between slides; Animations apply to objects on a slide', ['Hech qanday farq yo‘q', 'Transitions faqat rasmlarga beriladi', 'Animations faqat 1-slaydda ishlaydi'], ['No difference', 'Transitions are image-only', 'Animations work only on slide 1']],
+      ['Slayd ichidagi obyektning slayd yuzasida chiziq bo‘ylab harakatlanishi qaysi animatsiya turi?', 'Which animation moves an object along a route on the slide?', 'Motion Paths', 'Motion Paths', ['Entrance', 'Design Theme', 'Slide Footer'], ['Entrance', 'Design Theme', 'Slide Footer']],
+      ['Taqdimot dizaynida matn o‘qilishi oson bo‘lishi uchun qanday qoida qo‘llanadi?', 'Which slide design practice improves audience readability?', 'Qisqa punktlar va yuqori rang kontrasti', 'Concise bullets and high text contrast', ['Butun matnni kichik 8-shriftda yozish', 'Bir xil rangdagi fon va xira matn', 'Har bir so‘zga har xil animatsiya berish'], ['Full textbook paragraphs in 8pt font', 'Low contrast matching background tint', 'Twenty flashing animations per slide']],
+      ['Transitions va Animations orasidagi asosiy farq nimada?', 'What separates Slide Transitions from Animations?', 'Transitions — slaydga, Animations — obyektga', 'Transitions: slides; Animations: objects', ['Ikkala effekt o‘rtasida hech qanday farq yo‘q', 'Transitions faqat rasmlar uchun ishlaydi', 'Animations faqat 1-slaydda qo‘llanadi'], ['Both effects behave in the exact same way', 'Transitions only animate embedded pictures', 'Animations work strictly on title slides']],
     ];
     const [uzQ, enQ, uzA, enA, uzW, enW] = pptHard[i % pptHard.length];
     out.push({
@@ -3057,7 +3094,7 @@ function generateScienceGrades56(): QuestionItem[] {
   const instruments5: Array<[string, string, string]> = [
     ['Termometr', 'Havo yoki suyuqlik haroratini o‘lchash', '°C'],
     ['Tarozi', 'Jism massasini o‘lchash', 'g / kg'],
-    ['Menzurka (o‘lchov silindri)', 'Suyuqlik hajmini o‘lchash', 'ml / l'],
+    ['Menzurka', 'Suyuqlik hajmini o‘lchash', 'ml / l'],
     ['Sekundomer', 'Vaqt oralig‘ini o‘lchash', 'sekund'],
     ['Mikroskop', 'Mayda hujayra va mikroorganizmlarni kattalashtirib ko‘rish', 'optik asbob'],
     ['Teleskop', 'Yulduz va sayyoralarni kuzatish', 'astronomik asbob'],
@@ -3079,11 +3116,11 @@ function generateScienceGrades56(): QuestionItem[] {
   ];
 
   const cells5: Array<[string, string]> = [
-    ['Hujayra membranasi (qobiq)', 'Hujayrani o‘rab turadi va moddalar kirib-chiqishini boshqaradi'],
+    ['Membrana', 'Hujayrani o‘rab turadi va moddalar kirib-chiqishini boshqaradi'],
     ['Yadro', 'Hujayraning irsiy axborotini saqlaydi va faoliyatini boshqaradi'],
     ['Sitoplazma', 'Hujayra ichini to‘ldirib turuvchi shilimshiq suyuq muhit'],
     ['Xloroplast', 'Faqat o‘simlik hujayrasida bo‘lib, fotosintezni amalga oshiradi'],
-    ['Sellyuloza devor', 'O‘simlik hujayrasiga mustahkam shakl beruvchi tashqi qavat'],
+    ['Hujayra devori', 'O‘simlik hujayrasiga mustahkam shakl beruvchi tashqi qavat'],
     ['Vakuol', 'Hujayra shirasini to‘plovchi bo‘shliq'],
   ];
 
@@ -3154,14 +3191,14 @@ function generateScienceGrades56(): QuestionItem[] {
   // 5-sinf MEDIUM (~140)
   for (let i = 0; i < 48; i++) {
     const mats: Array<[string, string, string]> = [
-      ['Osh tuzi', 'Suvda yaxshi eriydi', 'Oq kristall modda'],
-      ['Shakar', 'Suvda eriydi', 'Shirin ta’mli modda'],
-      ['Daryo qumi', 'Suvda erimaydi va tubiga cho‘kadi', 'Qattiq mineral'],
-      ['O‘simlik moyi', 'Suvda erimaydi va yuzaga qalqib chiqadi', 'Suyuq yog‘'],
-      ['Mis sim', 'Elektr toki va issiqlikni yaxshi o‘tkazadi', 'Metall'],
-      ['Yog‘och', 'Elektr va issiqlikni yomon o‘tkazadi (izolyator)', 'Tabiiy material'],
-      ['Temir mix', 'Magnitga tortiladi', 'Qattiq metall'],
-      ['Shisha', 'Shaffof, mo‘rt va suv o‘tkazmaydi', 'Sun’iy material'],
+      ['Osh tuzi', 'Suvda juda tez eriydi', 'Oq kristall modda'],
+      ['Shakar', 'Suvda eriydigan kristall', 'Shirin ta’mli modda'],
+      ['Daryo qumi', 'Suvda erimaydi, tubga cho‘kadi', 'Qattiq mineral'],
+      ['O‘simlik moyi', 'Suvda erimaydi, yuzada qalqadi', 'Suyuq yog‘'],
+      ['Mis sim', 'Elektr va issiqlik o‘tkazadi', 'Metall'],
+      ['Yog‘och', 'Tok va issiqlik o‘tkazmaydi', 'Tabiiy material'],
+      ['Temir mix', 'Magnit maydoniga tortiladi', 'Qattiq metall'],
+      ['Shisha', 'Shaffof va mo‘rt material', 'Sun’iy material'],
     ];
     const [m, prop] = mats[i % mats.length];
     out.push({
@@ -3176,11 +3213,11 @@ function generateScienceGrades56(): QuestionItem[] {
   }
   for (let i = 0; i < 46; i++) {
     const earthFacts: Array<[string, string, string[]]> = [
-      ['Yerning o‘z o‘qi atrofida to‘liq bir marta aylanishi nimani keltirib chiqaradi?', 'Kun va tun almashishini (24 soat)', ['Yil fasllari almashishini', 'Oy tutilishini', 'Zilzilani']],
-      ['Yerning Quyosh atrofida 23,5° og‘ish bilan aylanishi nimaga sabab bo‘ladi?', 'Yil fasllarining (bahor, yoz, kuz, qish) almashishiga', ['Kun va tun bo‘lishiga', 'Shamol esishiga', 'Toshlar yemirilishiga']],
-      ['O‘simliklar fotosintez jarayonida yorug‘lik yordamida qaysi gazni yutib, qaysi gazni chiqaradi?', 'Karbonat angidridni yutib, kislorod chiqaradi', ['Kislorodni yutib, azot chiqaradi', 'Azotni yutib, vodorod chiqaradi', 'Hech qanday gaz almashmaydi']],
-      ['O‘simlik va hayvon hujayrasi o‘rtasidagi asosiy farq nimada?', 'O‘simlik hujayrasida xloroplast va qalin sellyuloza devor bor', ['Hayvon hujayrasida yadro bo‘lmaydi', 'O‘simlik hujayrasida membrana yo‘q', 'Hayvon hujayrasida xloroplast ko‘p']],
-      ['Tabiatdagi suv aylanishida suvning suyuqlikdan bug‘ga aylanish bosqichi nima deyiladi?', 'Bug‘lanish (evaporatsiya)', ['Kondensatsiya', 'Muzlash', 'Yog‘ingarchilik']],
+      ['Yerning o‘z o‘qi atrofida to‘liq bir marta aylanishi nimani keltirib chiqaradi?', 'Kun va tun almashishini', ['Yil fasllari almashishini', 'Oy va Quyosh tutilishini', 'Kuchli yer qimirlashini']],
+      ['Yerning Quyosh atrofida 23,5° og‘ish bilan aylanishi nimaga sabab bo‘ladi?', 'Yil fasllari almashishiga', ['Kun va tun almashishiga', 'Doimiy shamol esishiga', 'Tog‘ jinslari yemirilishiga']],
+      ['O‘simliklar fotosintez jarayonida yorug‘lik yordamida qaysi gazni yutib, qaysi gazni chiqaradi?', 'CO₂ yutib, kislorod chiqaradi', ['Kislorod yutib, azot chiqaradi', 'Azot yutib, vodorod chiqaradi', 'Gaz almashinuvi yuz bermaydi']],
+      ['O‘simlik va hayvon hujayrasi o‘rtasidagi asosiy farq nimada?', 'Xloroplast va hujayra devori bor', ['Hayvon hujayrasida yadro bo‘lmaydi', 'O‘simlik hujayrasida membrana yo‘q', 'Hayvon hujayrasida xloroplast bor']],
+      ['Tabiatdagi suv aylanishida suvning suyuqlikdan bug‘ga aylanish bosqichi nima deyiladi?', 'Bug‘lanish', ['Kondensatsiya', 'Muzlash', 'Yog‘ingarchilik']],
       ['Suv bug‘ining osmonda sovib mayda tomchilarga (bulutga) aylanishi qanday ataladi?', 'Kondensatsiya', ['Bug‘lanish', 'Eritish', 'Yonish']],
     ];
     const [q, a, wrongs] = earthFacts[i % earthFacts.length];
@@ -3266,9 +3303,9 @@ function generateScienceGrades56(): QuestionItem[] {
 
   // 6-sinf EASY (~140)
   const states6: Array<[string, string, string]> = [
-    ['Qattiq jism (muz, temir)', 'O‘z shakli va hajmini saqlaydi', 'Zarrachalar tartibli va zich joylashgan'],
-    ['Suyuq modda (suv, neft)', 'Hajmini saqlaydi, lekin idish shaklini oladi (oquvchan)', 'Zarrachalar yaqin, erkinroq sirpanadi'],
-    ['Gazsimon modda (havo, bug‘)', 'Na aniq shakli, na doimiy hajmi bor (siqiluvchan)', 'Zarrachalar tez va betartib harakatlanadi'],
+    ['Qattiq jism (muz, temir)', 'Shakli va hajmini saqlaydi', 'Zarrachalar tartibli va zich joylashgan'],
+    ['Suyuq modda (suv, neft)', 'Hajmini saqlab, shaklini oladi', 'Zarrachalar yaqin, erkinroq sirpanadi'],
+    ['Gazsimon modda (havo, bug‘)', 'Aniq shakli va hajmi yo‘q', 'Zarrachalar tez va betartib harakatlanadi'],
   ];
   for (let i = 0; i < 48; i++) {
     const [st, prop] = states6[i % states6.length];
@@ -3279,18 +3316,18 @@ function generateScienceGrades56(): QuestionItem[] {
       q: `Agregat holatlar (${i + 1}): «${st}» uchun qaysi ta’rif to‘g‘ri?`,
       opts: make4UniqueOpts(prop, [
         ...states6.filter((s) => s[1] !== prop).map((s) => s[1]),
-        'Hech qanday zarrachadan tuzilmagan',
+        'Zarrachalardan tuzilmagan',
       ]),
       answer: 0,
       explain: `${st} — ${prop.toLowerCase()}.`,
     });
   }
   const mixMethods: Array<[string, string, string]> = [
-    ['Suv va qum aralashmasi', 'Filtrlash', 'Qum filtr qog‘ozida qoladi, suv o‘tib ketadi'],
-    ['Suv va osh tuzi eritmasi', 'Bug‘latish (kristallash)', 'Suv bug‘lanib ketadi, tuz kristallari idishda qoladi'],
+    ['Suv va qum aralashmasi', 'Filtrlash usuli', 'Qum filtr qog‘ozida qoladi, suv o‘tib ketadi'],
+    ['Suv va osh tuzi eritmasi', 'Bug‘latish usuli', 'Suv bug‘lanib ketadi, tuz kristallari idishda qoladi'],
     ['Temir qipig‘i va qum aralashmasi', 'Magnit bilan ajratish', 'Magnit faqat temir zarrachalarini tortib oladi'],
-    ['Suv va o‘simlik moyi aralashmasi', 'Tindirish / ajratish voronkasi', 'Moy yengil bo‘lgani uchun yuqori qatlamda ajraladi'],
-    ['Spirt va suv aralashmasi', 'Distillash (qaynash harorati farqi bilan)', 'Har xil qaynash nuqtasi tufayli ajratiladi'],
+    ['Suv va o‘simlik moyi aralashmasi', 'Tindirish usuli', 'Moy yengil bo‘lgani uchun yuqori qatlamda ajraladi'],
+    ['Spirt va suv aralashmasi', 'Distillash usuli', 'Har xil qaynash nuqtasi tufayli ajratiladi'],
   ];
   for (let i = 0; i < 46; i++) {
     const [mix, method, why] = mixMethods[i % mixMethods.length];
@@ -3355,12 +3392,12 @@ function generateScienceGrades56(): QuestionItem[] {
     });
   }
   const energyConv: Array<[string, string]> = [
-    ['Elektr choynak suv isitganda', 'Elektr energiyasi → Issiqlik energiyasi'],
-    ['Chiroq (lampa) yonganda', 'Elektr energiyasi → Yorug‘lik va issiqlik energiyasi'],
-    ['Shamol generatori aylanganda', 'Kinetik (shamol) energiya → Elektr energiyasi'],
-    ['Quyosh batareyasi ishlaganda', 'Yorug‘lik energiyasi → Elektr energiyasi'],
-    ['Velosipedda tepalikdan pastga tushganda', 'Potensial energiya → Kinetik (harakat) energiya'],
-    ['Musiqa karnayi ovoz chiqarganda', 'Elektr energiyasi → Tovush energiyasi'],
+    ['Elektr choynak suv isitganda', 'Elektr energiyasi → Issiqlik'],
+    ['Chiroq (lampa) yonganda', 'Elektr energiyasi → Yorug‘lik'],
+    ['Shamol generatori aylanganda', 'Shamol energiyasi → Elektr'],
+    ['Quyosh batareyasi ishlaganda', 'Yorug‘lik energiyasi → Elektr'],
+    ['Velosipedda tepalikdan pastga tushganda', 'Potensial → Kinetik energiya'],
+    ['Musiqa karnayi ovoz chiqarganda', 'Elektr energiyasi → Tovush'],
   ];
   for (let i = 0; i < 46; i++) {
     const [scen, conv] = energyConv[i % energyConv.length];
@@ -3375,9 +3412,9 @@ function generateScienceGrades56(): QuestionItem[] {
     });
   }
   const heatWays: Array<[string, string, string]> = [
-    ['Issiq choy ichidagi metall qoshiqning qizib ketishi', 'Issiqlik o‘tkazuvchanlik (konduksiya)', 'Qattiq jism bo‘ylab zarracha to‘qnashuvi'],
-    ['Xonani isitish batareyasi issiq havoni yuqoriga ko‘tarishi', 'Konveksiya', 'Suyuqlik va gaz oqimlari orqali issiqlik uzatilishi'],
-    ['Quyosh issiqligining bo‘shliq (vakuum) orqali Yerga yetib kelishi', 'Nurlanish', 'Vakuumda faqat issiqlik nurlanishi tarqaladi'],
+    ['Issiq choy ichidagi metall qoshiqning qizib ketishi', 'Issiqlik o‘tkazuvchanlik', 'Qattiq jism bo‘ylab zarracha to‘qnashuvi'],
+    ['Xonani isitish batareyasi issiq havoni yuqoriga ko‘tarishi', 'Konveksiya jarayoni', 'Suyuqlik va gaz oqimlari orqali issiqlik uzatilishi'],
+    ['Quyosh issiqligining bo‘shliq (vakuum) orqali Yerga yetib kelishi', 'Issiqlik nurlanishi', 'Vakuumda faqat issiqlik nurlanishi tarqaladi'],
   ];
   for (let i = 0; i < 46; i++) {
     if (i < 24) {
@@ -3387,7 +3424,7 @@ function generateScienceGrades56(): QuestionItem[] {
         topic: t6q2,
         difficulty: 'medium',
         q: `Issiqlik tarqalishi (${i + 1}): «${ex}» qaysi usulga misol?`,
-        opts: make4UniqueOpts(way, heatWays.filter((h) => h[1] !== way).map((h) => h[1]).concat(['Diffuziya'])),
+        opts: make4UniqueOpts(way, heatWays.filter((h) => h[1] !== way).map((h) => h[1]).concat(['Moddalar diffuziyasi'])),
         answer: 0,
         explain: `${way}: ${exp}.`,
       });
@@ -3407,13 +3444,13 @@ function generateScienceGrades56(): QuestionItem[] {
 
   // 6-sinf HARD (~140)
   for (let i = 0; i < 48; i++) {
-    const soundSpeeds: Array<[string, string]> = [
-      ['Qaysi muhitda tovush UMUMAN tarqalmaydi?', 'Vakuumda (bo‘shliqda)'],
-      ['Qaysi muhitda tovush ENG TEZ tarqaladi?', 'Qattiq jismlarda (masalan temirda ~5000 m/s)'],
-      ['Yorug‘lik vakuumda taxminan qanday tezlikda tarqaladi?', '300 000 km/s'],
-      ['Nima uchun chaqmoq chaqnagani momaqaldiroqdan oldin ko‘rinadi?', 'Yorug‘lik tezligi (~300 000 km/s) tovush tezligidan (~340 m/s) juda katta bo‘lgani uchun'],
+    const soundSpeeds: Array<[string, string, string[]]> = [
+      ['Qaysi muhitda tovush UMUMAN tarqalmaydi?', 'Vakuumda (bo‘shliqda)', ['Temir quvur ichida', 'Chuqur dengiz suvida', 'Nam atmosfera havosida']],
+      ['Qaysi muhitda tovush ENG TEZ tarqaladi?', 'Qattiq jismlarda', ['Vakuumda (bo‘shliqda)', 'Ochiq havo muhitida', 'Toza suyuqliklarda']],
+      ['Yorug‘lik vakuumda taxminan qanday tezlikda tarqaladi?', '300 000 km/s', ['340 m/s', '3 000 km/s', '150 000 km/soat']],
+      ['Nima uchun chaqmoq chaqnagani momaqaldiroqdan oldin ko‘rinadi?', 'Yorug‘lik tovushdan tezroq', ['Tovush vakuumdan o‘ta olmaydi', 'Chaqmoq yerga yaqinroq uradi', 'Bulutlar faqat tovushni to‘sadi']],
     ];
-    const [q, a] = soundSpeeds[i % soundSpeeds.length];
+    const [q, a, wrongs] = soundSpeeds[i % soundSpeeds.length];
     const dist = 340 * (1 + (i % 5));
     if (i >= 24) {
       const secs = 1 + (i % 8);
@@ -3433,18 +3470,18 @@ function generateScienceGrades56(): QuestionItem[] {
         topic: t6q2,
         difficulty: 'hard',
         q: `Fizik tahlil (${i + 1}): ${q}`,
-        opts: make4UniqueOpts(a, soundSpeeds.filter((s) => s[1] !== a).map((s) => s[1])),
+        opts: make4UniqueOpts(a, wrongs),
         answer: 0,
-        explain: `${a}.`,
+        explain: `${a} (yorug‘lik ~300 000 km/s, tovush havoda ~340 m/s).`,
       });
     }
   }
   for (let i = 0; i < 46; i++) {
     const seqMix: Array<[string, string]> = [
-      ['Temir qipig‘i + tuz + qum aralashmasini to‘liq ajratish ketma-ketligi qaysi?', '1) Magnit (temir) → 2) Suvda eritib filtrlash (qum) → 3) Bug‘latish (tuz)'],
-      ['Kraxmal va suv (erimaydigan kukun) hamda tuzli suvni farqlashning eng aniq fizik usuli nima?', 'Filtrlash va bug‘latish orqali cho‘kma yoki kristall hosil qilish'],
-      ['Qaynoq bug‘ning sovuq shisha qopqoqqa urilib tomchiga aylanishi qanday hodisa?', 'Kondensatsiya — fizik hodisa'],
-      ['Kislorod ishtirokida moddaning yonib issiqlik va yangi oksidlar hosil qilishi nima?', 'Kimyoviy reaksiya (yonish — kimyoviy hodisa)'],
+      ['Temir qipig‘i + tuz + qum aralashmasini to‘liq ajratish ketma-ketligi qaysi?', 'Magnit → filtrlash → bug‘latish'],
+      ['Kraxmal va suv hamda tuzli suvni farqlashning eng aniq fizik usuli nima?', 'Filtrlash va bug‘latib tekshirish'],
+      ['Qaynoq bug‘ning sovuq shisha qopqoqqa urilib tomchiga aylanishi qanday hodisa?', 'Kondensatsiya (fizik hodisa)'],
+      ['Kislorod ishtirokida moddaning yonib issiqlik va oksidlar hosil qilishi nima?', 'Yonish (kimyoviy reaksiya)'],
     ];
     const [q, a] = seqMix[i % seqMix.length];
     out.push({

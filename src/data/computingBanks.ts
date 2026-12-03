@@ -37,8 +37,8 @@ const BI_CONCEPTS: BiConcept[] = [
     testExp: { en: 'Bus topology uses one shared backbone cable terminated at both ends to absorb signals.', uz: 'Shina topologiyasi signallarni yutuvchi terminatorli bitta umumiy magistral kabeldan foydalanadi.' },
     examQ: { en: 'Why are terminators attached at both endpoints of a Bus network backbone?', uz: 'Nima uchun Shina (Bus) tarmog‘ining ikkala uchiga terminatorlar o‘rnatiladi?' },
     examOpts: {
-      uz: ['Signallar kabel uchidan qaytib to‘qnashish (kolliziya) keltirib chiqarmasligi uchun', 'Har bir kompyuterga elektr tokini kuchaytirish uchun', 'Simsiz Wi-Fi signallarini kengaytirish uchun', 'Barcha IP manzillarni shifrlash uchun'],
-      en: ['To absorb signals at cable ends and prevent reflection collisions', 'To boost AC electrical voltage to monitors', 'To extend wireless Wi-Fi coverage', 'To encrypt every MAC address automatically'],
+      uz: ['Signallar qaytib to‘qnashishining oldini olish uchun', 'Har bir kompyuterga elektr tokini kuchaytirish uchun', 'Simsiz Wi-Fi signallarini kengaytirish uchun', 'Barcha IP manzillarni shifrlash uchun'],
+      en: ['To stop signal reflections causing collisions', 'To boost AC electrical voltage to monitors', 'To extend wireless Wi-Fi signal coverage', 'To encrypt every MAC address automatically'],
     },
     examExp: { en: 'Terminators stop electrical pulses bouncing back along the shared backbone.', uz: 'Terminatorlar kabel uchida signalning aks etib qaytishini oldini oladi.' },
   },
@@ -46,14 +46,14 @@ const BI_CONCEPTS: BiConcept[] = [
     topicIdx: 0, diff: 'medium',
     testQ: { en: 'Which hardware device reads a destination IP address to forward data packets between two different networks (such as a home LAN and the Internet)?', uz: 'Qaysi qurilma qabul qiluvchi IP manzilini o‘qib, ma’lumot paketlarini ikki xil tarmoq (masalan, LAN va Internet) o‘rtasida yo‘naltiradi?' },
     testOpts: {
-      uz: ['Router (Marshrutizator)', 'Oddiy tarmoq kabeli', 'Printer drayveri', 'Terminator'],
+      uz: ['Router (Marshrutizator)', 'Oddiy tarmoq kabeli', 'Printer drayveri', 'Tarmoq terminatori'],
       en: ['Router', 'Ethernet wall socket', 'Thermal printer', 'Bus terminator'],
     },
     testExp: { en: 'A router connects separate networks and directs IP packets along optimal paths.', uz: 'Router turli tarmoqlarni bog‘laydi va IP paketlarni eng qulay yo‘ldan yuboradi.' },
     examQ: { en: 'How does a Star topology react if one workstation’s Ethernet drop cable snaps?', uz: 'Yulduz topologiyasida bitta kompyuterning tarmoq kabeli uzilib qolsa, tarmoqqa qanday ta’sir qiladi?' },
     examOpts: {
-      uz: ['Faqat o‘sha bitta qurilma uziladi, qolgan barcha kompyuterlar ishlashda davom etadi', 'Butun tarmoq darhol ishdan to‘xtaydi', 'Tarmoq avtomatik ravishda Shina topologiyasiga o‘tadi', 'Kommutator barcha fayllarni o‘chirib yuboradi'],
-      en: ['Only that single workstation loses connection; all other devices continue running normally', 'The entire school or office network halts immediately', 'Signals reverse direction into a Bus backbone', 'The central switch deletes all MAC tables permanently'],
+      uz: ['Faqat o‘sha qurilma uziladi, qolganlari ishlaydi', 'Butun tarmoqning ishlashi darhol to‘xtaydi', 'Tarmoq avtomatik ravishda Shina rejimiga o‘tadi', 'Kommutator barcha fayllarni o‘chirib yuboradi'],
+      en: ['Only that computer disconnects; others work normally', 'The entire school or office network halts at once', 'Signals reverse direction into a Bus backbone', 'The switch erases all MAC tables permanently'],
     },
     examExp: { en: 'Dedicated cable links isolate faults to a single device unless the central switch itself fails.', uz: 'Har bir qurilma alohida kabel bilan ulangani uchun faqat bitta tugun uziladi.' },
   },
@@ -63,14 +63,14 @@ const BI_CONCEPTS: BiConcept[] = [
     topicIdx: 1, diff: 'easy',
     testQ: { en: 'Which dedicated server translates readable domain names (like google.com) into numerical IP addresses?', uz: 'Qaysi maxsus server odamlar tushunadigan domen nomlarini (masalan, google.com) raqamli IP manzillarga aylantirib beradi?' },
     testOpts: {
-      uz: ['DNS serveri (Domain Name System)', 'Chop etish serveri (Print Server)', 'Fayl arxivi (FTP)', 'Ovoz kartasi'],
-      en: ['DNS server (Domain Name System)', 'Print spooler server', 'USB hub controller', 'Sound DAC chip'],
+      uz: ['DNS serveri', 'Print serveri', 'Fayl arxivi', 'Ovoz kartasi'],
+      en: ['DNS server', 'Print server', 'USB hub chip', 'Audio DAC chip'],
     },
-    testExp: { en: 'DNS maps memorable domain URLs to IP addresses needed for routing.', uz: 'DNS domen nomini kompyuterlar tushunadigan IP manzilga moslashtiradi.' },
+    testExp: { en: 'DNS (Domain Name System) maps memorable domain URLs to IP addresses needed for routing.', uz: 'DNS domen nomini kompyuterlar tushunadigan IP manzilga moslashtiradi.' },
     examQ: { en: 'What is the fundamental security advantage of using HTTPS instead of plain HTTP when submitting forms?', uz: 'Veb-saytlarga ma’lumot yuborishda oddiy HTTP o‘rniga HTTPS ishlatishning asosiy xavfsizlik afzalligi nimada?' },
     examOpts: {
-      uz: ['Ma’lumotlar jo‘natilishidan oldin shifrlanadi va tinglovchilar o‘qiy olmaydi', 'Veb-sahifalardan barcha rasmlar avtomatik o‘chiriladi', 'Kompyuterda antivirusga ehtiyoj qolmaydi', 'Internet tezligi doim 100 barobar oshadi'],
-      en: ['Data is encrypted in transit so eavesdroppers cannot read passwords or forms', 'All images on webpages are automatically removed', 'Computers no longer need anti-malware protection', 'Transmission automatically bypasses all routers'],
+      uz: ['Trafik shifrlanib, tinglovchidan himoyalanadi', 'Veb-sahifalardagi rasmlar butunlay o‘chiriladi', 'Kompyuterda antivirusga ehtiyoj qolmaydi', 'Internet tezligi doim 100 barobar oshadi'],
+      en: ['Data is encrypted in transit against eavesdroppers', 'All images on webpages are automatically removed', 'Computers no longer need anti-malware shields', 'Transmission bypasses all internet routers'],
     },
     examExp: { en: 'HTTPS uses TLS/SSL encryption to keep traffic confidential and tamper-resistant.', uz: 'HTTPS trafikni shifrlab, uchinchi shaxslar ma’lumotni o‘qib olishining oldini oladi.' },
   },
@@ -80,14 +80,14 @@ const BI_CONCEPTS: BiConcept[] = [
     topicIdx: 2, diff: 'medium',
     testQ: { en: 'Who invented packet switching in the early 1960s so resilient networks could still deliver messages via alternate routes if nodes failed?', uz: '1960-yillar boshida tarmoq tugunlari ishdan chiqqanda ham ma’lumotlarni muqobil yo‘llardan yetkazish uchun paketli kommutatsiyani kim ixtiro qilgan?' },
     testOpts: {
-      uz: ['Pol Baran (Paul Baran)', 'Tim Berners-Li', 'Alan Tyuring', 'Charlz Bebbidj'],
+      uz: ['Pol Baran', 'Tim Berners-Li', 'Alan Tyuring', 'Charlz Bebbidj'],
       en: ['Paul Baran', 'Tim Berners-Lee', 'Alan Turing', 'Charles Babbage'],
     },
     testExp: { en: 'Paul Baran proposed distributed packet switching for fault-tolerant communications.', uz: 'Pol Baran tarmoq chidamliligini oshirish uchun ma’lumotlarni mayda paketlarga bo‘lib yuborishni taklif qilgan.' },
     examQ: { en: 'Why does each data packet carry a sequence number such as “Packet 4 of 12” in its header?', uz: 'Har bir ma’lumot paketi sarlavhasida nima uchun “12 tadan 4-paket” kabi tartib raqami saqlanadi?' },
     examOpts: {
-      uz: ['Turli yo‘llardan har xil vaqtda yetib kelgan paketlarni to‘g‘ri tartibda jamlash va yo‘qolganini aniqlash uchun', 'Kabeldagi kuchlanishni 220 voltda ushlab turish uchun', 'Foydalanuvchi parolini oddiy matnda saqlash uchun', 'Printer qog‘ozini tejash uchun'],
-      en: ['So the receiver can reassemble out-of-order packets correctly and spot missing packets', 'To regulate AC power flowing inside copper wires', 'To broadcast user passwords in plain text', 'To compress graphics into bitmap audio'],
+      uz: ['Paketlarni tartiblash va yo‘qolganini topish uchun', 'Kabeldagi kuchlanishni 220 voltda saqlash uchun', 'Foydalanuvchi parolini ochiq matnda tarqatish', 'Printer qog‘ozini tejash va tez chop etish'],
+      en: ['To reassemble packets in order and spot losses', 'To regulate AC power flowing in copper wires', 'To broadcast user passwords in plain text', 'To compress graphics into bitmap audio files'],
     },
     examExp: { en: 'Packets take independent routes and may arrive out of order; sequence numbers allow accurate reassembly.', uz: 'Paketlar turli yo‘llar bilan kelgani uchun qabul qiluvchi ularni tartib raqami bo‘yicha tiklaydi.' },
   },
@@ -97,8 +97,8 @@ const BI_CONCEPTS: BiConcept[] = [
     topicIdx: 3, diff: 'easy',
     testQ: { en: 'What sequence of steps does an Analogue-to-Digital Converter (ADC) follow when recording sound from a microphone?', uz: 'Mikrofondan tovush yozib olishda Analog-Raqamli O‘zgartirgich (ADC) qaysi bosqichlarni ketma-ket bajaradi?' },
     testOpts: {
-      uz: ['Diskretlash (Sampling) → Kvantlash (Quantization) → Kodlash (Encoding)', 'Kompilyatsiya → Parol qo‘yish → Chop etish', 'Shifrlash → Routerlash → Paritet tekshiruvi', 'Dekodlash → Kuchaytirish → Spektr'],
-      en: ['Sampling → Quantization → Binary Encoding', 'Compiling → Hashing → Printing', 'Encryption → Packet Routing → Parity Check', 'Decoding → Amplification → Playback'],
+      uz: ['Sampling → Quantization → Binary Encoding', 'Kompilyatsiya → Xeshlash → Qog‘oz chop etish', 'Shifrlash → Routerlash → Paritet tekshiruvi', 'Dekodlash → Kuchaytirish → Oddiy ijro etish'],
+      en: ['Sampling → Quantization → Binary Encoding', 'Compiling → Hashing → Printing documents', 'Encryption → Packet Routing → Parity Check', 'Decoding → Amplification → Audio Playback'],
     },
     testExp: { en: 'ADC measures amplitudes at regular intervals (sampling), rounds levels (quantisation), and encodes binary.', uz: 'ADC tovush to‘lqinini muntazam o‘lchaydi (sampling), yaxlitlaydi (quantization) va ikkilik kodga o‘giradi.' },
     examQ: { en: 'How many bits make up one Nibble and how many bytes equal 4 Kilobytes (using metric decimal KB = 1000 bytes)?', uz: 'Bitta Nibble nechta bitdan iborat va 4 Kilobayt (o‘nlik KB = 1000 bayt) nechta baytga teng?' },
@@ -114,14 +114,14 @@ const BI_CONCEPTS: BiConcept[] = [
     topicIdx: 4, diff: 'medium',
     testQ: { en: 'What physical safeguard around copper Ethernet cables minimizes electromagnetic interference that can flip bits?', uz: 'Mis tarmoq kabellaridagi bitlarning ag‘darilishiga olib keluvchi elektromagnit shovqinni kamaytirish uchun qanday himoya qo‘llaniladi?' },
     testOpts: {
-      uz: ['Kabel atrofiga metall ekran (shielding) o‘rash va juft simlarni burab o‘rash', 'Kabelni magnit maydon generatoriga yaqin qo‘yish', 'Barcha kompyuterlarni parolsiz ulash', 'Faqat bitta simli izolatsiyasiz kabel ishlatish'],
-      en: ['Metallic foil shielding around the copper wires (and twisted pairs)', 'Placing cables tight beside high-voltage transformers', 'Removing all router firewalls', 'Using uninsulated bare single wires'],
+      uz: ['Metall ekran (shielding) va burama juft simlar', 'Kabelni magnit maydon generatoriga yaqin tutish', 'Tarmoqda barcha router himoyasini o‘chirish', 'Faqat izolatsiyasiz bitta mis simdan foydalanish'],
+      en: ['Metallic foil shielding and twisted wire pairs', 'Placing cables beside high-voltage transformers', 'Disabling every router security firewall rule', 'Using bare uninsulated single copper wires'],
     },
     testExp: { en: 'Shielded Twisted Pair (STP) cabling blocks external electrical noise.', uz: 'Ekranlangan (shielded) o‘rama kabellar tashqi elektr shovqinlarini to‘sadi.' },
     examQ: { en: 'A limitation of single-bit parity checking is that it fails to detect which type of transmission error?', uz: 'Bitta paritet bitli tekshiruv usuli qaysi turdagi uzatish xatosini aniqlay olmaydi?' },
     examOpts: {
-      uz: ['Bir bayt ichida juft sondagi (masalan, 2 ta) bitning bir vaqtda ag‘darilishi (transpozitsiyasi)', 'Bitta bitning 0 dan 1 ga o‘zgarishi', 'Paritet protokoli o‘rnatilgan 7-bitli kodni tekshirish', 'Toq sondagi (1 yoki 3 ta) bit xatosini'],
-      en: ['An even number of flipped bits (e.g. 2 bits flipped or transposed) in the same byte', 'A single bit flipping from 0 to 1', 'Checking an agreed odd parity 7-bit block', 'An odd count (1 or 3) of corrupted bits'],
+      uz: ['Bir baytda juft sondagi (2 ta) bit ag‘darilishini', 'Bitta bitning 0 dan 1 ga o‘zgarish xatosini', '7-bitli kodda paritet bitini o‘qish xatosini', 'Toq sondagi (1 yoki 3 ta) bit ag‘darilishini'],
+      en: ['An even number of flipped bits (e.g. 2 bits)', 'A single bit flipping value from 0 to 1', 'Checking an odd parity 7-bit data block', 'An odd count (1 or 3) of corrupted bits'],
     },
     examExp: { en: 'Two bit errors cancel out in total parity count, leaving parity unchanged even though data is corrupted.', uz: 'Ikkita bit birga o‘zgarsa, 1 lar sonining juft-toqligi o‘zgarmay qoladi va xato sezilmaydi.' },
   },
@@ -131,14 +131,14 @@ const BI_CONCEPTS: BiConcept[] = [
     topicIdx: 5, diff: 'easy',
     testQ: { en: 'Which utility software reorganises scattered pieces of files on a mechanical Hard Disk Drive (HDD) into contiguous blocks for faster reading?', uz: 'Qaysi utilita dasturi qattiq diskdagi (HDD) tarqoq fayl bo‘laklarini tezroq o‘qish uchun ketma-ket bloklarga jamlaydi?' },
     testOpts: {
-      uz: ['Disk defragmentatori (Defragmentation)', 'Antivirus skaneri', 'Veb-brauzer kengaytmasi', 'Ovoz kuchaytirgich drayveri'],
-      en: ['Disk defragmenter', 'Firewall packet filter', 'Spreadsheet macro', 'Screen brightness utility'],
+      uz: ['Disk defragmentatori', 'Antivirus skaneri', 'Brauzer kengaytmasi', 'Ovoz drayver tizimi'],
+      en: ['Disk defragmenter', 'Firewall filter tool', 'Spreadsheet macro tool', 'Screen brightness slider'],
     },
     testExp: { en: 'Defragmentation groups fragmented file sectors contiguously on spinning HDD platters.', uz: 'Defragmentatsiya HDD diskidagi sochilgan sektorlarni bitta uzluksiz ketma-ketlikka keltiradi.' },
     examQ: { en: 'What is the core role of Operating System device drivers?', uz: 'Operatsion tizimdagi qurilma drayverlarining (Device Drivers) asosiy vazifasi nima?' },
     examOpts: {
-      uz: ['OS buyruqlarini printer, kamera yoki videokarta kabi tashqi qurilmalar tushunadigan tilga tarjima qilish', 'Internetdagi barcha reklamalarni bloklash', 'Fayllarni ZIP arxivga siqish', 'Kompyuter protsessorini sovutish'],
-      en: ['Translate OS instructions into hardware-specific commands for peripherals like printers and GPUs', 'Block every incoming website banner automatically', 'Compress folders into encrypted archives', 'Physically spin cooling fans faster'],
+      uz: ['OS buyruqlarini qurilma tiliga tarjima qilish', 'Internetdagi barcha reklamalarni bloklash', 'Fayllarni ZIP arxiv formatiga siqish', 'Kompyuter protsessorini sovutib turish'],
+      en: ['Translate OS commands into device hardware signals', 'Block every incoming website ad banner automatically', 'Compress user folders into encrypted archives', 'Physically spin computer cooling fans faster'],
     },
     examExp: { en: 'Drivers act as translators between the operating system and specific hardware components.', uz: 'Drayver operatsion tizim va aniq apparat qurilmasi o‘rtasida tarjimon vazifasini bajaradi.' },
   },
@@ -148,16 +148,16 @@ const BI_CONCEPTS: BiConcept[] = [
     topicIdx: 6, diff: 'medium',
     testQ: { en: 'Why is Two-Factor Authentication (2FA) significantly safer than relying solely on a memorable password?', uz: 'Nima uchun Ikki Bosqichli Autentifikatsiya (2FA) faqat bitta parolga tayanishdan ko‘ra ancha xavfsiz?' },
     testOpts: {
-      uz: ['Parol o‘g‘irlansa ham, tajovuzkor telefon kodi yoki biometrik tasdiqsiz tizimga kira olmaydi', '2FA internetga ulanmasdan parollarni o‘chirib tashlaydi', 'U foydalanuvchiga bir xil parolni hamma saytda ishlatishga ruxsat beradi', 'Firewall o‘rnini to‘liq bosadi'],
-      en: ['Even if a password leaks, attackers still lack the second factor (e.g. one-time code or fingerprint)', 'It deletes passwords completely from local disks', 'It makes identical passwords safe everywhere', 'It replaces physical Ethernet cables'],
+      uz: ['Parol o‘g‘irlansa ham, ikkinchi tasdiq kodi kerak', '2FA parollarni mahalliy diskdan o‘chirib tashlaydi', 'Bir xil parolni hamma saytda ishlatishga ruxsat', 'Firewall qurilmasi o‘rnini to‘liq bosib oladi'],
+      en: ['Attackers still need the second code or biometric', 'It deletes user passwords completely from disks', 'It makes identical passwords safe everywhere', 'It replaces all physical Ethernet cabling'],
     },
     testExp: { en: '2FA combines two distinct categories (e.g. something you know + something you have/are).', uz: '2FA ikki xil tasdiqlash omilini (masalan, parol + bir martalik SMS/ilova kodi) talab qiladi.' },
     examQ: { en: 'What distinguishes a Computer Worm from a classic Computer Virus?', uz: 'Kompyuter chuvalchangi (Worm) oddiy kompyuter virusidan (Virus) nimasi bilan farq qiladi?' },
     examOpts: {
-      uz: ['Chuvalchang foydalanuvchi harakatisiz tarmoq orqali mustaqil nusxalanib tarqaladi; virus esa faylga yopishishi kerak', 'Chuvalchang faqat monitor ekranini o‘chiradi', 'Virus hech qachon fayllarga zarar yetkazmaydi', 'Chuvalchang faqat qog‘oz printerlarda uchraydi'],
-      en: ['A worm self-replicates across networks automatically without needing a host file, whereas a virus attaches to host files', 'A worm only dims screen brightness briefly', 'Viruses require hardware router switches to move manually', 'Worms cannot affect Windows or Linux servers'],
+      uz: ['Chuvalchang tarmoqda mustaqil tarqaladi', 'Chuvalchang faqat monitorni o‘chiradi', 'Virus hech qachon fayllarga zarar bermaydi', 'Chuvalchang faqat printerlarda yashaydi'],
+      en: ['A worm self-replicates without a host file', 'A worm only dims monitor screen brightness', 'Viruses require switches to copy manually', 'Worms cannot infect Windows or Linux PCs'],
     },
-    examExp: { en: 'Worms spread autonomously over network connections without human clicks.', uz: 'Chuvalchang zararli dasturi xost faylga bog‘lanmasdan tarmoq bo‘ylab o‘zini ko‘paytiradi.' },
+    examExp: { en: 'Worms spread autonomously over network connections without human clicks, whereas viruses attach to host files.', uz: 'Chuvalchang zararli dasturi xost faylga bog‘lanmasdan tarmoq bo‘ylab o‘zini ko‘paytiradi.' },
   },
 
   // Topic 7: The CPU and registers
@@ -171,10 +171,10 @@ const BI_CONCEPTS: BiConcept[] = [
     testExp: { en: 'The ALU handles arithmetic calculations and logical operations.', uz: 'ALU barcha matematik hisoblar va mantiqiy solishtirishlarni amalga oshiradi.' },
     examQ: { en: 'Describe the sequential operation of the Fetch–Decode–Execute cycle inside a Von Neumann CPU.', uz: 'Fon Neyman arxitekturali protsessor ichidagi Fetch–Decode–Execute (Olish–Dekodlash–Bajarish) siklini izohlang.' },
     examOpts: {
-      uz: ['Xotiradan navbatdagi buyruq olinadi (PC manzilidan), CU uni dekodlaydi va ALU/registrlar bajaradi', 'Avval ma’lumot printerga chiqadi, keyin RAM tozalanadi', 'Dastur avtomatik ingliz tilidan o‘zbekchaga tarjima qilinadi', 'Kesh xotira kompyuter o‘chirilganda BIOSni yozadi'],
-      en: ['Instruction is fetched from RAM address in PC, decoded by the CU, and executed (often using ALU & Accumulator)', 'Data prints first before loading RAM addresses', 'Source code rewrites itself into machine hardware', 'Cache flashes BIOS firmware every clock pulse'],
+      uz: ['Buyruq olinadi, dekodlanadi va ijro etiladi', 'Avval printerga chiqadi, keyin RAM tozalanadi', 'Kod ingliz tilidan o‘zbekchaga tarjima qilinadi', 'Kesh xotira har taktda BIOSni qayta yozadi'],
+      en: ['Fetch from RAM, decode by CU, execute in ALU', 'Data prints first before loading RAM slots', 'Source code rewrites itself into hardware', 'Cache flashes BIOS firmware every clock tick'],
     },
-    examExp: { en: 'Every CPU clock cycle steps through Fetch (from RAM) → Decode (CU) → Execute (ALU/CU).', uz: 'Har bir taktda buyruq RAMdan olinadi, dekodlanadi va ijro etiladi.' },
+    examExp: { en: 'Every CPU clock cycle steps through Fetch (from RAM PC address) → Decode (CU) → Execute (ALU/CU).', uz: 'Har bir taktda buyruq RAMdan olinadi (Fetch), dekodlanadi va ijro etiladi.' },
   },
 
   // Topic 8: Programming languages and logic
@@ -182,16 +182,16 @@ const BI_CONCEPTS: BiConcept[] = [
     topicIdx: 8, diff: 'medium',
     testQ: { en: 'How does an Interpreter differ from a Compiler when running Python or JavaScript code?', uz: 'Dastur kodini ishga tushirishda Interpretator Kompilyatordan qanday farq qiladi?' },
     testOpts: {
-      uz: ['Interpretator kodni qatorma-qator tarjima qilib darhol bajaradi va birinchi xatoda to‘xtaydi; kompilyator esa butun faylni bir yo‘la tarjima qiladi', 'Kompilyator dasturni faqat internetsiz ishlatadi', 'Interpretator mashina kodini abadiy exe faylga saqlaydi', 'Ular orasida hech qanday farq yo‘q'],
-      en: ['An interpreter translates and runs line-by-line (halting at first error), while a compiler translates the entire source program into an executable first', 'Compilers refuse to run on laptops without Ethernet', 'Interpreters permanently create standalone .exe binaries beforehand', 'Both behave identically inside the CPU'],
+      uz: ['Interpretator satrma-satr, kompilyator birdan', 'Kompilyator dasturni faqat internetsiz ishlatadi', 'Interpretator kodni abadiy exe faylga saqlaydi', 'Ularning ishlashida hech qanday farq mavjud emas'],
+      en: ['Interpreter runs line-by-line; compiler converts all', 'Compilers refuse to run on laptops without Ethernet', 'Interpreters build standalone .exe files beforehand', 'Both translators behave identically inside the CPU'],
     },
-    testExp: { en: 'Compilers produce standalone machine-code binaries all at once; interpreters execute line by line.', uz: 'Kompilyator butun dasturni oldindan mashina kodiga o‘giradi, interpretator esa satrma-satr bajaradi.' },
+    testExp: { en: 'Compilers produce standalone machine-code binaries all at once; interpreters translate and execute line by line.', uz: 'Kompilyator butun dasturni oldindan mashina kodiga o‘giradi, interpretator esa satrma-satr bajaradi.' },
     examQ: { en: 'Which logic gate outputs TRUE (1) ONLY when both inputs are DIFFERENT (one is 1 and the other is 0)?', uz: 'Qaysi mantiqiy element faqat ikkala kirish signali HAR XIL bo‘lgandagina (biri 1, ikkinchisi 0) 1 qiymat chiqaradi?' },
     examOpts: {
-      uz: ['XOR (Istisno YOKI) elementi', 'AND (VA) elementi', 'NAND elementi', 'NOT (INKOR) elementi'],
+      uz: ['XOR mantiqiy elementi', 'AND mantiqiy elementi', 'NAND mantiqiy elementi', 'NOT mantiqiy elementi'],
       en: ['XOR gate', 'AND gate', 'NAND gate', 'NOT gate'],
     },
-    examExp: { en: 'XOR outputs 1 if and only if A ≠ B.', uz: 'XOR (A ≠ B) kirishlar har xil bo‘lgandagina TRUE qaytaradi.' },
+    examExp: { en: 'XOR (Istisno YOKI) outputs 1 if and only if A ≠ B.', uz: 'XOR (A ≠ B) kirishlar har xil bo‘lgandagina TRUE qaytaradi.' },
   },
 
   // Topic 9: Design, AI and industry
@@ -199,14 +199,14 @@ const BI_CONCEPTS: BiConcept[] = [
     topicIdx: 9, diff: 'easy',
     testQ: { en: 'In robotics and factory quality control, what does CAD/CAM stand for?', uz: 'Zamonaviy zavod va muhandislikda CAD/CAM qisqartmasi nimani anglatadi?' },
     testOpts: {
-      uz: ['Computer-Aided Design va Computer-Aided Manufacturing (kompyuterli loyihalash va ishlab chiqarish)', 'Central Arithmetic Data va Cache Memory', 'Cyber Attack Defence va Cloud Access Model', 'Coded Audio Digitisation'],
-      en: ['Computer-Aided Design and Computer-Aided Manufacturing', 'Central Arithmetic Data and Cache Memory', 'Cyber Attack Defence and Cloud Access Module', 'Compact Audio Decoder'],
+      uz: ['Computer-Aided Design & Manufacturing', 'Central Arithmetic Data & Cache Memory', 'Cyber Attack Defence & Cloud Access', 'Coded Audio Digitisation & Calibration'],
+      en: ['Computer-Aided Design & Manufacturing', 'Central Arithmetic Data & Cache Memory', 'Cyber Attack Defence & Cloud Access', 'Compact Audio Decoder & Pixel Scaler'],
     },
     testExp: { en: 'CAD models 3D components digitally; CAM drives CNC machines and robots to build them.', uz: 'CAD kompyuterda chizma/model yaratadi, CAM esa dastgohlarni boshqarib detal ishlab chiqaradi.' },
     examQ: { en: 'What is Machine Learning (ML) in modern AI applications like predictive keyboards and medical image scanning?', uz: 'Bashoratli klaviatura yoki tibbiy tasvirlarni tahlil qilish kabi zamonaviy AI tizimlarida Machine Learning (ML) qanday ishlaydi?' },
     examOpts: {
-      uz: ['Algoritmlar katta hajmdagi namuna ma’lumotlardagi qonuniyatlardan o‘rganib, har bir qadamni qo‘lda kodlamasdan bashorat qiladi', 'Dasturchi har bir mumkin bo‘lgan rasmni if-else bilan qo‘lda yozib chiqadi', 'Kompyuter faqat tasodifiy sonlar generatoridan foydalanadi', 'Tizim inson miyasidagi neyronlarga kabel ulaydi'],
-      en: ['Models learn patterns from large training datasets to classify or predict without explicit rule-by-rule hardcoding', 'Programmers manually type an if-else statement for every pixel', 'The computer relies purely on random coin flips', 'Hardware ignores past data completely'],
+      uz: ['Namunalardan qonuniyat o‘rganib bashorat qiladi', 'Dasturchi har rasmni if-else bilan qo‘lda yozadi', 'Kompyuter faqat tasodifiy sonlarga tayanib ishlaydi', 'Tizim inson miyasiga to‘g‘ridan-to‘g‘ri sim ulaydi'],
+      en: ['Models learn patterns from training data to predict', 'Coders write an if-else statement for every pixel', 'Computers rely strictly on random coin-flip logic', 'Hardware ignores all past training examples'],
     },
     examExp: { en: 'ML builds statistical models automatically from training examples rather than static rules.', uz: 'ML tizimlari misollardan qonuniyat o‘rganib, yangi holatlarni mustaqil baholaydi.' },
   },
@@ -216,14 +216,14 @@ const BI_CONCEPTS: BiConcept[] = [
     topicIdx: 10, diff: 'medium',
     testQ: { en: 'Why does upgrading a fast-growing school network from IPv4 to IPv6 directly solve IP scalability issues?', uz: 'Tez o‘sayotgan maktab yoki korxona tarmog‘ini IPv4 dan IPv6 ga o‘tkazish nima uchun masshtablanuvchanlik muammosini hal qiladi?' },
     testOpts: {
-      uz: ['128-bitli IPv6 deyarli cheksiz miqdordagi noyob qurilma manzillarini taqdim etadi', 'IPv6 eski mis kabellarni optik tolaga aylantiradi', 'IPv6 elektr energiyasi sarfini nolga tushiradi', 'IPv6 barcha parollarni bekor qiladi'],
-      en: ['128-bit IPv6 provides a virtually unlimited pool of unique IP addresses for new devices', 'IPv6 physically turns copper wires into optical glass', 'IPv6 cuts server power draw to zero', 'IPv6 removes the need for switches'],
+      uz: ['128-bitli IPv6 deyarli cheksiz manzil beradi', 'IPv6 eski mis kabellarni optik tolaga aylantiradi', 'IPv6 server elektr sarfini nolga tushiradi', 'IPv6 tarmoqda barcha parollarni bekor qiladi'],
+      en: ['128-bit IPv6 provides huge numbers of addresses', 'IPv6 turns copper cables into glass fiber', 'IPv6 cuts server power consumption to zero', 'IPv6 removes the need for network switches'],
     },
     testExp: { en: 'IPv4 (32-bit, ~4.3B addresses) exhausts quickly; IPv6 (128-bit) supports massive IoT and client growth.', uz: 'IPv4 manzillar soni cheklangan, 128-bitli IPv6 esa milliardlab yangi qurilmalarni qo‘llab-quvvatlaydi.' },
     examQ: { en: 'How do modular switches with spare SFP/Ethernet ports support cost-effective network scalability?', uz: 'Zaxira portlarga va modulli kengaytirish slotlariga ega kommutatorlar tarmoq masshtablanuvchanligini qanday ta’minlaydi?' },
     examOpts: {
-      uz: ['Yangi kompyuter va qavatlar qo‘shilganda barcha eski uskunalarni tashlab yubormasdan kengaytirish imkonini beradi', 'Har bir foydalanuvchini bitta Wi-Fi paroliga majburlaydi', 'Tarmoq tezligini 1 Mbps gacha sekinlashtiradi', 'Faqat Shina topologiyasi bilan ishlaydi'],
-      en: ['New workstations and wings can plug into existing hardware or expansion modules without replacing the entire core network', 'It forces every user onto one shared 1 Mbps cable', 'It locks the office into a Bus backbone', 'It removes network security monitoring'],
+      uz: ['Eski jihozni tashlamay kengaytirishga yordam beradi', 'Har bir foydalanuvchini bitta parolga majburlaydi', 'Tarmoq tezligini 1 Mbps gacha sekinlashtiradi', 'Faqat Shina topologiyasi bilan birga ishlaydi'],
+      en: ['New devices plug in without replacing core switches', 'Forces every user onto one shared 1 Mbps cable', 'Locks the whole office into a Bus backbone line', 'Removes automated network security monitoring'],
     },
     examExp: { en: 'Modular hardware with spare ports lets networks scale cleanly in stages.', uz: 'Modulli uskunalar butun tarmoqni noldan qurmasdan bosqichma-bosqich kengaytirish imkonini beradi.' },
   },
@@ -256,9 +256,9 @@ function buildComputingParametric(
           },
           opts: {
             uz: [
-              `${starCables} ta kabel; faqat o‘sha 1 ta kompyuter aloqani yo‘qotadi`,
-              `1 ta umumiy magistral kabel; butun xona to‘xtaydi`,
-              `${starCables * 2} ta halqa kabeli; barcha signallar aks etadi`,
+              `${starCables} ta kabel; 1 ta kompyuter uziladi`,
+              `1 ta magistral kabel; butun xona to‘xtaydi`,
+              `${starCables * 2} ta halqa kabeli; signal aylanadi`,
               `${devices - 1} ta kabel; kommutator yonib ketadi`,
             ],
             en: [
@@ -309,8 +309,8 @@ function buildComputingParametric(
             uz: `O‘quvchi https://${site}/quiz (${port}-port) manzilini ochdi. Brauzer ${proto} orqali sahifani olishidan oldin "${site}" nomini IP manzilga qaysi server aylantiradi?`,
           },
           opts: {
-            uz: ['DNS serveri; so‘ngra veb-server shifrlangan HTML hujjatni yuboradi', 'Print serveri; so‘ngra fayllar USB orqali keladi', 'Mail serveri; faqat elektron xatlar uzatiladi', 'Router DNSsiz to‘g‘ridan-to‘g‘ri matnni o‘zgartiradi'],
-            en: ['DNS server resolves the IP first, then the web server delivers encrypted HTML', 'Print server handles the IP lookup first', 'Mail server hosts the HTML gallery directly', 'Local mouse driver resolves domain strings'],
+            uz: ['DNS serveri IPni topadi, veb-server HTML yuboradi', 'Print serveri IPni topadi, fayllar USBdan keladi', 'Mail serveri faqat elektron xat rasmini ochadi', 'Router DNSsiz barcha matnni tarjima qiladi'],
+            en: ['DNS resolves IP first, then web server sends HTML', 'Print server resolves IP addresses via local USB', 'Mail server delivers every encrypted webpage alone', 'Local mouse driver resolves domain strings directly'],
           },
           answer: 0,
           explain: { en: `DNS translates ${site} to its IP, then port 443 serves encrypted HTTPS HTML.`, uz: `DNS ${site} domenini IP ga o‘giradi, so‘ng veb-server 443-portdan HTTPS orqali sahifa beradi.` },
@@ -325,16 +325,16 @@ function buildComputingParametric(
         },
         opts: {
           uz: [
-            'Brauzer serverdan /results sahifasini xavfsiz (shifrlangan) holda o‘qib berishni so‘ramoqda',
-            'Server barcha ma’lumotlar bazasini o‘chirib tashlamoqda',
-            'Foydalanuvchi paroli oddiy matnda barchaga tarqatilmoqda',
-            'Printer qog‘ozini tekshirish buyrug‘i berilmoqda',
+            'Serverdan /results sahifasini xavfsiz so‘rash',
+            'Serverdagi barcha bazani darhol o‘chirib tashlash',
+            'Foydalanuvchi parolini ochiq matnda tarqatish',
+            'Printer qog‘ozini tekshirish buyrug‘ini yuborish',
           ],
           en: [
-            'The browser is requesting to retrieve the /results resource from the server over encrypted HTTPS',
-            'The server is formatting its hard drive immediately',
-            'User passwords are being broadcast unencrypted over HTTP',
-            'A hardware print queue job has timed out',
+            'Requesting the /results page over encrypted HTTPS',
+            'Formatting the web server hard drive right away',
+            'Broadcasting user passwords in unencrypted text',
+            'Cancelling a queued hardware print job remotely',
           ],
         },
         answer: 0,
@@ -357,20 +357,20 @@ function buildComputingParametric(
           },
           opts: {
             uz: [
-              `${totalPkts} ta paket; qabul qiluvchi tasdiq (ACK) bermaydi va #${missIdx} paket qayta yuboriladi`,
-              `${fileKB * pktKB} ta paket; butun hujjat hech qachon tiklanmaydi`,
-              `${totalPkts + 5} ta paket; printer avtomatik chop etadi`,
-              `1 ta ulkan paket; paket raqami kerak bo‘lmaydi`,
+              `${totalPkts} ta paket; #${missIdx} qayta so‘raladi`,
+              `${fileKB * pktKB} ta paket; yo‘qolgan qism tiklanmaydi`,
+              `${totalPkts + 5} ta paket; printer chop etadi`,
+              `1 ta ulkan paket; tartib raqami kerak emas`,
             ],
             en: [
-              `${totalPkts} packets; TCP detects the missing ACK and requests retransmission of packet #${missIdx}`,
-              `${fileKB * pktKB} packets; TCP ignores lost pieces completely`,
-              `${totalPkts + 5} packets; DNS replaces the lost payload`,
-              `1 giant packet; sequence headers are dropped`,
+              `${totalPkts} packets; TCP resends missing #${missIdx}`,
+              `${fileKB * pktKB} packets; lost pieces stay ignored`,
+              `${totalPkts + 5} packets; DNS replaces missing bytes`,
+              `1 giant packet; packet sequence numbers drop`,
             ],
           },
           answer: 0,
-          explain: { en: `${fileKB} ÷ ${pktKB} = ${totalPkts} packets. TCP uses sequence numbers and ACKs to resend missing packets.`, uz: `${fileKB} ÷ ${pktKB} = ${totalPkts} ta paket; TCP tartib raqami orqali yo‘qolgan paketni qayta so‘raydi.` },
+          explain: { en: `${fileKB} ÷ ${pktKB} = ${totalPkts} packets. TCP detects missing ACKs and requests retransmission of packet #${missIdx}.`, uz: `${fileKB} ÷ ${pktKB} = ${totalPkts} ta paket; TCP tasdiq (ACK) kelmasa yo‘qolgan paketni qayta so‘raydi.` },
         };
       }
       return {
@@ -381,16 +381,16 @@ function buildComputingParametric(
         },
         opts: {
           uz: [
-            'Har bir paket sarlavhasida tartib raqami (masalan, 3/12) hamda jo‘natuvchi/oluvchi IP borligi uchun',
-            'Chunki routerlar barcha fayllarni bitta simdan tartib bilan chiqaradi',
-            'Chunki har bir paket ichida antivirus dasturi bo‘ladi',
-            'Chunki TCP paketlar o‘lchamini 1 bitga tenglashtiradi',
+            'Sarlavhada tartib raqami va IP manzil borligi uchun',
+            'Routerlar barcha faylni bitta simdan chiqargani uchun',
+            'Har paket ichida maxsus antivirus bo‘lgani uchun',
+            'TCP paket hajmini 1 bitga tenglashtirgani uchun',
           ],
           en: [
-            'Because each packet header carries packet sequence numbering alongside Sender and Receiver IP addresses',
-            'Because routers lock every intermediate path for one single user',
-            'Because anti-malware utilities rewrite router paths',
-            'Because UDP encrypts the physical fiber',
+            'Headers store sequence numbers and IP addresses',
+            'Routers lock every wire path for one single user',
+            'Anti-malware utilities rewrite all router paths',
+            'UDP automatically encrypts the physical fiber',
           ],
         },
         answer: 0,
@@ -429,8 +429,18 @@ function buildComputingParametric(
             uz: `O‘nlik SI tizimida (1 MB = 1000 KB) ${mb} MB hajmli fayl nechta kilobayt va nechta baytga teng?`,
           },
           opts: {
-            uz: [`${kBytes.toLocaleString('en-US')} KB (${(kBytes * 1000).toLocaleString('en-US')} bayt)`, `${kBytes * 10} KB`, `${mb * 8} KB`, `${Math.round(mb * 100)} KB`],
-            en: [`${kBytes.toLocaleString('en-US')} KB (${(kBytes * 1000).toLocaleString('en-US')} bytes)`, `${kBytes * 10} KB`, `${mb * 8} KB`, `${Math.round(mb * 100)} KB`],
+            uz: [
+              `${kBytes.toLocaleString('en-US')} KB / ${(kBytes * 1000).toLocaleString('en-US')} B`,
+              `${(kBytes * 10).toLocaleString('en-US')} KB / ${(kBytes * 10000).toLocaleString('en-US')} B`,
+              `${Math.round(mb * 100).toLocaleString('en-US')} KB / ${(Math.round(mb * 100) * 1000).toLocaleString('en-US')} B`,
+              `${Math.round(mb * 8).toLocaleString('en-US')} KB / ${(Math.round(mb * 8) * 1000).toLocaleString('en-US')} B`,
+            ],
+            en: [
+              `${kBytes.toLocaleString('en-US')} KB / ${(kBytes * 1000).toLocaleString('en-US')} B`,
+              `${(kBytes * 10).toLocaleString('en-US')} KB / ${(kBytes * 10000).toLocaleString('en-US')} B`,
+              `${Math.round(mb * 100).toLocaleString('en-US')} KB / ${(Math.round(mb * 100) * 1000).toLocaleString('en-US')} B`,
+              `${Math.round(mb * 8).toLocaleString('en-US')} KB / ${(Math.round(mb * 8) * 1000).toLocaleString('en-US')} B`,
+            ],
           },
           answer: 0,
           explain: { en: `1 MB = 1,000 KB = 1,000,000 bytes, so ${mb} MB = ${kBytes.toLocaleString('en-US')} KB.`, uz: `${mb} × 1000 = ${kBytes.toLocaleString('en-US')} KB.` },
@@ -506,16 +516,16 @@ function buildComputingParametric(
           },
           opts: {
             uz: [
-              `Paritet bit = ${evenParityBit} (chunki dastlabki ${onesCount} ta 1 bor)`,
+              `Paritet bit = ${evenParityBit}`,
               `Paritet bit = ${evenParityBit === '1' ? '0' : '1'}`,
-              `Ikkita qo‘shimcha 1 qo‘shiladi`,
-              `Paritet bit umuman kerak emas`,
+              `Paritet bit = 2`,
+              `Paritet bit kerak emas`,
             ],
             en: [
-              `Parity bit = ${evenParityBit} (data contains ${onesCount} ones)`,
+              `Parity bit = ${evenParityBit}`,
               `Parity bit = ${evenParityBit === '1' ? '0' : '1'}`,
-              `Add two extra 1 bits`,
-              `Omit the parity bit completely`,
+              `Parity bit = 2`,
+              `Omit parity bit`,
             ],
           },
           answer: 0,
@@ -533,16 +543,16 @@ function buildComputingParametric(
         },
         opts: {
           uz: [
-            `Paritet bit = ${oddParityBit} (${onesCount} ta 1 mavjud)`,
+            `Paritet bit = ${oddParityBit}`,
             `Paritet bit = ${oddParityBit === '1' ? '0' : '1'}`,
             `Paritet bit = 2`,
-            `Hech qanday bit qo‘shilmaydi`,
+            `Bit qo‘shilmaydi`,
           ],
           en: [
-            `Parity bit = ${oddParityBit} (${onesCount} ones present)`,
+            `Parity bit = ${oddParityBit}`,
             `Parity bit = ${oddParityBit === '1' ? '0' : '1'}`,
             `Parity bit = 2`,
-            `No parity bit added`,
+            `No parity added`,
           ],
         },
         answer: 0,
@@ -553,14 +563,15 @@ function buildComputingParametric(
     // 5: Software and utilities
     case 5: {
       const utilities: Array<[string, string, string]> = [
-        ['Lossless file compression (ZIP)', 'Shrinks files using repeated pattern dictionaries without losing a single original bit', 'Deletes half the audio samples permanently'],
-        ['Incremental automatic backup', 'Copies only files newly created or altered since the previous scheduled backup', 'Defragments optical SSD flash blocks daily'],
-        ['Real-time anti-malware monitor', 'Scans downloads and memory processes against threat signatures and heuristics', 'Converts analog microphone audio to MP3'],
-        ['System restore / snapshot manager', 'Saves clean OS settings and system states so administrators can roll back faulty updates', 'Translates Python loops into assembly language'],
-        ['Disk cleanup utility', 'Safely frees SSD/HDD space by removing temporary browser caches and old installer files', 'Encrypts Wi-Fi packets at the DNS resolver'],
-        ['Software update / patch utility', 'Applies security fixes and bug patches to close newly discovered vulnerabilities', 'Increases monitor physical pixel resolution'],
+        ['Lossless ZIP compression', 'Shrinks files cleanly without losing any bit', 'Deletes half the audio file samples forever'],
+        ['Incremental auto-backup', 'Copies only newly changed files since backup', 'Defragments solid-state flash memory daily'],
+        ['Real-time malware scanner', 'Checks active files against threat patterns', 'Converts analog microphone audio into MP3'],
+        ['System snapshot restore', 'Rolls back faulty OS updates to clean states', 'Translates Python loops into binary code'],
+        ['Disk space cleanup tool', 'Safely frees space by deleting temp caches', 'Encrypts Wi-Fi traffic at the DNS resolver'],
+        ['Software security patcher', 'Installs bug fixes to close software flaws', 'Raises physical monitor pixel resolution'],
       ];
-      const [uName, uRole, wrong] = utilities[seq % utilities.length];
+      const uIdx = seq % utilities.length;
+      const [uName, uRole, wrong] = utilities[uIdx];
       const env = ['school server', 'student laptop', 'library PC', 'design workstation', 'lab terminal', 'exam tablet'][Math.floor(seq / utilities.length) % 6];
       if (bank === 'test') {
         return {
@@ -570,13 +581,16 @@ function buildComputingParametric(
             uz: `Texnik mutaxassis ${env} kompyuterida "${uName}" utilitasini ishga tushirganda aynan qanday vazifa bajariladi?`,
           },
           opts: {
-            uz: [uRole, wrong, 'Kompyuter protsessorini yangi chipga almashtiradi', 'Barcha Ethernet kabellarini uzadi'],
-            en: [uRole, wrong, 'Physically swaps the CPU silicon chip', 'Disconnects all Ethernet switches'],
+            uz: [uRole, wrong, 'Kompyuter protsessorini yangi chipga almashtiradi', 'Barcha tarmoq kommutator kabelini uzadi'],
+            en: [uRole, wrong, 'Physically swaps out the silicon CPU chip', 'Disconnects all Ethernet network switches'],
           },
           answer: 0,
           explain: { en: `${uName}: ${uRole}.`, uz: `${uName}: ${uRole}.` },
         };
       }
+      const u1 = utilities[(uIdx + 1) % utilities.length][0];
+      const u2 = utilities[(uIdx + 2) % utilities.length][0];
+      const u3 = utilities[(uIdx + 3) % utilities.length][0];
       return {
         id, topic, difficulty: diff,
         q: {
@@ -584,8 +598,8 @@ function buildComputingParametric(
           uz: `Imtihon holati (${env}): Administratorga "${uRole}" vazifasini bajaruvchi utilita kerak. Qaysi biri tanlanadi?`,
         },
         opts: {
-          uz: [uName, 'O‘yin grafik drayveri', 'ASCII matn muharriri', 'Bus terminatori'],
-          en: [uName, 'Gaming GPU shader pack', 'Plain ASCII text pad', 'Bus cable terminator'],
+          uz: [uName, u1, u2, u3],
+          en: [uName, u1, u2, u3],
         },
         answer: 0,
         explain: { en: `This requirement matches ${uName}.`, uz: `Bu talabga aynan ${uName} javob beradi.` },
@@ -594,17 +608,21 @@ function buildComputingParametric(
 
     // 6: Security & authentication
     case 6: {
-      const threats: Array<[string, string, string, string]> = [
-        ['Phishing email', 'Fake urgent messages posing as a trusted bank or teacher to steal login credentials', 'Installing 2FA authenticator apps', 'Cooling down CPU heatsinks'],
-        ['Brute-force attack', 'Automated script guessing thousands of password combinations per second until matching', 'Using a 16-character random passphrase', 'Enabling disk defragmentation'],
-        ['Spyware / Keylogger', 'Covert malware recording every keystroke and sensitive screen activity silently', 'Compressing documents into ZIP', 'Setting router MAC allow-lists'],
-        ['Ransomware', 'Malicious software encrypting user files and demanding payment for the decryption key', 'Backing up offline to external drives', 'Checking parity bits on frames'],
-        ['Social engineering (Shoulder surfing / pretexting)', 'Manipulating human trust or peeking over shoulders to extract confidential codes', 'Encrypting data using HTTPS', 'Updating operating system patches'],
-        ['Denial of Service (DoS)', 'Flooding a server with overwhelming traffic so genuine users cannot access it', 'Translating URLs via DNS', 'Cleaning browser temp cookies'],
+      const threats: Array<[string, string, string]> = [
+        ['Phishing scam email', 'Fake urgent messages stealing login passwords', 'Cooling down processor metal heatsinks cleanly'],
+        ['Brute-force attack', 'Automated scripts guessing many passwords fast', 'Enabling mechanical hard drive defragmentation'],
+        ['Spyware / Keylogger', 'Covert software recording user keystrokes quietly', 'Compressing folder archives into tiny ZIP files'],
+        ['Ransomware attack', 'Malware encrypting files and demanding ransom', 'Checking single parity bits on incoming frames'],
+        ['Social engineering', 'Tricking human trust to steal secret codes', 'Updating operating system security patches fast'],
+        ['Denial of Service', 'Flooding servers so genuine users lose access', 'Translating domain names via local DNS caches'],
       ];
-      const [tName, tDesc, defence, wrong] = threats[seq % threats.length];
+      const tIdx = seq % threats.length;
+      const [tName, tDesc, wrong] = threats[tIdx];
       const target = ['school portal', 'student email', 'e-library account', 'exam server', 'cloud drive', 'payroll system'][Math.floor(seq / threats.length) % 6];
       if (bank === 'test') {
+        const d1 = threats[(tIdx + 1) % threats.length][0];
+        const d2 = threats[(tIdx + 2) % threats.length][0];
+        const d3 = threats[(tIdx + 3) % threats.length][0];
         return {
           id, topic, difficulty: diff,
           q: {
@@ -612,8 +630,8 @@ function buildComputingParametric(
             uz: `${target} tizimi xavfsizligi: "${tDesc}" tavsifiga qaysi kiber-tahdid mos keladi?`,
           },
           opts: {
-            uz: [tName, defence, wrong, 'Star topologiyasi'],
-            en: [tName, defence, wrong, 'Star network topology'],
+            uz: [tName, d1, d2, d3],
+            en: [tName, d1, d2, d3],
           },
           answer: 0,
           explain: { en: `${tName}: ${tDesc}.`, uz: `${tName} aynan shunday usulda xavf tug‘diradi.` },
@@ -622,12 +640,12 @@ function buildComputingParametric(
       return {
         id, topic, difficulty: diff,
         q: {
-          en: `Exam security audit (${target}): Identify the accurate mechanism and mitigation related to "${tName}".`,
+          en: `Exam security audit (${target}): Identify the accurate mechanism related to "${tName}".`,
           uz: `Imtihon xavfsizlik tekshiruvi (${target}): "${tName}" tahdidining mohiyatini aniq belgilang.`,
         },
         opts: {
-          uz: [tDesc, wrong, 'Faqat fayl nomini kattalashtirish bilan butunlay yo‘qoladi', 'Monitor yorqinligini pasaytirsa bas'],
-          en: [tDesc, wrong, 'Solved completely by renaming files uppercase', 'Blocked simply by dimming monitor brightness'],
+          uz: [tDesc, wrong, 'Fayl nomini katta harfga o‘zgartirish bilan hal', 'Monitor yorqinligini pasaytirish orqali himoya'],
+          en: [tDesc, wrong, 'Solved cleanly by renaming files uppercase', 'Blocked simply by dimming screen brightness'],
         },
         answer: 0,
         explain: { en: `${tName} operates via: ${tDesc}.`, uz: `${tName} mohiyati: ${tDesc}.` },
@@ -637,13 +655,14 @@ function buildComputingParametric(
     // 7: The CPU & registers
     case 7: {
       const regs: Array<[string, string, string]> = [
-        ['Program Counter (PC)', 'Holds the RAM memory address of the next instruction to be fetched', 'Stores permanent read-only BIOS sound clips'],
-        ['Memory Address Register (MAR)', 'Holds the specific memory location address currently being read from or written to', 'Executes floating-point division inside RAM'],
-        ['Memory Data Register (MDR)', 'Temporarily holds the instruction or data word just fetched from or going to RAM', 'Generates Wi-Fi radio frequency pulses'],
-        ['Current Instruction Register (CIR)', 'Stores the instruction currently being decoded and executed by the Control Unit', 'Counts empty sectors on optical DVDs'],
-        ['Accumulator (ACC)', 'Stores intermediate arithmetic and logic results directly produced by the ALU', 'Translates domain names into IP addresses'],
+        ['PC (Program Counter)', 'Holds RAM address of the next instruction', 'Stores read-only BIOS startup audio tracks'],
+        ['MAR (Address Register)', 'Holds active memory address read or written', 'Executes floating-point math inside RAM'],
+        ['MDR (Data Register)', 'Holds data or instruction moving to/from RAM', 'Generates wireless Wi-Fi radio frequency'],
+        ['CIR (Instruction Reg)', 'Holds the current instruction being decoded', 'Counts empty sectors on optical DVD discs'],
+        ['ACC (Accumulator)', 'Stores intermediate math results from ALU', 'Translates domain names into IP addresses'],
       ];
-      const [regName, role, wrong] = regs[seq % regs.length];
+      const rIdx = seq % regs.length;
+      const [regName, role, wrong] = regs[rIdx];
       const ghz = ((seq % 4) + 2 + ((seq % 3) * 0.2)).toFixed(1);
       if (bank === 'test') {
         const sub = seq % 2;
@@ -651,12 +670,12 @@ function buildComputingParametric(
           return {
             id, topic, difficulty: diff,
             q: {
-              en: `Inside a ${ghz} GHz CPU executing millions of cycles/sec, what is the specific function of the ${regName}?`,
+              en: `Inside a ${ghz} GHz CPU executing millions of cycles/sec, what is the specific function of ${regName}?`,
               uz: `Sekundiga milliardlab taktda ishlovchi ${ghz} GHz li protsessor ichida ${regName} registrining aniq vazifasi nima?`,
             },
             opts: {
-              uz: [role, wrong, 'Tashqi USB sichqoncha harakatini o‘lchaydi', 'Tarmoq paketlariga IP manzil yozadi'],
-              en: [role, wrong, 'Tracks external optical mouse movement directly', 'Assigns IP addresses to Ethernet switches'],
+              uz: [role, wrong, 'Tashqi USB sichqoncha harakatini o‘lchaydi', 'Tarmoq paketlariga yangi IP manzil yozadi'],
+              en: [role, wrong, 'Tracks external optical USB mouse signals', 'Assigns IP addresses to Ethernet switches'],
             },
             answer: 0,
             explain: { en: `${regName}: ${role}.`, uz: `${regName}: ${role}.` },
@@ -671,31 +690,34 @@ function buildComputingParametric(
           },
           opts: {
             uz: [
-              `${(mhz / 1000).toFixed(1)} milliard takt/sekund`,
-              `${mhz} ta takt/sekund`,
-              `${mhz / 10} ta takt/daqiqa`,
-              `Faqat 8 ta takt/sekund`,
+              `${(mhz / 1000).toFixed(1)} milliard takt/s`,
+              `${mhz} ming takt/s`,
+              `${mhz / 10} million takt/s`,
+              `800 ta takt/s`,
             ],
             en: [
-              `${(mhz / 1000).toFixed(1)} billion cycles per second`,
-              `${mhz} cycles per second`,
-              `${mhz / 10} cycles per minute`,
-              `8 cycles per second`,
+              `${(mhz / 1000).toFixed(1)} billion cycles/s`,
+              `${mhz} thousand cycles/s`,
+              `${mhz / 10} million cycles/s`,
+              `800 clock cycles/s`,
             ],
           },
           answer: 0,
           explain: { en: `1 GHz = 1 billion (10⁹) Fetch-Decode-Execute clock ticks per second.`, uz: `1 GHz = sekundiga 1 milliard (10⁹) takt.` },
         };
       }
+      const r1 = regs[(rIdx + 1) % regs.length][0];
+      const r2 = regs[(rIdx + 2) % regs.length][0];
+      const r3 = regs[(rIdx + 3) % regs.length][0];
       return {
         id, topic, difficulty: diff,
         q: {
-          en: `Architecture Exam (${ghz} GHz core): Identify which register or component matches "${role}".`,
+          en: `Architecture Exam (${ghz} GHz core): Identify which register matches "${role}".`,
           uz: `Arxitektura imtihoni (${ghz} GHz yadro): "${role}" ta’rifiga mos registrni toping.`,
         },
         opts: {
-          uz: [regName, 'Qattiq disk (HDD)', 'Optik tola ulagichi', 'Sovutish radiatori'],
-          en: [regName, 'Magnetic Hard Drive', 'Fiber Optic Jack', 'Aluminium Heatsink'],
+          uz: [regName, r1, r2, r3],
+          en: [regName, r1, r2, r3],
         },
         answer: 0,
         explain: { en: `${regName} handles this function during Fetch-Decode-Execute.`, uz: `Bu vazifani aynan ${regName} bajaradi.` },
@@ -713,22 +735,12 @@ function buildComputingParametric(
         return {
           id, topic, difficulty: diff,
           q: {
-            en: `Evaluate the Boolean logic expression X = (A AND B) OR (NOT C) when A=${str(a)}, B=${str(b)}, C=${str(c)} (scenario variant ${seq}).`.replace(` (scenario variant ${seq})`, `, given sensors read A:${str(a)}, B:${str(b)}, C:${str(c)}.`),
+            en: `Evaluate the Boolean logic expression X = (A AND B) OR (NOT C), given sensors read A:${str(a)}, B:${str(b)}, C:${str(c)}.`,
             uz: `Sensor qiymatlari A=${str(a)}, B=${str(b)}, C=${str(c)} bo‘lganda X = (A AND B) OR (NOT C) mantiqiy ifoda natijasi nima chiqadi?`,
           },
           opts: {
-            uz: [
-              `X = ${str(exprRes)} (NOT C = ${str(!c)}, A AND B = ${str(a && b)})`,
-              `X = ${str(!exprRes)}`,
-              `X = None (sintaksis xatosi)`,
-              `X = ${str(a && c)}`,
-            ],
-            en: [
-              `X = ${str(exprRes)} (since A AND B = ${str(a && b)} and NOT C = ${str(!c)})`,
-              `X = ${str(!exprRes)}`,
-              `Syntax Error`,
-              `Both True and False simultaneously`,
-            ],
+            uz: [`X = ${str(exprRes)}`, `X = ${str(!exprRes)}`, 'X = Error', 'X = None'],
+            en: [`X = ${str(exprRes)}`, `X = ${str(!exprRes)}`, 'X = Error', 'X = None'],
           },
           answer: 0,
           explain: { en: `A AND B is ${str(a && b)}; NOT C is ${str(!c)}; OR gives ${str(exprRes)}.`, uz: `A AND B = ${str(a && b)}, NOT C = ${str(!c)}, yakuniy OR natijasi ${str(exprRes)}.` },
@@ -742,18 +754,8 @@ function buildComputingParametric(
           uz: `Mantiqiy sxema tahlili: A=${str(a)}, B=${str(b)}, C=${str(c)} bo‘lganda Y = (A OR B) AND (NOT C) chiqish qiymatini toping.`,
         },
         opts: {
-          uz: [
-            `Y = ${str(resExam)} (A OR B = ${str(a || b)}, NOT C = ${str(!c)})`,
-            `Y = ${str(!resExam)}`,
-            `Y = 42`,
-            `Natijani aniqlab bo‘lmaydi`,
-          ],
-          en: [
-            `Y = ${str(resExam)} (because A OR B = ${str(a || b)}, NOT C = ${str(!c)})`,
-            `Y = ${str(!resExam)}`,
-            `Y = 2`,
-            `Undefined gate state`,
-          ],
+          uz: [`Y = ${str(resExam)}`, `Y = ${str(!resExam)}`, 'Y = Error', 'Y = None'],
+          en: [`Y = ${str(resExam)}`, `Y = ${str(!resExam)}`, 'Y = Error', 'Y = None'],
         },
         answer: 0,
         explain: { en: `(A OR B) = ${str(a || b)}; (NOT C) = ${str(!c)}; AND yields ${str(resExam)}.`, uz: `(A OR B) = ${str(a || b)} va (NOT C) = ${str(!c)}, demak AND natijasi ${str(resExam)}.` },
@@ -763,14 +765,15 @@ function buildComputingParametric(
     // 9: Design, AI and industry
     case 9: {
       const apps: Array<[string, string, string]> = [
-        ['Autonomous lane-keeping car camera', 'Trains vision models on millions of road images to detect pedestrians, lanes, and signs', 'Replaces tires with wooden wheels automatically'],
-        ['Smart email spam filter', 'Analyses word patterns and sender reputation to isolate phishing/junk mail', 'Deletes every incoming message from teachers'],
-        ['RFID warehouse inventory gate', 'Reads passive or active radio tags on pallets simultaneously without line-of-sight barcode scanning', 'Manually types prices into spreadsheets one by one'],
-        ['Predictive factory maintenance sensor', 'Uses ML over vibration and heat streams to spot wear before machinery breaks down', 'Waits until motors catch fire before halting production'],
-        ['AI medical imaging assistant', 'Highlights subtle anomalies in X-ray or MRI scans for doctors to review faster', 'Performs surgery without any human medical oversight'],
-        ['Predictive phone keyboard', 'Learns a user’s common phrasing sequences to suggest the next likely word', 'Locks all alphabetical keys every evening'],
+        ['Autonomous lane camera', 'Detects road lanes, pedestrians, and signs fast', 'Replaces steel wheels with wooden frames'],
+        ['Smart email spam filter', 'Spots word patterns to filter junk messages', 'Deletes every incoming message from school'],
+        ['RFID warehouse scanner', 'Reads radio tags on boxes without line-of-sight', 'Manually types prices into spreadsheets daily'],
+        ['Predictive plant sensor', 'Spots heat and vibration before motor failure', 'Waits until motors catch fire during work'],
+        ['AI medical scan helper', 'Highlights subtle patterns inside X-ray scans', 'Performs complex surgery without doctors'],
+        ['Predictive text keyboard', 'Learns common phrasing to suggest next words', 'Locks alphabetical keys every night cleanly'],
       ];
-      const [app, desc, wrong] = apps[seq % apps.length];
+      const aIdx = seq % apps.length;
+      const [app, desc, wrong] = apps[aIdx];
       const sector = ['automotive', 'logistics', 'healthcare', 'e-commerce', 'publishing', 'aviation'][Math.floor(seq / apps.length) % 6];
       if (bank === 'test') {
         return {
@@ -780,13 +783,16 @@ function buildComputingParametric(
             uz: `${sector} sohasida "${app}" zamonaviy avtomatlashtirish yoki Machine Learning dan qanday foydalanadi?`,
           },
           opts: {
-            uz: [desc, wrong, 'Internet va elektr energiyasiz qo‘lda ishlaydi', 'Faqat disketlarda ma’lumot saqlaydi'],
-            en: [desc, wrong, 'Operates mechanically with zero electricity or data', 'Stores all models solely on floppy disks'],
+            uz: [desc, wrong, 'Internet va elektr energiyasiz qo‘lda ishlaydi', 'Barcha ma’lumotni faqat disketda saqlaydi'],
+            en: [desc, wrong, 'Operates mechanically with zero electricity', 'Stores all models solely on floppy disks'],
           },
           answer: 0,
           explain: { en: `${app}: ${desc}.`, uz: `${app}: ${desc}.` },
         };
       }
+      const p1 = apps[(aIdx + 1) % apps.length][0];
+      const p2 = apps[(aIdx + 2) % apps.length][0];
+      const p3 = apps[(aIdx + 3) % apps.length][0];
       return {
         id, topic, difficulty: diff,
         q: {
@@ -794,8 +800,8 @@ function buildComputingParametric(
           uz: `Industry 4.0 imtihoni (${sector}): "${desc}" ta’rifiga mos texnologiyani toping.`,
         },
         opts: {
-          uz: [app, 'Oddiy mexanik yozuv mashinkasi', 'Paritet tekshiruvsiz shina kabeli', 'Qog‘oz kartoteka shkaflari'],
-          en: [app, 'Manual mechanical typewriter', 'Unshielded Bus terminator', 'Paper index filing cabinet'],
+          uz: [app, p1, p2, p3],
+          en: [app, p1, p2, p3],
         },
         answer: 0,
         explain: { en: `Correct match: ${app}.`, uz: `To‘g‘ri texnologiya: ${app}.` },
@@ -807,13 +813,14 @@ function buildComputingParametric(
       const usersStart = ((seq % 6) + 2) * 50;
       const usersEnd = usersStart * 4;
       const factors: Array<[string, string, string]> = [
-        ['Bandwidth capacity', `Upgrading copper uplinks to fiber optics prevents video-call lag when users grow from ${usersStart} to ${usersEnd}`, 'Cutting available bandwidth in half improves 4K streaming'],
-        ['Redundancy & failover paths', `Adding backup routers and dual ISP links keeps ${usersEnd} users online if one main path fails`, 'Removing all spare cables lowers latency during outages'],
-        ['Subnetting & IP planning', `Dividing address space cleanly lets ${usersEnd} devices connect without IP conflicts or address exhaustion`, 'Giving every laptop the exact same static IPv4 address'],
-        ['Scalable security controls', `Deploying central next-gen firewalls handles the wider attack surface across ${usersEnd} endpoints`, 'Disabling authentication saves switch memory during expansion'],
-        ['Hierarchical topology', `Connecting floor switches to core distribution switches lets new departments join cleanly`, 'Chaining 500 laptops onto one single Bus cable'],
+        ['High bandwidth uplinks', `Fiber uplinks stop lag for ${usersStart}→${usersEnd} devices`, 'Cutting uplink bandwidth improves 4K video calls'],
+        ['Redundant backup links', `Backup routers keep ${usersEnd} users online in faults`, 'Removing spare cables lowers outage delays'],
+        ['Subnetting & IP plan', `Subnets give ${usersEnd} hosts unique IP addresses`, 'Assigning identical static IPv4 to every host'],
+        ['Scalable core firewalls', `Central firewalls protect ${usersEnd} active endpoints`, 'Disabling user logins saves switch RAM space'],
+        ['Hierarchical switches', `Distribution switches let new wings join cleanly`, 'Chaining 500 laptops onto one Bus backbone'],
       ];
-      const [fac, reason, wrong] = factors[seq % factors.length];
+      const fIdx = seq % factors.length;
+      const [fac, reason, wrong] = factors[fIdx];
       if (bank === 'test') {
         return {
           id, topic, difficulty: diff,
@@ -822,13 +829,16 @@ function buildComputingParametric(
             uz: `Masshtablanuvchanlik (9DC.03): Muassasadagi qurilmalar ${usersStart} tadan ${usersEnd} taga ko‘paymoqda. Bunda "${fac}" omili nega muhim?`,
           },
           opts: {
-            uz: [reason, wrong, 'Qurilmalar soni ortganda barcha IP manzillar o‘chiriladi', 'Tarmoq faqat bitta kompyuter bilan ishlashga qaytadi'],
-            en: [reason, wrong, 'Expanding networks must remove all routers', 'Growing from 50 to 500 devices requires zero extra bandwidth'],
+            uz: [reason, wrong, 'Qurilma ortganda barcha IP manzillar o‘chadi', 'Tarmoq yana bitta kompyuterga qisqaradi'],
+            en: [reason, wrong, 'Growing networks remove every central router', 'Scaling networks requires zero extra bandwidth'],
           },
           answer: 0,
           explain: { en: `${fac} ensures performance and reliability as device counts scale up.`, uz: `${fac} foydalanuvchilar ortganda ham tarmoq barqarorligini saqlaydi.` },
         };
       }
+      const f1 = factors[(fIdx + 1) % factors.length][0];
+      const f2 = factors[(fIdx + 2) % factors.length][0];
+      const f3 = factors[(fIdx + 3) % factors.length][0];
       return {
         id, topic, difficulty: diff,
         q: {
@@ -836,8 +846,8 @@ function buildComputingParametric(
           uz: `9DC.03 Imtihon loyihasi (${usersStart} → ${usersEnd} qurilma): "${reason}" holati qaysi masshtablanuvchanlik omilini ko‘rsatadi?`,
         },
         opts: {
-          uz: [fac, 'Ovoz kvantlash xatosi', 'Monitor rang chuqurligi', 'CPU registr hajmi'],
-          en: [fac, 'Audio quantization noise', 'Monitor pixel colour depth', 'CPU accumulator width'],
+          uz: [fac, f1, f2, f3],
+          en: [fac, f1, f2, f3],
         },
         answer: 0,
         explain: { en: `This design decision directly addresses ${fac}.`, uz: `Bu yechim tarmoq masshtablanuvchanligining ${fac} omiliga tegishli.` },

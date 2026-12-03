@@ -621,9 +621,9 @@ const historyBaseQuestions: QuestionItem[] = [
     q: "Ilk o‘rta asrlarda dehqonchilikda suv chiqarish va g‘alla yanchish uchun qaysi suv inshootlari va mexanizmlaridan foydalanilgan?",
     opts: [
       'Suv tegirmoni, chig‘ir va charxpalak',
-      'Bug‘ mashinasi va nasos stansiyasi',
-      'Shamol elektr generatori',
-      'Tosh bolg‘a va kombayn',
+      'Bug‘ dvigateli va nasos stansiyasi',
+      'Shamol elektr stansiyasi va turbina',
+      'Mexanik kombayn va quduq burg‘usi',
     ],
     answer: 0,
     explain: "Sug‘orish va xo‘jalikda suv tegirmoni, chig‘ir va charxpalak keng qo‘llanilib, dehqonchilik unumdorligini oshirgan.",

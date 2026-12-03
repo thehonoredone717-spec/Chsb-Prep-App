@@ -2742,7 +2742,7 @@ const computingBaseQuestions: QuestionItem[] = [
     q: { en: 'Evaluate the Boolean expression when A = True, B = False, C = True: NOT (A AND B) AND (B OR C).', uz: 'A = True, B = False, C = True bo‘lganda NOT (A AND B) AND (B OR C) mantiqiy ifoda qiymati nima bo‘ladi?' },
     opts: {
       en: ['True', 'False', 'Error', '0'],
-      uz: ['True (Rost)', 'False (Yolg‘on)', 'Xato', '0'],
+      uz: ['True (Rost)', 'False (Xato)', 'Xato (Error)', 'Nol (0)'],
     },
     answer: 0,
     explain: { en: 'A AND B is False → NOT False is True. B OR C is True. True AND True = True.', uz: 'A AND B = False → NOT False = True; B OR C = True; True AND True = True.' },
@@ -3121,10 +3121,10 @@ const computingBaseQuestions: QuestionItem[] = [
     },
     opts: {
       uz: [
-        "Operatsion tizim (OS) va utilita dasturlar (utilities)",
-        "Matn muharriri va elektron jadval dasturlari",
-        "Veb-brauzerlar va mobil o‘yin ilovalari",
-        "Kompilyatorlar va grafik chizish dasturlari",
+        "Operatsion tizim va utilita dasturlar",
+        "Matn muharriri va jadval dasturlari",
+        "Veb-brauzerlar va mobil o‘yin ilovasi",
+        "Kompilyatorlar va grafik chizish ilovasi",
       ],
       en: [
         "Operating system (OS) and utility software",
@@ -3183,10 +3183,10 @@ const computingBaseQuestions: QuestionItem[] = [
         "Ikkalasi ham faqat matn chop etuvchi printer driverlarini saqlaydi",
       ],
       en: [
-        "CPU accesses IAS directly while running; backing store saves long-term",
-        "IAS keeps data with power off; backing store runs inside the ALU",
-        "Backing store consists purely of CPU registers without any flash",
-        "Both types exist only inside external keyboards to store drivers",
+        "CPU accesses IAS live; backing store saves long-term",
+        "IAS holds files powered off; backing runs in ALU",
+        "Backing store uses registers without flash chips",
+        "Both types run inside keyboards to store drivers",
       ],
     },
     answer: 0,
@@ -3319,10 +3319,10 @@ const computingBaseQuestions: QuestionItem[] = [
     },
     opts: {
       uz: [
-        "Yulduz (Star) va iyerarxik/daraxtsimon (hierarchical/tree) topologiya",
-        "Terminatorsiz ochiq shina (Bus) va bitta simli halqa (Ring)",
-        "To‘g‘ridan-to‘g‘ri printerga ulangan bitta nuqtadan-nuqtaga sim",
-        "Faqat bitta simsiz uy routeriga ulanadigan yopiq zanjir liniyasi",
+        "Yulduz (Star) va iyerarxik (tree) topologiya",
+        "Terminatorsiz shina (Bus) va halqa (Ring)",
+        "To‘g‘ridan-to‘g‘ri printerga ulangan sim",
+        "Bitta uy routeriga ulanadigan yopiq zanjir",
       ],
       en: [
         "Star topology and modular hierarchical (tree) topology",
@@ -3353,10 +3353,10 @@ const computingBaseQuestions: QuestionItem[] = [
         "Tarmoqdagi optik tolali kabellarni oddiy mis simga almashtirib beradi",
       ],
       en: [
-        "Lets administrators add expansion cards or modules instead of replacing units",
+        "Lets admins add expansion cards rather than swapping whole units",
         "Removes internal cooling fans automatically when extra traffic arrives",
         "Disables all network firewall checks during large cloud backups",
-        "Converts fiber-optic cables back into thin telephone wire automatically",
+        "Converts fiber-optic cables back into thin phone wire automatically",
       ],
     },
     answer: 0,
@@ -3403,10 +3403,10 @@ const computingBaseQuestions: QuestionItem[] = [
     },
     opts: {
       uz: [
-        "Halqada signal bir yo‘nalishda yurib to‘qnashuv bo‘lmaydi, lekin sim uzilsa to‘xtaydi",
-        "Halqa topologiyasi ishga tushishi uchun kabel uchlarida terminatorlar shart",
-        "Shina topologiyasida bitta kompyuter o‘chsa qolgan barcha kabellar uziladi",
-        "Ikkala topologiya ham har bir qurilmani markaziy switchga alohida ulaydi",
+        "Halqada bir yo‘l to‘qnashuvsiz, lekin sim uzilsa to‘xtaydi",
+        "Halqa tarmoq kabel uchlarida albatta terminatorlar shart",
+        "Shina tarmog‘ida bir PC o‘chsa barcha kabellar uziladi",
+        "Ikkalasi ham har qurilmani markaziy switchga ulaydi",
       ],
       en: [
         "Ring flows one way avoiding collisions, yet any cable break stops the ring",
@@ -3797,10 +3797,10 @@ const computingBaseQuestions: QuestionItem[] = [
     },
     opts: {
       uz: [
-        "Optik magistrallar, modulli switchlar (zaxira portli), subnetting/IPv6 va zaxira routerlar",
-        "Barcha 4 qavatni bitta uzun koaksial shina kabeliga ulangan arzon hubga ulash",
-        "Faqat bitta simsiz uy routeri va 250 ta qurilma uchun kichik statik IPv4 diapazoni",
-        "Xarajatlarni tejash uchun fayrvolni o‘chirib barcha portlarni maksimal band qilish",
+        "Optik magistral, zaxira portli modulli switch va IPv6",
+        "To‘rt qavatni bitta shina kabeli va arzon hubga ulash",
+        "Bitta uy routeri va cheklangan statik IPv4 diapazoni",
+        "Xarajatni tejash uchun fayrvolni butunlay o‘chirish",
       ],
       en: [
         "Fiber uplinks, modular switches with spare ports, IPv6/subnets & backup routers",
@@ -3937,16 +3937,16 @@ const computingBaseQuestions: QuestionItem[] = [
     },
     opts: {
       uz: [
-        "OS bo‘laklarni diskka sochib saqlaydi; defragmenter yonma-yon yig‘ib RAM ga o‘qishni tezlaydi",
-        "Defragmenter foydalanuvchi hujjatlarini paritet bitlari bilan kichik paketlarga bo‘ladi",
-        "Fragmentatsiya faqat tarmoqdagi switchlar ikki xil fayrvol o‘rnatganda yuzaga keladi",
-        "Defragmenter fayllarni SSD xotiradan o‘chirib faqat CPU keshiga ko‘chirib qo‘yadi",
+        "OS bo‘laklarni diskka sochadi; defrag yonma-yon yig‘ib o‘qishni tezlaydi",
+        "Defragmenter foydalanuvchi hujjatlarini paritet bitlari bilan bo‘ladi",
+        "Fragmentatsiya faqat switchlar ikki xil fayrvol o‘rnatganda yuz beradi",
+        "Defragmenter fayllarni SSD dan o‘chirib faqat CPU keshiga ko‘chiradi",
       ],
       en: [
-        "OS scatters saved blocks across disk; defrag regroups them side-by-side for faster RAM read",
-        "Defrag splits documents into smaller encrypted packets guarded by odd parity bits",
-        "Fragmentation only happens when office switches block outgoing HTTPS requests",
-        "Defrag removes files from local RAM and forces the ALU to process drives directly",
+        "OS scatters file blocks; defrag regroups them closely for fast RAM read",
+        "Defrag splits documents into smaller packets guarded by odd parity bits",
+        "Fragmentation only happens when office switches block outgoing HTTPS",
+        "Defrag removes files from RAM and forces the ALU to process drives",
       ],
     },
     answer: 0,
@@ -4049,10 +4049,10 @@ const computingBaseQuestions: QuestionItem[] = [
     },
     opts: {
       uz: [
-        "Kompilyator siklni 1 marta o‘girib xatolarni yig‘adi; interpretator 5-qatorda to‘xtab siklni 1000 marta o‘qiydi",
-        "Interpretator 1000 marta sikl kodini bitta .exe faylga yozadi va xatolarni oxirida ro‘yxat qiladi",
-        "Kompilyator har bir sikl aylanishida 5-qatorni qaytadan tarjima qilib interpretatordan sekin ishlaydi",
-        "Ikkala tarjimon ham 5-qatordagi sintaktik xatoni e’tiborsiz qoldirib dasturni oxirigacha bajaradi",
+        "Kompilyator siklni 1 marta o‘giradi; interpretator 5-qatorda to‘xtab 1000 marta o‘qiydi",
+        "Interpretator 1000 marta siklni bitta .exe faylga yozib xatolar ro‘yxatini chiqaradi",
+        "Kompilyator har sikl aylanishida 5-qatorni qayta tarjima qilib juda sekin ishlaydi",
+        "Ikkala tarjimon ham 5-qatordagi sintaktik xatoni sezmay dasturni oxirigacha bajaradi",
       ],
       en: [
         "Compiler translates loop once and lists all errors; interpreter halts at line 5 and re-translates 1,000 times",
