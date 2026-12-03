@@ -26,6 +26,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   OperationType,
   UserProfile,
+  auth,
   db,
   handleFirestoreError,
   sanitizeDisplayName,
@@ -52,7 +53,7 @@ interface BuyXpSectionProps {
 }
 
 const ADMIN_NOTE_MAX_LEN = 300;
-const MAX_TOTAL_XP = 5000000;
+const MAX_TOTAL_XP = 20000000;
 
 function formatPriceDisplay(order: XpOrderRecord, lang: UILanguage): string {
   const isStars =
@@ -275,17 +276,19 @@ export function BuyXpSection({
           ? Math.round(existingData.spentXp)
           : 0;
 
-      const nextPurchasedXp = Math.min(MAX_TOTAL_XP, currentPurchased + order.xpAmount);
+      const xpToCredit = Math.max(0, Math.round(order.xpAmount));
+      const nextPurchasedXp = Math.min(MAX_TOTAL_XP, currentPurchased + xpToCredit);
       const nextTotalXp = Math.min(
         MAX_TOTAL_XP,
-        Math.max(currentTotal, currentSpent) + order.xpAmount
+        Math.max(currentTotal, currentSpent) + xpToCredit
       );
+      const reviewerUid = auth.currentUser?.uid || userProfile.uid;
 
       const batch = writeBatch(db);
       const orderRef = doc(db, 'xpOrders', order.id);
       batch.update(orderRef, {
         status: 'approved',
-        reviewedByUid: userProfile.uid,
+        reviewedByUid: reviewerUid,
         ...(trimmedNote ? { adminNote: trimmedNote } : {}),
         updatedAt: serverTimestamp(),
       });
@@ -344,10 +347,11 @@ export function BuyXpSection({
     setBusyOrderId(order.id);
     const trimmedNote = (adminNotes[order.id] ?? '').trim().slice(0, ADMIN_NOTE_MAX_LEN);
 
+    const reviewerUid = auth.currentUser?.uid || userProfile.uid;
     try {
       await updateDoc(doc(db, 'xpOrders', order.id), {
         status: 'rejected',
-        reviewedByUid: userProfile.uid,
+        reviewedByUid: reviewerUid,
         ...(trimmedNote ? { adminNote: trimmedNote } : {}),
         updatedAt: serverTimestamp(),
       });

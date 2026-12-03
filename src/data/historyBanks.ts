@@ -2070,7 +2070,13 @@ export function buildHistoryExamBank(testBank: QuestionItem[]): QuestionItem[] {
 
   // 1. Inverted term-identification questions
   for (const t of HIST_TERM_ENTRIES) {
-    const qStr = `Ta’rifga mos tushunchani toping: «${t.answer}» qaysi tarixiy voqea yoki atamaga tegishli?`;
+    const actionStems = [
+      `Tarixiy atama tahlili: «${t.answer}» tushunchasining mazmuni qaysi hodisani anglatadi?`,
+      `Quyidagi ta’rif qaysi tarixiy tushunchaga mos keladi: «${t.answer}»?`,
+      `Ilmiy-tarixiy tushuncha: «${t.answer}» deya atalgan hodisa yoki atama qaysi biri?`,
+      `Tarixiy jarayon: «${t.answer}» ta’rifi ostida o‘rganiladigan asosiy atama?`,
+    ];
+    const qStr = actionStems[t.topicIdx % actionStems.length];
     perTopicPool[t.topicIdx].push({
       id: makeId(),
       topic: HISTORY_TOPICS[t.topicIdx],
