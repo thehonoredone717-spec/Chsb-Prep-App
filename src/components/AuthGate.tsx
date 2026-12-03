@@ -152,7 +152,7 @@ export function AuthGate({ lang, onChangeLang, onPrepareSignup, onClearSignup }:
   const uz = lang === 'uz';
 
   // Lamp interactive state
-  const [lampOn, setLampOn] = useState(false);
+  const [lampOn, setLampOn] = useState(true);
   const [dragging, setDragging] = useState(false);
   const [dragPos, setDragPos] = useState({ x: 0, y: 0 });
   const dragStartRef = useRef({ x: 0, y: 0 });

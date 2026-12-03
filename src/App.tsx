@@ -2331,8 +2331,11 @@ export default function App() {
 
   if (!authReady) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] text-sm font-semibold text-slate-600">
-        {lang === 'uz' ? 'Yuklanmoqda...' : 'Loading...'}
+      <div className="flex min-h-screen items-center justify-center bg-[#090e1a] text-sm font-semibold text-slate-300">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-teal-500 border-t-transparent" />
+          <span>{lang === 'uz' ? 'Yuklanmoqda...' : 'Loading ChSB Prep...'}</span>
+        </div>
       </div>
     );
   }
